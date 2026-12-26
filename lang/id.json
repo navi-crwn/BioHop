@@ -890,5 +890,12 @@
     "Line": "Garis",
     "Dots": "Titik-titik",
     "Space only": "Ruang kosong saja",
-    "A divider also ends a collection above it.": "Pembatas juga menutup koleksi di atasnya."
+    "A divider also ends a collection above it.": "Pembatas juga menutup koleksi di atasnya.",
+    "No access": "Tidak ada akses",
+    "You do not have access to this page. It may belong to another account.": "Anda tidak punya akses ke halaman ini. Mungkin halaman ini milik akun lain.",
+    "Back to my pages": "Kembali ke halaman saya",
+    "Duplicate": "Duplikat",
+    "Duplicate :title": "Duplikat :title",
+    "Disabled by a moderator": "Dinonaktifkan moderator",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Halaman ini dinonaktifkan oleh moderator, jadi tidak bisa disalin. Hubungi dukungan jika menurut Anda ini keliru."
 }

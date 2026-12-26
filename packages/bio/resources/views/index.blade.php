@@ -123,9 +123,12 @@
                             <div class="min-w-0 flex-1 pt-9">
                                 <div class="flex items-center gap-1.5">
                                     <h2 class="truncate text-sm font-semibold text-ink">{{ $bioPage->title }}</h2>
-                                    @unless ($bioPage->is_published)
+                                    @php $locked = in_array((int) $bioPage->id, $lockedIds ?? [], true); @endphp
+                                    @if ($locked)
+                                        <span class="chip-red" data-locked-chip>{{ __('Disabled by a moderator') }}</span>
+                                    @elseif (! $bioPage->is_published)
                                         <span class="chip-amber">{{ __('Draft') }}</span>
-                                    @endunless
+                                    @endif
                                 </div>
                                 @if ($bioPage->is_published)
                                     <a href="{{ public_url('b/'.$bioPage->slug) }}" target="_blank" rel="noopener" class="block truncate text-xs text-muted hover:underline">{{ public_host() }}/b/{{ $bioPage->slug }}</a>
@@ -154,12 +157,14 @@
                             <button type="button" class="icon-btn h-8! w-8!" data-copy-text="{{ public_url('b/'.$bioPage->slug) }}" data-copied-text="✓" title="{{ __('Copy link') }}" aria-label="{{ __('Copy the link of :title', ['title' => $bioPage->title]) }}">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
                             </button>
+                            @unless ($locked)
                             <form action="{{ route('bio.duplicate', $bioPage) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="icon-btn h-8! w-8!" title="Duplicate" aria-label="Duplicate {{ $bioPage->title }}">
+                                <button type="submit" class="icon-btn h-8! w-8!" title="{{ __('Duplicate') }}" aria-label="{{ __('Duplicate :title', ['title' => $bioPage->title]) }}">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                 </button>
                             </form>
+                            @endunless
                             <form action="{{ route('bio.destroy', $bioPage) }}" method="POST" data-confirm="{{ __('The page, its blocks and its click counts are deleted for good. This cannot be undone.') }}" data-confirm-title="{{ __('Delete this page?') }}" data-confirm-subject="{{ $bioPage->title }}" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')

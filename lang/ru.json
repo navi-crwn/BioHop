@@ -890,5 +890,12 @@
     "Line": "Линия",
     "Dots": "Точки",
     "Space only": "Только отступ",
-    "A divider also ends a collection above it.": "Разделитель также завершает коллекцию над ним."
+    "A divider also ends a collection above it.": "Разделитель также завершает коллекцию над ним.",
+    "No access": "Нет доступа",
+    "You do not have access to this page. It may belong to another account.": "У вас нет доступа к этой странице. Возможно, она принадлежит другому аккаунту.",
+    "Back to my pages": "Назад к моим страницам",
+    "Duplicate": "Дублировать",
+    "Duplicate :title": "Дублировать :title",
+    "Disabled by a moderator": "Отключено модератором",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Эта страница отключена модератором, поэтому её нельзя скопировать. Если вы считаете это ошибкой, напишите в поддержку."
 }
