@@ -945,9 +945,10 @@
                     @php $openCollection = null; @endphp
                     @forelse($activeBlocks->whereNotIn('type', ['product']) as $link)
                         @php $owner = $link->type === 'collection' ? null : ($collectionOf[$link->id] ?? null); @endphp
+                        @php $justClosedCollection = false; @endphp
                         @if($openCollection && $owner?->id !== $openCollection->id)
                             </div></section>
-                            @php $openCollection = null; @endphp
+                            @php $openCollection = null; $justClosedCollection = true; @endphp
                         @endif
                         @if($link->type === 'collection')
                             @if(in_array($link->id, $linkCollections, true))
@@ -1060,7 +1061,8 @@
                                 <div class="divider-dots" role="separator" aria-hidden="true">•••</div>
                             @elseif($dividerStyle === 'space')
                                 <div class="divider-space" role="separator" aria-hidden="true"></div>
-                            @else
+                            @elseif(! $justClosedCollection)
+                                {{-- Right after a collection its bottom line already marks the end: one line, not two. --}}
                                 <div class="divider-block" role="separator" style="background: currentColor;"></div>
                             @endif
                         @elseif($link->type === 'spacer')
