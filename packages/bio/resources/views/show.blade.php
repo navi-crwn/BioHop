@@ -169,7 +169,7 @@
             $headerLayout = 'classic';
         }
         $coverSrc = bio_media_url($bioPage->cover_image);
-        $avatarRadius = $bioPage->avatar_shape === 'rounded-sm' ? '16px' : ($bioPage->avatar_shape === 'square' ? '0' : '50%');
+        $avatarRadius = in_array($bioPage->avatar_shape, ['rounded', 'rounded-sm'], true) ? '16px' : ($bioPage->avatar_shape === 'square' ? '0' : '50%');
         $showHeaderBg = !$hasTheme && $layout === 'wide' && $headerBgColor;
         $isLightColor = function($color) {
             if (!$color) return false;
