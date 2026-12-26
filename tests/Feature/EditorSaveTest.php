@@ -56,6 +56,8 @@ test('the live preview frame loads its own Alpine, not one from a CDN', function
 });
 
 test('the sidebar lists every public HOP app with its mark, once', function () {
+    // Every HOP app is installed here, as on the public family (hop-ui 0.5 lists only installed apps).
+    config()->set('hop-ui.installed', ['linkhop', 'biohop', 'pixelhop', 'notehop', 'filehop', 'payhop']);
     [$user] = editorPage('sidebar');
     $this->actingAs($user);
     $html = $this->get('/bio')->assertOk()->getContent();
