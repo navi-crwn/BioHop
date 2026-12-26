@@ -914,5 +914,9 @@
     "Circle": "圆形",
     "Rounded": "圆角",
     "Square": "方形",
-    "Skip": "跳过"
+    "Skip": "跳过",
+    "Show :count blocks": "显示 :count 个区块",
+    "Hide :count blocks": "隐藏 :count 个区块",
+    "Show 1 block": "显示 1 个区块",
+    "Hide 1 block": "隐藏 1 个区块"
 }

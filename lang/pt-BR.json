@@ -914,5 +914,9 @@
     "Circle": "Círculo",
     "Rounded": "Arredondada",
     "Square": "Quadrada",
-    "Skip": "Pular"
+    "Skip": "Pular",
+    "Show :count blocks": "Mostrar :count blocos",
+    "Hide :count blocks": "Ocultar :count blocos",
+    "Show 1 block": "Mostrar 1 bloco",
+    "Hide 1 block": "Ocultar 1 bloco"
 }
