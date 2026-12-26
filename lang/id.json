@@ -876,5 +876,8 @@
     "Visit :title": "Kunjungi :title",
     "Preview :title": "Pratinjau :title",
     "Copy link": "Salin tautan",
-    "Copy the link of :title": "Salin tautan :title"
+    "Copy the link of :title": "Salin tautan :title",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Gunakan huruf, angka, dan tanda hubung saja (misalnya kopi-senja): tanpa spasi, dan tanda hubung tidak boleh di awal atau akhir.",
+    "Use at least :min letters or numbers.": "Gunakan minimal :min huruf atau angka.",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Huruf, angka, dan tanda hubung, minimal :min karakter (misalnya kopi-senja). Bisa diubah nanti."
 }

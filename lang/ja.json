@@ -876,5 +876,8 @@
     "Visit :title": ":title を開く",
     "Preview :title": ":title のプレビュー",
     "Copy link": "リンクをコピー",
-    "Copy the link of :title": ":title のリンクをコピー"
+    "Copy the link of :title": ":title のリンクをコピー",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "使えるのは英字・数字・ハイフンだけです（例：kopi-senja）。スペースは使えず、先頭と末尾にハイフンは置けません。",
+    "Use at least :min letters or numbers.": "英字または数字を:min文字以上にしてください。",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "英字・数字・ハイフンで:min文字以上（例：kopi-senja）。あとで変更できます。"
 }

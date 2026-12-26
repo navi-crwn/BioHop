@@ -876,5 +876,8 @@
     "Visit :title": "Открыть :title",
     "Preview :title": "Предпросмотр :title",
     "Copy link": "Копировать ссылку",
-    "Copy the link of :title": "Копировать ссылку на :title"
+    "Copy the link of :title": "Копировать ссылку на :title",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Используйте только буквы, цифры и дефисы (например, kopi-senja): без пробелов и без дефиса в начале или в конце.",
+    "Use at least :min letters or numbers.": "Используйте не меньше :min букв или цифр.",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Буквы, цифры и дефисы, не меньше :min символов (например, kopi-senja). Потом можно изменить."
 }

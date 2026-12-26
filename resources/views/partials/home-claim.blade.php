@@ -15,7 +15,7 @@
     }
 }" class="bio-claim">
     <form action="{{ route('register') }}" @submit.prevent="if (slug.trim().length >= 3) window.location.href = @js(route('register'))">
-        <label class="bio-claim-field" dir="ltr"><span>hel.ink/b/</span><input type="text" x-model="slug" @input.debounce.300ms="check()" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your bio name') }}" required minlength="3" maxlength="30"><span x-cloak x-show="loading" aria-hidden="true">…</span></label>
+        <label class="bio-claim-field" dir="ltr"><span>hel.ink/b/</span><input type="text" x-model="slug" @input.debounce.300ms="check()" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your bio name') }}" required minlength="3" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}"><span x-cloak x-show="loading" aria-hidden="true">…</span></label>
         <button type="submit" class="showcase-button primary">{{ __('Claim my page') }} <span aria-hidden="true">↗</span></button>
     </form>
     <p x-cloak x-show="message" x-text="message" :class="status === 'available' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'" aria-live="polite"></p>

@@ -37,7 +37,7 @@
                                         required
                                         value="{{ old('slug') }}"
                                         placeholder="yourname"
-                                        pattern="[a-zA-Z0-9]+"
+                                        pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}"
                                         minlength="{{ \App\Support\BioLimits::slugMin(auth()->user()) }}"
                                         maxlength="20"
                                         x-model="slug"

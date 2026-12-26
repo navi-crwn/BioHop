@@ -376,9 +376,10 @@ class BioPageController extends Controller
             'required',
             'string',
             'max:20',
-            'regex:/^[a-z0-9]+$/',
+            fn ($attribute, $value, $fail) => is_string($value) && ! preg_match(BioLimits::SLUG_REGEX, $value)
+                ? $fail(BioLimits::slugFormatMessage()) : null,
             fn ($attribute, $value, $fail) => $value !== $current?->slug && strlen((string) $value) < $min
-                ? $fail("The slug must be at least {$min} letters or numbers.") : null,
+                ? $fail(__('Use at least :min letters or numbers.', ['min' => $min])) : null,
             Rule::unique('bio_pages', 'slug')->ignore($current?->id),
             // Reserved words are refused for new slugs; an existing slug is left alone.
             ReservedSlugs::rule($current?->slug),

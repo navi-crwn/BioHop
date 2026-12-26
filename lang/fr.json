@@ -876,5 +876,8 @@
     "Visit :title": "Visiter :title",
     "Preview :title": "Aperçu de :title",
     "Copy link": "Copier le lien",
-    "Copy the link of :title": "Copier le lien de :title"
+    "Copy the link of :title": "Copier le lien de :title",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Utilisez seulement des lettres, des chiffres et des tirets (comme kopi-senja) : pas d’espace, et pas de tiret au début ni à la fin.",
+    "Use at least :min letters or numbers.": "Utilisez au moins :min lettres ou chiffres.",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Lettres, chiffres et tirets, :min ou plus (comme kopi-senja). Vous pourrez le changer plus tard."
 }

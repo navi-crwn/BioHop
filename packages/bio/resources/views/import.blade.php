@@ -15,9 +15,9 @@
             <label for="slug" class="form-label">{{ __('New address here') }}</label>
             <div class="flex items-center gap-2">
                 <span class="text-sm text-muted whitespace-nowrap">{{ public_host() }}/b/</span>
-                <input id="slug" name="slug" type="text" value="{{ old('slug') }}" required minlength="{{ $slugMin }}" maxlength="20" pattern="[a-zA-Z0-9]+" autocomplete="off" placeholder="{{ __('yourname') }}" class="input">
+                <input id="slug" name="slug" type="text" value="{{ old('slug') }}" required minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" class="input">
             </div>
-            <p class="mt-1 text-xs text-muted">{{ __('Letters and numbers only. You can change it later.') }}</p>
+            <p class="mt-1 text-xs text-muted">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => $slugMin]) }}</p>
             @error('slug')<p class="mt-1 text-sm text-rose-500">{{ $message }}</p>@enderror
         </div>
         <ul class="list-disc space-y-1 pl-5 text-xs text-muted">
