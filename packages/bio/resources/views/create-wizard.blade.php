@@ -112,7 +112,7 @@
             </div>
             {{-- the phone --}}
             <aside class="bw-phone-wrap" aria-hidden="true">
-                <div class="bw-phone" :style="'--w:' + wallpaper() + ';--b:' + button() + ';--bt:' + buttonText()">
+                <div class="bw-phone" :style="'--w:' + wallpaper() + ';--b:' + button() + ';--bt:' + buttonText() + ';--t:' + titleText() + ';--bio:' + bioText()">
                     <div class="bw-screen">
                         <span class="bw-av" :class="'shape-' + avatarShape"><img x-show="avatarUrl" :src="avatarUrl" alt=""><i x-show="!avatarUrl"></i></span>
                         <b x-text="title || slug || '{{ __('Your name') }}'"></b>
@@ -177,6 +177,9 @@
             wallpaper() { return this.theme ? this.themes[this.theme].background : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][0]); },
             button() { return this.theme ? this.themes[this.theme].link_bg : (this.palette === null ? '#ffffff' : this.palettes[this.palette][1]); },
             buttonText() { return this.theme ? this.themes[this.theme].link_text : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][2]); },
+            // A theme's own text colours, as on the finished page: its translucent button colour is unreadable as text.
+            titleText() { return this.theme ? (this.themes[this.theme].text || this.button()) : this.button(); },
+            bioText() { return this.theme ? (this.themes[this.theme].bio || this.titleText()) : this.button(); },
             linkTitle(u) {
                 try {
                     const h = new URL(u.startsWith('http') ? u : 'https://' + u).hostname.toLowerCase().replace(/^(www|m)\./, '');
@@ -281,10 +284,10 @@
         .bw-classic { margin-top: 18px; font-size: 13px; color: var(--bw-muted); } .bw-classic a { text-decoration: underline; }
         .bw-phone-wrap { position: sticky; top: 90px; display: grid; place-items: center; }
         .bw-phone { width: 270px; aspect-ratio: 9 / 18.5; padding: 10px; border-radius: 40px; background: #0b1020; box-shadow: 0 30px 60px -30px rgba(0,0,0,.5); }
-        .bw-screen { display: grid; align-content: start; justify-items: center; gap: 8px; height: 100%; padding: 36px 16px; border-radius: 32px; background: var(--w); color: var(--b); text-align: center; transition: background .4s, color .4s; overflow: hidden; }
+        .bw-screen { display: grid; align-content: start; justify-items: center; gap: 8px; height: 100%; padding: 36px 16px; border-radius: 32px; background: var(--w); color: var(--t, var(--b)); text-align: center; transition: background .4s, color .4s; overflow: hidden; }
         .bw-av { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--b) 30%, transparent); }
         .bw-av img { width: 100%; height: 100%; object-fit: cover; } .bw-av i { display: block; width: 100%; height: 100%; }
-        .bw-screen b { font-size: 16px; } .bw-screen small { font-size: 11px; opacity: .85; max-width: 200px; }
+        .bw-screen b { font-size: 16px; } .bw-screen small { font-size: 11px; color: var(--bio, inherit); max-width: 200px; }
         .bw-socials { display: flex; gap: 8px; min-height: 18px; } .bw-socials img { width: 16px; height: 16px; filter: brightness(0) invert(1); opacity: .9; }
         .bw-pill { width: 100%; padding: 11px; border-radius: 999px; background: var(--b); color: var(--bt); font-size: 13px; font-weight: 600; }
         .bw-pill.ghost { background: color-mix(in srgb, var(--b) 35%, transparent); height: 40px; }

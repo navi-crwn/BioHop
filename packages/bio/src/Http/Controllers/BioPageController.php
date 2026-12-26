@@ -126,7 +126,7 @@ class BioPageController extends Controller
         return view('bio::create-wizard', [
             'platforms' => collect(config('brands.platforms', []))->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
             'palettes' => self::WIZARD_PALETTES,
-            'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'link_bg', 'link_text']))])->filter()->all(),
+            'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'text', 'bio', 'link_bg', 'link_text']))])->filter()->all(),
             'slugMin' => BioLimits::slugMin(auth()->user()),
             'atLimit' => auth()->user()->bioPages()->count() >= BioLimits::maxPages(),
             'max' => BioLimits::maxPages(),

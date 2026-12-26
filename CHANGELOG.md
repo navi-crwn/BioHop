@@ -27,6 +27,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **No error 500 when the IP-ban table is missing** (an update that has not run its migrations yet).
 - **Imperium.** The admin pages for BioHop in Imperium load again on a hub with its own APP_KEY. BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, copied from the hub's .env by install.sh and update.sh). When the key is missing the signed request is refused instead of failing with a server error. Reason: every admin request answered "500 The MAC is invalid".
 - **Public page, divider after a collection.** A line divider placed right after a collection no longer draws a second line under the collection's own end line.
+- **Wizard, phone preview.** With a theme picked, the name and bio in the phone use the theme's own text colours, as the finished page does. On themes with see-through buttons (Ocean, Sunset, Forest, Galaxy, Midnight) the name could hardly be read.
 
 
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue

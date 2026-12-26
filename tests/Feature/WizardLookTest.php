@@ -37,3 +37,14 @@ test('the last step offers themes and shapes, and optional steps have Skip', fun
         ->toContain('Pilih tampilan')->toContain('Lewati')->toContain('"forest":{"name":"Forest"')
         ->toContain("sessionStorage.getItem('bio-wizard')");
 });
+
+test('the phone preview writes the name in the theme\'s text colour, not its button colour', function () {
+    $html = $this->actingAs(User::factory()->create())->get('/bio/create')->assertOk()->getContent();
+    preg_match('#<script type="application/json" id="bio-wizard-config">(.*?)</script>#s', $html, $m);
+    $themes = json_decode($m[1], true)['themes'];
+
+    // Ocean's buttons are 20% white: as text on its light gradient the name could hardly be read.
+    expect($themes['ocean']['text'])->toBe('#ffffff')->and($themes['ocean']['link_bg'])->toContain('0.2');
+    expect($html)->toContain("titleText() { return this.theme ? (this.themes[this.theme].text || this.button())")
+        ->toContain('color: var(--t, var(--b));');
+});
