@@ -118,7 +118,7 @@
     --editor-hover-bg: rgb(255 255 255 / 0.06);
 }
 :root[data-ui="clean"] .bio-editor .editor-card { border-radius: var(--hop-card-radius); box-shadow: var(--coss-card-shadow); }
-/* Family row: HOP ID mark + "Part of Hop Easy Link", for everyone, in both looks. */
+/* Family row: HOP ID mark + "Part of HEL.ink", for everyone, in both looks. */
 .hop-family-row { display: flex; align-items: center; gap: 10px; width: fit-content; font-size: 13px; line-height: 20px; color: rgb(var(--muted)); text-decoration: none; }
 .hop-family-row img { width: 20px; height: 20px; border-radius: 4px; flex: none; }
 .hop-family-row b { color: rgb(var(--ink)); font-weight: 500; }
