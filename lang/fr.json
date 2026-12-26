@@ -898,5 +898,12 @@
     "Duplicate :title": "Dupliquer :title",
     "Disabled by a moderator": "Désactivée par un modérateur",
     "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Cette page a été désactivée par la modération et ne peut donc pas être copiée. Contactez le support si vous pensez que c’est une erreur.",
-    ":current of :target": ":current sur :target"
+    ":current of :target": ":current sur :target",
+    "Password protected": "Protégée par mot de passe",
+    "Enter the password to see this page.": "Saisissez le mot de passe pour voir cette page.",
+    "Show": "Afficher",
+    "Hide": "Masquer",
+    "Open the page": "Ouvrir la page",
+    "Make your own page": "Créez votre propre page",
+    "That password is not right.": "Le mot de passe n’est pas correct."
 }

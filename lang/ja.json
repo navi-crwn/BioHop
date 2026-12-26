@@ -898,5 +898,12 @@
     "Duplicate :title": ":title を複製",
     "Disabled by a moderator": "モデレーターが無効にしました",
     "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "このページはモデレーターによって無効にされたため、コピーできません。間違いだと思う場合はサポートに連絡してください。",
-    ":current of :target": ":target 中 :current"
+    ":current of :target": ":target 中 :current",
+    "Password protected": "パスワードで保護されています",
+    "Enter the password to see this page.": "このページを見るにはパスワードを入力してください。",
+    "Show": "表示",
+    "Hide": "隠す",
+    "Open the page": "ページを開く",
+    "Make your own page": "自分のページを作る",
+    "That password is not right.": "パスワードが違います。"
 }

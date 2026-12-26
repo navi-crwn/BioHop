@@ -41,10 +41,10 @@ test('the public bio not-found and unpublished pages follow the language in ?lan
         app()->setLocale($locale);
 
         expect($html)->toContain('<html lang="'.$locale.'"')
-            ->toContain(e(__('Go to Homepage')))
-            ->toContain(e(__('Create Your Bio Page')));
+            ->toContain(e(__('Back to homepage')))
+            ->toContain(e(__('Make your own page')));
         if ($locale !== 'en') {
-            expect($html)->not->toContain('Go to Homepage')->not->toContain('Create Your Bio Page')->not->toContain('Powered by BioHop')->not->toContain('Looking for something specific?');
+            expect($html)->not->toContain('Back to homepage')->not->toContain('Make your own page')->not->toContain('Powered by BioHop')->not->toContain('Looking for something specific?');
         }
     }
 })->with('locales');
@@ -83,7 +83,7 @@ test('every new error-page string has a translation in each of the nine language
         'The page you opened doesn’t exist anymore, is unpublished, or never was. Double-check the address or head back home.',
         'Try again in a moment. If it keeps happening, send a message to the address below.',
         'Page Not Available', 'This bio page is currently not published. The owner may have temporarily disabled it.',
-        "The bio page :slug doesn't exist or may have been removed.", 'Create Your Bio Page', 'Looking for something specific?',
+        "The bio page :slug doesn't exist or may have been removed.", 'Make your own page', 'Back to homepage', 'Looking for something specific?',
         'Search bio pages...', 'Search', 'Powered by BioHop',
     ];
     foreach (Locales::codes() as $locale) {
