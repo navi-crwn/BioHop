@@ -11,6 +11,7 @@
 //   data-hide-self-on-backdrop       on an overlay: hide it when its backdrop is clicked
 //   data-toggle-class="name"         on a clickable: toggle a class on itself
 //   data-copy-from="#id"             on a button: copy that input's value
+//   data-copy-text="text"            on a button: copy this text (with data-copied-text for the confirmation)
 //   data-toggle-dark                 on a button: toggle dark mode and remember it
 //   data-prompt-password="Question"  on a button in a form: ask for the password, then submit
 //   data-reload                      on a button: reload the page
@@ -30,10 +31,11 @@ function handleImageError(img) {
 }
 
 function copyText(button, text) {
-    const original = button.textContent;
+    // Kept as nodes, so an icon button gets its icon back after the "Copied" text.
+    const original = [...button.childNodes].map((node) => node.cloneNode(true));
     navigator.clipboard?.writeText(text).then(() => {
         button.textContent = button.dataset.copiedText || 'Copied!';
-        setTimeout(() => (button.textContent = original), 2000);
+        setTimeout(() => button.replaceChildren(...original), 2000);
     });
 }
 
@@ -109,7 +111,7 @@ export default function installInlineActions(root = document) {
             }
         }
 
-        const el = e.target.closest('[data-call], [data-show], [data-hide], [data-toggle-class], [data-copy-from], [data-toggle-dark], [data-prompt-password], [data-reload]');
+        const el = e.target.closest('[data-call], [data-show], [data-hide], [data-toggle-class], [data-copy-from], [data-copy-text], [data-toggle-dark], [data-prompt-password], [data-reload]');
         if (!el) return;
 
         if (el.hasAttribute('data-reload')) window.location.reload();
@@ -129,6 +131,7 @@ export default function installInlineActions(root = document) {
         if (el.dataset.hide) document.querySelector(el.dataset.hide)?.classList.add('hidden');
         if (el.dataset.toggleClass) el.classList.toggle(el.dataset.toggleClass);
         if (el.dataset.copyFrom) copyText(el, document.querySelector(el.dataset.copyFrom)?.value ?? '');
+        if (el.dataset.copyText) copyText(el, el.dataset.copyText);
         if (el.hasAttribute('data-toggle-dark')) {
             const dark = document.documentElement.classList.toggle('dark');
             // the family cookie hop_theme and the old key (resources/js/hop-prefs.js, printed in the page head)
