@@ -879,5 +879,16 @@
     "Copy the link of :title": "Копировать ссылку на :title",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Используйте только буквы, цифры и дефисы (например, kopi-senja): без пробелов и без дефиса в начале или в конце.",
     "Use at least :min letters or numbers.": "Используйте не меньше :min букв или цифр.",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Буквы, цифры и дефисы, не меньше :min символов (например, kopi-senja). Потом можно изменить."
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Буквы, цифры и дефисы, не меньше :min символов (например, kopi-senja). Потом можно изменить.",
+    "Video address": "Адрес видео",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "Вставьте ссылку на YouTube или Vimeo. Видео будет воспроизводиться на вашей странице.",
+    "Height": "Высота",
+    "Small": "Маленькая",
+    "Medium": "Средняя",
+    "Large": "Большая",
+    "Empty space between the blocks above and below.": "Пустое место между блоками сверху и снизу.",
+    "Line": "Линия",
+    "Dots": "Точки",
+    "Space only": "Только отступ",
+    "A divider also ends a collection above it.": "Разделитель также завершает коллекцию над ним."
 }

@@ -879,5 +879,16 @@
     "Copy the link of :title": "Link von :title kopieren",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Nur Buchstaben, Ziffern und Bindestriche (z. B. kopi-senja): keine Leerzeichen und kein Bindestrich am Anfang oder Ende.",
     "Use at least :min letters or numbers.": "Mindestens :min Buchstaben oder Ziffern.",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Buchstaben, Ziffern und Bindestriche, mindestens :min Zeichen (z. B. kopi-senja). Sie können es später ändern."
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Buchstaben, Ziffern und Bindestriche, mindestens :min Zeichen (z. B. kopi-senja). Sie können es später ändern.",
+    "Video address": "Video-Adresse",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "Fügen Sie einen YouTube- oder Vimeo-Link ein. Das Video läuft auf Ihrer Seite.",
+    "Height": "Höhe",
+    "Small": "Klein",
+    "Medium": "Mittel",
+    "Large": "Groß",
+    "Empty space between the blocks above and below.": "Leerer Abstand zwischen den Blöcken darüber und darunter.",
+    "Line": "Linie",
+    "Dots": "Punkte",
+    "Space only": "Nur Abstand",
+    "A divider also ends a collection above it.": "Ein Trenner beendet auch eine Sammlung darüber."
 }

@@ -269,7 +269,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     {{ __('Back') }}
                 </button>
-                <h3 class="modal-title">Edit Block</h3>
+                <h3 class="modal-title" x-text="'Edit ' + blockTypeName(editingBlock?.type, editingBlock?.brand)">Edit block</h3>
                 <button @click="closeBlockEditor()" class="modal-close" aria-label="Close">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -298,11 +298,11 @@
                                 </template>
                             </div>
                             <div>
-                                <div class="text-sm font-medium editor-text" x-text="editingBlock?.brand ? brands[editingBlock?.brand]?.name : (editingBlock?.type === 'link' ? 'Custom Link' : (getDefaultBlockTitle(editingBlock?.type) || editingBlock?.type))"></div>
-                                <div class="text-xs editor-text-muted" x-text="editingBlock?.type"></div>
+                                <div class="text-sm font-medium editor-text" x-text="editingBlock?.brand ? brands[editingBlock?.brand]?.name : ((n) => n.charAt(0).toUpperCase() + n.slice(1))(blockTypeName(editingBlock?.type))"></div>
+                                <div class="text-xs editor-text-muted" x-show="blockTypeHint(editingBlock?.type)" x-text="blockTypeHint(editingBlock?.type)"></div>
                             </div>
                         </div>
-                        <div class="form-group">
+                        <div class="form-group" x-show="!['spacer', 'divider'].includes(editingBlock?.type)">
                             <label for="bfindex-1" class="form-label">Title</label>
                             <input maxlength="100" id="bfindex-1" type="text" x-model="editingBlock.title" class="form-input" placeholder="Button title" autocomplete="off" data-lpignore="true" data-form-type="other">
                         </div>
@@ -509,6 +509,37 @@
                                     <label for="bfindex-8" class="form-label">Title (Optional)</label>
                                     <input maxlength="100" id="bfindex-8" type="text" x-model="editingBlock.title" class="form-input" placeholder="My Video">
                                 </div>
+                            </div>
+                        </template>
+                        <template x-if="editingBlock?.type === 'video'">
+                            <div class="space-y-4">
+                                <div class="form-group">
+                                    <label for="bfindex-video" class="form-label">{{ __('Video address') }}</label>
+                                    <input maxlength="500" id="bfindex-video" type="url" x-model="editingBlock.embed_url" class="form-input" placeholder="https://youtube.com/watch?v=... or https://vimeo.com/...">
+                                    <p class="text-xs editor-text-muted mt-1">{{ __('Paste a YouTube or Vimeo link. The video plays on your page.') }}</p>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="editingBlock?.type === 'spacer'">
+                            <div class="form-group">
+                                <label for="bfindex-spacer" class="form-label">{{ __('Height') }}</label>
+                                <select id="bfindex-spacer" :value="editingBlock.settings?.height ?? 'md'" @change="editingBlock.settings = Object.assign({}, editingBlock.settings, { height: $event.target.value })" class="form-input">
+                                    <option value="sm">{{ __('Small') }}</option>
+                                    <option value="md">{{ __('Medium') }}</option>
+                                    <option value="lg">{{ __('Large') }}</option>
+                                </select>
+                                <p class="text-xs editor-text-muted mt-1">{{ __('Empty space between the blocks above and below.') }}</p>
+                            </div>
+                        </template>
+                        <template x-if="editingBlock?.type === 'divider'">
+                            <div class="form-group">
+                                <label for="bfindex-divider" class="form-label">{{ __('Style') }}</label>
+                                <select id="bfindex-divider" :value="editingBlock.settings?.style ?? 'line'" @change="editingBlock.settings = Object.assign({}, editingBlock.settings, { style: $event.target.value })" class="form-input">
+                                    <option value="line">{{ __('Line') }}</option>
+                                    <option value="dots">{{ __('Dots') }}</option>
+                                    <option value="space">{{ __('Space only') }}</option>
+                                </select>
+                                <p class="text-xs editor-text-muted mt-1">{{ __('A divider also ends a collection above it.') }}</p>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'spotify'">

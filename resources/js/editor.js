@@ -845,6 +845,26 @@ window.bioEditorV2 = function() {
             }
             this.showAddBlockModal = false;
         },
+        // The name a person knows a block by, for the block editor's header ("Edit YouTube video", not "youtube youtube").
+        blockTypeName(type, brand) {
+            if (brand && this.brands?.[brand]?.name) return this.brands[brand].name + ' link';
+            return ({
+                link: 'link button', youtube: 'YouTube video', video: 'video', spotify: 'Spotify player', soundcloud: 'SoundCloud player',
+                music: 'music player', text: 'text', image: 'picture', header: 'heading', divider: 'divider', spacer: 'space',
+                vcard: 'contact card', html: 'custom HTML', countdown: 'countdown', map: 'map', faq: 'questions and answers',
+                email: 'email button', code: 'code or coupon', product: 'product', collection: 'collection', app: 'app download',
+                goal: 'goal bar', audio: 'audio file', carousel: 'picture carousel', pdf: 'PDF file', form: 'sign-up form',
+                rss: 'latest posts', poll: 'poll', pay: 'payment', whatsapp: 'WhatsApp button (retired)',
+            })[type] || 'block';
+        },
+        // One line under the name: what the block does on the page.
+        blockTypeHint(type) {
+            return ({
+                link: 'A button that opens an address', youtube: 'Plays a YouTube video on your page', video: 'Plays a YouTube or Vimeo video on your page',
+                spacer: 'Empty space between blocks', divider: 'A line between blocks; it also ends a collection',
+                collection: 'Groups the blocks right below it', header: 'A title above a group of blocks',
+            })[type] || '';
+        },
         getDefaultBlockTitle(type) {
             const titles = {
                 'header': 'Header',

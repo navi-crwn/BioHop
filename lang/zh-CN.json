@@ -879,5 +879,16 @@
     "Copy the link of :title": "复制 :title 的链接",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "只能使用字母、数字和连字符（例如 kopi-senja）：不能有空格，开头和结尾不能是连字符。",
     "Use at least :min letters or numbers.": "请至少使用 :min 个字母或数字。",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "字母、数字和连字符，至少 :min 个（例如 kopi-senja）。以后可以修改。"
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "字母、数字和连字符，至少 :min 个（例如 kopi-senja）。以后可以修改。",
+    "Video address": "视频地址",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "粘贴 YouTube 或 Vimeo 链接。视频会在您的页面上播放。",
+    "Height": "高度",
+    "Small": "小",
+    "Medium": "中",
+    "Large": "大",
+    "Empty space between the blocks above and below.": "上下两个区块之间的空白。",
+    "Line": "线条",
+    "Dots": "圆点",
+    "Space only": "仅留白",
+    "A divider also ends a collection above it.": "分隔线也会结束它上方的合集。"
 }

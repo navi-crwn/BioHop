@@ -417,6 +417,8 @@
             line-height: 1.6;
         }
         /* Countdown Block */
+        .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
+        .divider-space { height: 24px; }
         .collection-title { margin: 10px 0 2px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
         .collection-title small { margin-left: 6px; font-weight: 500; opacity: .7; }
         .product-block { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--button-radius, 12px); }
@@ -1107,7 +1109,10 @@
                     </template>
                     <!-- Divider Block -->
                     <template x-if="block.type === 'divider'">
-                        <div class="divider-block"></div>
+                        <div :class="(block.settings && block.settings.style === 'dots') ? 'divider-dots' : ((block.settings && block.settings.style === 'space') ? 'divider-space' : 'divider-block')" x-text="(block.settings && block.settings.style === 'dots') ? '•••' : ''"></div>
+                    </template>
+                    <template x-if="block.type === 'spacer'">
+                        <div class="spacer-block" :style="{ height: ({ sm: 12, md: 28, lg: 56 })[(block.settings && block.settings.height) || 'md'] + 'px' }"></div>
                     </template>
                     <!-- Video Block -->
                     <template x-if="block.type === 'video'">

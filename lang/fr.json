@@ -879,5 +879,16 @@
     "Copy the link of :title": "Copier le lien de :title",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Utilisez seulement des lettres, des chiffres et des tirets (comme kopi-senja) : pas d’espace, et pas de tiret au début ni à la fin.",
     "Use at least :min letters or numbers.": "Utilisez au moins :min lettres ou chiffres.",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Lettres, chiffres et tirets, :min ou plus (comme kopi-senja). Vous pourrez le changer plus tard."
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Lettres, chiffres et tirets, :min ou plus (comme kopi-senja). Vous pourrez le changer plus tard.",
+    "Video address": "Adresse de la vidéo",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "Collez un lien YouTube ou Vimeo. La vidéo se lit sur votre page.",
+    "Height": "Hauteur",
+    "Small": "Petite",
+    "Medium": "Moyenne",
+    "Large": "Grande",
+    "Empty space between the blocks above and below.": "Espace vide entre les blocs au-dessus et en dessous.",
+    "Line": "Ligne",
+    "Dots": "Points",
+    "Space only": "Espace seulement",
+    "A divider also ends a collection above it.": "Un séparateur termine aussi la collection au-dessus."
 }

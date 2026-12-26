@@ -404,6 +404,8 @@
         .layout-grid .bio-collection-body .link-block { padding: 12px 10px; font-size: 13px; }
         /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row (BH2-03). */
         .layout-grid .bio-collection-body > :not(.link-block) { grid-column: 1 / -1; }
+        .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
+        .divider-space { height: 24px; }
         .bio-collection { padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
         .link-block {
             display: flex;
@@ -1053,7 +1055,16 @@
                         @elseif($link->type === 'header')
                             <div class="header-block" style="color: inherit;">{{ $link->title }}</div>
                         @elseif($link->type === 'divider')
-                            <div class="divider-block" style="background: currentColor;"></div>
+                            @php $dividerStyle = $link->settings['style'] ?? 'line'; @endphp
+                            @if($dividerStyle === 'dots')
+                                <div class="divider-dots" role="separator" aria-hidden="true">•••</div>
+                            @elseif($dividerStyle === 'space')
+                                <div class="divider-space" role="separator" aria-hidden="true"></div>
+                            @else
+                                <div class="divider-block" role="separator" style="background: currentColor;"></div>
+                            @endif
+                        @elseif($link->type === 'spacer')
+                            <div class="spacer-block" aria-hidden="true" style="height: {{ ['sm' => 12, 'md' => 28, 'lg' => 56][$link->settings['height'] ?? 'md'] ?? 28 }}px;"></div>
                         @elseif(in_array($link->type, ['video', 'youtube', 'music', 'spotify', 'soundcloud'], true) && $link->embed_url)
                             @include('bio::partials.embed', ['link' => $link])
                         @elseif($link->type === 'vcard')

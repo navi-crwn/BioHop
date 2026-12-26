@@ -879,5 +879,16 @@
     "Copy the link of :title": "Copy the link of :title",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.",
     "Use at least :min letters or numbers.": "Use at least :min letters or numbers.",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later."
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.",
+    "Video address": "Video address",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "Paste a YouTube or Vimeo link. The video plays on your page.",
+    "Height": "Height",
+    "Small": "Small",
+    "Medium": "Medium",
+    "Large": "Large",
+    "Empty space between the blocks above and below.": "Empty space between the blocks above and below.",
+    "Line": "Line",
+    "Dots": "Dots",
+    "Space only": "Space only",
+    "A divider also ends a collection above it.": "A divider also ends a collection above it."
 }

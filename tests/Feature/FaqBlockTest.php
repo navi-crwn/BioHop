@@ -49,5 +49,5 @@ test('the editor has a FAQ form with question and answer fields, and a type labe
     [$user] = faqPage('faqform');
     $html = $this->actingAs($user)->get('/bio/faqform/edit')->assertOk()->getContent();
     expect($html)->toContain('data-faq-form')->toContain('addFaqItem()')->toContain('removeFaqItem(i)')
-        ->toContain('placeholder="Question"')->toContain('placeholder="Answer"')->toContain('getDefaultBlockTitle(editingBlock?.type)');
+        ->toContain('placeholder="Question"')->toContain('placeholder="Answer"')->toContain('blockTypeName(editingBlock?.type)');
 });

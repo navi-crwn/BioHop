@@ -879,5 +879,16 @@
     "Copy the link of :title": ":title のリンクをコピー",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "使えるのは英字・数字・ハイフンだけです（例：kopi-senja）。スペースは使えず、先頭と末尾にハイフンは置けません。",
     "Use at least :min letters or numbers.": "英字または数字を:min文字以上にしてください。",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "英字・数字・ハイフンで:min文字以上（例：kopi-senja）。あとで変更できます。"
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "英字・数字・ハイフンで:min文字以上（例：kopi-senja）。あとで変更できます。",
+    "Video address": "動画のアドレス",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "YouTube または Vimeo のリンクを貼り付けてください。動画はあなたのページで再生されます。",
+    "Height": "高さ",
+    "Small": "小",
+    "Medium": "中",
+    "Large": "大",
+    "Empty space between the blocks above and below.": "上下のブロックのあいだの空白です。",
+    "Line": "線",
+    "Dots": "点",
+    "Space only": "空白のみ",
+    "A divider also ends a collection above it.": "区切り線は、その上のコレクションの終わりにもなります。"
 }
