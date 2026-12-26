@@ -145,6 +145,15 @@
                         <div class="flex items-center gap-1.5">
                             <a href="{{ route('bio.edit', $bioPage) }}" class="btn-primary btn-sm flex-1 justify-center">{{ __('Edit') }}</a>
                             <a href="{{ route('bio.analytics', $bioPage) }}" class="btn-soft btn-sm flex-1 justify-center">{{ __('Analytics') }}</a>
+                            {{-- Straight to the page from the list: Visit when it is live, Preview while it is a draft, and its link copied. --}}
+                            @if ($bioPage->is_published)
+                                <a href="{{ public_url('b/'.$bioPage->slug) }}" target="_blank" rel="noopener" class="btn-soft btn-sm justify-center" aria-label="{{ __('Visit :title', ['title' => $bioPage->title]) }}">{{ __('Visit') }} ↗</a>
+                            @else
+                                <a href="{{ route('bio.preview', $bioPage) }}" target="_blank" rel="noopener" class="btn-soft btn-sm justify-center" aria-label="{{ __('Preview :title', ['title' => $bioPage->title]) }}">{{ __('Preview') }}</a>
+                            @endif
+                            <button type="button" class="icon-btn h-8! w-8!" data-copy-text="{{ public_url('b/'.$bioPage->slug) }}" data-copied-text="✓" title="{{ __('Copy link') }}" aria-label="{{ __('Copy the link of :title', ['title' => $bioPage->title]) }}">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+                            </button>
                             <form action="{{ route('bio.duplicate', $bioPage) }}" method="POST">
                                 @csrf
                                 <button type="submit" class="icon-btn h-8! w-8!" title="Duplicate" aria-label="Duplicate {{ $bioPage->title }}">
