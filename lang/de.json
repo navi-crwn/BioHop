@@ -876,5 +876,8 @@
     "Visit :title": ":title öffnen",
     "Preview :title": "Vorschau von :title",
     "Copy link": "Link kopieren",
-    "Copy the link of :title": "Link von :title kopieren"
+    "Copy the link of :title": "Link von :title kopieren",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Nur Buchstaben, Ziffern und Bindestriche (z. B. kopi-senja): keine Leerzeichen und kein Bindestrich am Anfang oder Ende.",
+    "Use at least :min letters or numbers.": "Mindestens :min Buchstaben oder Ziffern.",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Buchstaben, Ziffern und Bindestriche, mindestens :min Zeichen (z. B. kopi-senja). Sie können es später ändern."
 }

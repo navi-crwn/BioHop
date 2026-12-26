@@ -876,5 +876,8 @@
     "Visit :title": "访问 :title",
     "Preview :title": "预览 :title",
     "Copy link": "复制链接",
-    "Copy the link of :title": "复制 :title 的链接"
+    "Copy the link of :title": "复制 :title 的链接",
+    "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "只能使用字母、数字和连字符（例如 kopi-senja）：不能有空格，开头和结尾不能是连字符。",
+    "Use at least :min letters or numbers.": "请至少使用 :min 个字母或数字。",
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "字母、数字和连字符，至少 :min 个（例如 kopi-senja）。以后可以修改。"
 }

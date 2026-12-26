@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BioLimits;
 use App\Support\ReservedSlugs;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Http\JsonResponse;
@@ -72,11 +73,15 @@ class HomeController extends Controller
      */
     public function checkSlug(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'slug' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z0-9_-]+$/'],
-        ]);
-
-        $slug = strtolower($validated['slug']);
+        // The same address rule as the editor and the wizard (BioLimits::SLUG_REGEX), with a plain answer, not a 422.
+        $slug = strtolower(trim(is_string($request->query('slug')) ? $request->query('slug') : ''));
+        $min = BioLimits::slugMin();
+        if ($slug === '' || strlen($slug) > 20 || ! preg_match(BioLimits::SLUG_REGEX, $slug)) {
+            return response()->json(['slug' => $slug, 'available' => false, 'message' => BioLimits::slugFormatMessage()]);
+        }
+        if (strlen($slug) < $min) {
+            return response()->json(['slug' => $slug, 'available' => false, 'message' => __('Use at least :min letters or numbers.', ['min' => $min])]);
+        }
 
         if (in_array($slug, self::RESERVED_SLUGS, true) || ReservedSlugs::isReserved($slug)) {
             return response()->json([

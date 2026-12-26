@@ -55,6 +55,20 @@ final class BioLimits
         return self::get('bio.allow_custom_css');
     }
 
+    /**
+     * A page address: letters and digits, with single hyphens between them (kopi-senja), the same characters as a
+     * LinkHop short link. No hyphen at the start or the end, none doubled, no other character (the address stays ASCII).
+     */
+    public const SLUG_REGEX = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+
+    /** The same rule for an <input pattern> (case is folded on the server). */
+    public const SLUG_HTML_PATTERN = '[A-Za-z0-9]+(-[A-Za-z0-9]+)*';
+
+    public static function slugFormatMessage(): string
+    {
+        return __('Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.');
+    }
+
     /** Shortest slug a member may take; admin accounts may always go down to 3. */
     public static function slugMin(?object $user = null): int
     {
