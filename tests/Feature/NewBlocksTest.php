@@ -48,7 +48,7 @@ test('a goal block shows its percentage and an optional link', function () {
     $link = BioLink::firstOrFail();
     expect($link->goalPercent())->toBe(75);
     $html = $this->get('/b/goalb')->assertOk()->getContent();
-    expect($html)->toContain('role="progressbar"')->toContain('aria-valuenow="75"')->toContain('7,500,000 IDR')->toContain('Support the film');
+    expect($html)->toContain('role="progressbar"')->toContain('aria-valuenow="75"')->toContain('Rp 7.500.000 of Rp 10.000.000')->toContain('Support the film');
 });
 
 test('audio and PDF files are uploaded here and only those are played or linked', function () {

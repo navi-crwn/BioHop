@@ -112,7 +112,7 @@ test('a goal keeps the rest of its settings and the public bar follows', functio
     $this->actingAs($owner)->patchJson("/bio/manage/{$goal->id}", manageBody($goal, ['current' => '75', 'target' => '150', 'unit' => 'EUR']))->assertOk();
     $g = $goal->fresh();
     expect($g->settings)->toMatchArray(['current' => 75, 'target' => 150, 'unit' => 'EUR'])->and($g->goalPercent())->toBe(50);
-    $this->get('/b/goal')->assertOk()->assertSee('EUR');
+    $this->get('/b/goal')->assertOk()->assertSee('€');
 });
 
 test('invalid values are refused with 422 and nothing changes', function (array $settings, array $extra, string $field, string $type) {

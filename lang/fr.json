@@ -897,5 +897,6 @@
     "Duplicate": "Dupliquer",
     "Duplicate :title": "Dupliquer :title",
     "Disabled by a moderator": "Désactivée par un modérateur",
-    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Cette page a été désactivée par la modération et ne peut donc pas être copiée. Contactez le support si vous pensez que c’est une erreur."
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Cette page a été désactivée par la modération et ne peut donc pas être copiée. Contactez le support si vous pensez que c’est une erreur.",
+    ":current of :target": ":current sur :target"
 }

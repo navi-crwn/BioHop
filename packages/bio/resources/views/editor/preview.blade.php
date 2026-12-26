@@ -1074,7 +1074,7 @@
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
                             <div class="goal-top"><b x-text="block.title || 'Goal'"></b><span x-text="goalPercent(block) + '%'"></span></div>
                             <div class="goal-bar"><i :style="{ width: goalPercent(block) + '%' }"></i></div>
-                            <small x-text="(block.settings?.current || 0) + ' / ' + (block.settings?.target || 0) + (block.settings?.unit ? ' ' + block.settings.unit : '')"></small>
+                            <small x-text="goalAmount(block, block.settings?.current) + ' / ' + goalAmount(block, block.settings?.target)"></small>
                         </div>
                     </template>
                     <template x-if="block.type === 'pay'">
@@ -1494,9 +1494,15 @@
                     if (block.expire_at && new Date(block.expire_at).getTime() <= now) return false;
                     return true;
                 },
+                // Same rules as BioLink::goalAmount(): money when the unit is a currency code, else a number and the unit.
+                goalAmount(block, value) {
+                    const unit = String((block.settings && block.settings.unit) || '').trim(), n = Number(value || 0);
+                    if (/^[A-Za-z]{3}$/.test(unit)) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
+                    return new Intl.NumberFormat(document.documentElement.lang || 'en').format(n) + (unit ? ' ' + unit : '');
+                },
                 formatPrice(block, amount) {
                     const cur = ((block.settings && block.settings.currency) || 'USD').toUpperCase();
-                    try { return new Intl.NumberFormat(document.documentElement.lang || 'en', { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(Number(amount)); }
+                    try { return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(Number(amount)); }
                     catch (e) { return cur + ' ' + amount; }
                 },
                 // Same rules as BioLink::variants() / priceLabel() / isSoldOut() / lowStock() on the server.

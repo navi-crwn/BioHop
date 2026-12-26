@@ -897,5 +897,6 @@
     "Duplicate": "複製",
     "Duplicate :title": ":title を複製",
     "Disabled by a moderator": "モデレーターが無効にしました",
-    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "このページはモデレーターによって無効にされたため、コピーできません。間違いだと思う場合はサポートに連絡してください。"
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "このページはモデレーターによって無効にされたため、コピーできません。間違いだと思う場合はサポートに連絡してください。",
+    ":current of :target": ":target 中 :current"
 }

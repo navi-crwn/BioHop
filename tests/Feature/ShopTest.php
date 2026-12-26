@@ -19,7 +19,7 @@ test('a product block is created through the editor with a price and currency', 
     $this->postJson("/bio/{$page->slug}/links", ['type' => 'product', 'title' => 'Linen shirt', 'url' => 'https://shop.example/linen', 'description' => 'Three colours', 'settings' => ['price' => '120000', 'currency' => 'IDR']])
         ->assertOk();
     $link = BioLink::where('bio_page_id', $page->id)->firstOrFail();
-    expect($link->type)->toBe('product')->and($link->settings['price'])->toBe('120000')->and($link->priceLabel())->toContain('120')->toContain('IDR');
+    expect($link->type)->toBe('product')->and($link->settings['price'])->toBe('120000')->and($link->priceLabel())->toBe('Rp 120.000');
     $this->postJson("/bio/{$page->slug}/links", ['type' => 'product', 'title' => 'Bad', 'settings' => ['price' => 'free', 'currency' => 'RUPIAH']])->assertStatus(422);
 });
 

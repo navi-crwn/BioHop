@@ -897,5 +897,6 @@
     "Duplicate": "Duplicate",
     "Duplicate :title": "Duplicate :title",
     "Disabled by a moderator": "Disabled by a moderator",
-    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake."
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.",
+    ":current of :target": ":current of :target"
 }
