@@ -4,6 +4,7 @@ import { confirmDialog } from './dialogs';
 import { payCheck, emptyPay } from './pay-shared.js';
 import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFailure } from './drop-move.js';
 import { addOnce, removeById, postToPreview } from './editor-safe.js';
+import { sanitizeHtml, plainText } from './safe-html.js';
 import PAY_FORMATS from '../pay/formats.json';
 
 const CONFIG = JSON.parse(document.getElementById('bio-editor-config').textContent);
@@ -2017,9 +2018,7 @@ window.bioEditorV2 = function() {
         getBlockDisplayTitle(block) {
             if (!block) return 'Untitled';
             if (block.type === 'text' && block.content) {
-                const temp = document.createElement('div');
-                temp.innerHTML = block.content;
-                const text = temp.textContent || temp.innerText || '';
+                const text = plainText(block.content);
                 return text.substring(0, 50) + (text.length > 50 ? '...' : '') || 'Text Block';
             }
             if (block.type === 'image') {
@@ -2079,7 +2078,7 @@ window.bioEditorV2 = function() {
                 this.showTextEditor = true;
                 this.$nextTick(() => {
                     if (this.$refs.richTextEditor) {
-                        this.$refs.richTextEditor.innerHTML = block.content || '';
+                        this.$refs.richTextEditor.innerHTML = sanitizeHtml(block.content);
                     }
                 });
             } else {
@@ -2170,7 +2169,7 @@ window.bioEditorV2 = function() {
             this.showTextEditor = true;
             this.$nextTick(() => {
                 if (this.$refs.richTextEditor) {
-                    this.$refs.richTextEditor.innerHTML = this.textEditorBlock?.content || '';
+                    this.$refs.richTextEditor.innerHTML = sanitizeHtml(this.textEditorBlock?.content);
                 }
             });
         },
