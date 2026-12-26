@@ -6,6 +6,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 - install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's. Works without LinkHop now that the hub creates the shared moderation tables. uninstall.sh takes BioHop off the hub.
+- **Family row.** The sidebar and footer say "Part of HEL.ink" and lead to this install's own hub (hel.ink on the public family). The HOP ID mark next to it comes from the copy in public/images/brand, so it no longer shows as a broken picture when hel.ink is not reachable. Reason: the row still used the old name, always linked to hel.ink, and its mark was empty on self-hosted installs.
+- **Editor, Build tab.** Collections start closed, with "Show 13 blocks" under the name. Each collection you open stays open in this browser, and a collection opens by itself when you move, drop or add a block into it. Reason: a collection with many blocks pushed the rest of the list off the screen.
+
 ### Added
 
 - **Wizard, last step.** Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links have Skip, and a refresh keeps your answers.

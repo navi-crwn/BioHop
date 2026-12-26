@@ -914,5 +914,9 @@
     "Circle": "Bulat",
     "Rounded": "Sudut membulat",
     "Square": "Kotak",
-    "Skip": "Lewati"
+    "Skip": "Lewati",
+    "Show :count blocks": "Tampilkan :count blok",
+    "Hide :count blocks": "Sembunyikan :count blok",
+    "Show 1 block": "Tampilkan 1 blok",
+    "Hide 1 block": "Sembunyikan 1 blok"
 }
