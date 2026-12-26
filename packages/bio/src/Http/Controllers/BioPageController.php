@@ -577,7 +577,8 @@ class BioPageController extends Controller
             'socials' => 'nullable|array',
             'socials_position' => 'nullable|in:top,bottom',
             'social_icons_position' => 'nullable|in:below_bio,bottom_page',
-            'avatar_shape' => 'nullable|in:circle,rounded,square',
+            // 'rounded-sm' is what editors open in a browser tab before this fix still send: stored as 'rounded'.
+            'avatar_shape' => 'nullable|in:circle,rounded,rounded-sm,square',
             // The blue "Verified" check is not a decoration a member picks: only an admin gives it (a page that has it keeps it).
             'badge' => ['nullable', Rule::in(array_merge(['star', 'crown', 'fire'], $bioPage->badge === 'verified' || auth()->user()?->isAdmin() ? ['verified'] : []))],
             'badge_color' => CssValue::color(20),
@@ -618,6 +619,9 @@ class BioPageController extends Controller
             'hover_effect' => CssValue::keyword(30),
             'background_animation' => CssValue::keyword(30),
         ]);
+        if (($validated['avatar_shape'] ?? null) === 'rounded-sm') {
+            $validated['avatar_shape'] = 'rounded';
+        }
         $this->assertSafeContent($validated, $bioPage);
         // With custom CSS switched off, a page keeps what it has (it is not sent to visitors) but takes no new CSS.
         if (! empty($validated['custom_css']) && $validated['custom_css'] !== $bioPage->custom_css && ! BioLimits::allowCustomCss()) {
