@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\BioLimits;
 
 /*
 | The npm bundle of qr-code-styling writes one byte per character, so raw non-ASCII text in a QR decodes as garbage
@@ -32,7 +33,7 @@ test('every QR drawn in the browser encodes an address, never free text', functi
 });
 
 test('a bio slug is ASCII letters and digits only, so the address in a QR is ASCII', function () {
-    expect(\App\Support\BioLimits::SLUG_REGEX)->toBe('/^[a-z0-9]+(?:-[a-z0-9]+)*$/');
+    expect(BioLimits::SLUG_REGEX)->toBe('/^[a-z0-9]+(?:-[a-z0-9]+)*$/');
 
     $this->actingAs(User::factory()->create())
         ->postJson('/bio', ['title' => 'T', 'slug' => 'café'])
