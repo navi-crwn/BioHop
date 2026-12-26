@@ -19,6 +19,8 @@ test('the header shows the official purple BioHop mark, not the old leaf', funct
 });
 
 test('the HOP family section lists the other apps from the shared manifest', function () {
+    // Every HOP app is installed here, as on the public family (hop-ui 0.5 lists only installed apps).
+    config()->set('hop-ui.installed', ['linkhop', 'biohop', 'pixelhop', 'notehop', 'filehop', 'payhop']);
     $html = $this->get('/')->assertOk()->getContent();
 
     foreach (['linkhop', 'pixelhop', 'notehop'] as $app) {
