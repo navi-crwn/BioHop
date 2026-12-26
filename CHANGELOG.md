@@ -6,6 +6,25 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 - install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's (INST-04, INST-05). Works without LinkHop now that the hub creates the shared moderation tables (INST-02). uninstall.sh takes BioHop off the hub.
+### Added
+
+- **Wizard, last step.** Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links have Skip, and a refresh keeps your answers.
+- **Video, spacer and divider blocks have real editors**: a video address (YouTube or Vimeo), a height for the spacer (it is now drawn on the page), a style for the divider (line, dots, space only). The block editor says what it edits ("Edit YouTube video").
+- **"No access" page** in the same look as "Page not found", with a way back to your pages.
+
+### Changed
+
+- **Page addresses take hyphens** (`kopi-senja`), with the same rules as LinkHop, and a refused address says why in plain words.
+- **Prices** show their currency and thousands separators: rupiah always reads "Rp 65.000". The goal bar reads "Rp 7.500.000 of Rp 20.000.000".
+- **Password, content-warning and not-found pages** share one look: the page's picture and name, one button colour, "Powered by BioHop". The password page is translated and its Show button works.
+- **Collections** show where they end in the editor and on the page; a carousel inside a grid collection takes the whole row.
+- **My pages.** A page a moderator switched off says so and has no Duplicate button.
+
+### Fixed
+
+- **Rounded avatar** saves again and shows rounded on the public page.
+- **Anything after a bio page address** (`/b/name/more`) answers "Page not found" with a 404; the title and the heading now agree.
+- **No error 500 when the IP-ban table is missing** (an update that has not run its migrations yet).
 
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue
 
