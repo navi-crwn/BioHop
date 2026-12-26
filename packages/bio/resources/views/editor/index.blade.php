@@ -832,7 +832,7 @@
                                         <option value="grid">Grid (two per row)</option>
                                     </select>
                                 </div>
-                                <p class="text-xs editor-text-muted">Everything placed under this collection belongs to it, until the next collection or a divider. Products under it are grouped on the Shop tab.</p>
+                                <p class="text-xs editor-text-muted">The blocks right below this one belong to it, up to the next collection or divider: in the list they are indented, and a dashed "End of" line marks where the group stops. In a grid, link buttons sit two per row; pictures, carousels, text, forms and videos take a whole row. Products under it are grouped on the Shop tab.</p>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'header'">

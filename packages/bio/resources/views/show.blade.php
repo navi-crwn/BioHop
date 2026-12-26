@@ -402,6 +402,9 @@
         .bio-collection-body { display: grid; gap: 12px; }
         .layout-grid .bio-collection-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .layout-grid .bio-collection-body .link-block { padding: 12px 10px; font-size: 13px; }
+        /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row (BH2-03). */
+        .layout-grid .bio-collection-body > :not(.link-block) { grid-column: 1 / -1; }
+        .bio-collection { padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
         .link-block {
             display: flex;
             align-items: center;
