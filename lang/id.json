@@ -879,5 +879,16 @@
     "Copy the link of :title": "Salin tautan :title",
     "Use letters, numbers and hyphens only (like kopi-senja): no spaces, and no hyphen at the start or end.": "Gunakan huruf, angka, dan tanda hubung saja (misalnya kopi-senja): tanpa spasi, dan tanda hubung tidak boleh di awal atau akhir.",
     "Use at least :min letters or numbers.": "Gunakan minimal :min huruf atau angka.",
-    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Huruf, angka, dan tanda hubung, minimal :min karakter (misalnya kopi-senja). Bisa diubah nanti."
+    "Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.": "Huruf, angka, dan tanda hubung, minimal :min karakter (misalnya kopi-senja). Bisa diubah nanti.",
+    "Video address": "Alamat video",
+    "Paste a YouTube or Vimeo link. The video plays on your page.": "Tempel tautan YouTube atau Vimeo. Videonya diputar di halaman Anda.",
+    "Height": "Tinggi",
+    "Small": "Kecil",
+    "Medium": "Sedang",
+    "Large": "Besar",
+    "Empty space between the blocks above and below.": "Ruang kosong di antara blok di atas dan di bawahnya.",
+    "Line": "Garis",
+    "Dots": "Titik-titik",
+    "Space only": "Ruang kosong saja",
+    "A divider also ends a collection above it.": "Pembatas juga menutup koleksi di atasnya."
 }
