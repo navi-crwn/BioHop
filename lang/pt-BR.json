@@ -905,5 +905,14 @@
     "Hide": "Ocultar",
     "Open the page": "Abrir a página",
     "Make your own page": "Crie sua própria página",
-    "That password is not right.": "A senha não está certa."
+    "That password is not right.": "A senha não está certa.",
+    "Pick your look": "Escolha o visual",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Cores ou um tema, e o formato da sua foto. Fontes e o resto ficam no editor.",
+    "Or a theme": "Ou um tema",
+    "Theme": "Tema",
+    "Picture shape": "Formato da foto",
+    "Circle": "Círculo",
+    "Rounded": "Arredondada",
+    "Square": "Quadrada",
+    "Skip": "Pular"
 }

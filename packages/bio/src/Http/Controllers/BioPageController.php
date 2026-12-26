@@ -14,6 +14,7 @@ use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Models\BioClick;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
+use Hop\Bio\Support\BioThemes;
 use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\ImageOptimizer;
@@ -125,11 +126,15 @@ class BioPageController extends Controller
         return view('bio::create-wizard', [
             'platforms' => collect(config('brands.platforms', []))->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
             'palettes' => self::WIZARD_PALETTES,
+            'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'link_bg', 'link_text']))])->filter()->all(),
             'slugMin' => BioLimits::slugMin(auth()->user()),
             'atLimit' => auth()->user()->bioPages()->count() >= BioLimits::maxPages(),
             'max' => BioLimits::maxPages(),
         ]);
     }
+
+    /** The themes the wizard's last step offers next to the plain colours; the editor has them all. */
+    public const WIZARD_THEMES = ['dark', 'minimal', 'ocean', 'sunset', 'forest', 'galaxy', 'pastel', 'midnight'];
 
     /** The platforms the wizard offers first; everything else can be added in the editor. */
     public const WIZARD_PLATFORMS = ['instagram', 'whatsapp', 'tiktok', 'youtube', 'website', 'spotify', 'threads', 'facebook', 'x', 'telegram', 'email', 'linkedin'];
@@ -159,6 +164,8 @@ class BioPageController extends Controller
             'links' => 'nullable|array|max:10',
             'links.*' => 'nullable|string|max:500',
             'palette' => 'nullable|integer|min:0|max:'.(count(self::WIZARD_PALETTES) - 1),
+            'theme' => ['nullable', 'string', Rule::in(self::WIZARD_THEMES)],
+            'avatar_shape' => 'nullable|in:circle,rounded,square',
             'avatar' => 'nullable|image|max:8192',
             'content_warning' => 'nullable|in:none,sensitive,adult',
         ]);
@@ -190,7 +197,8 @@ class BioPageController extends Controller
             $brand = self::brandForUrl($url, $brands);
             $links[] = ['url' => $url, 'brand' => $brand, 'title' => $brand ? $brands[$brand]['name'] : self::hostTitle($url)];
         }
-        $palette = isset($validated['palette']) ? self::WIZARD_PALETTES[(int) $validated['palette']] : null;
+        // A named theme wins over a palette; neither means "theme by goal".
+        $palette = ! isset($validated['theme']) && isset($validated['palette']) ? self::WIZARD_PALETTES[(int) $validated['palette']] : null;
         $goalTheme = ['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'][$validated['goal'] ?? ''] ?? 'default';
 
         // A palette sets every colour by hand; "Theme by goal" leaves them to the theme (the columns keep
@@ -207,7 +215,7 @@ class BioPageController extends Controller
             'text_color' => $palette[1],
             'title_color' => $palette[1],
             'bio_color' => $palette[1],
-        ] : ['theme' => $goalTheme];
+        ] : ['theme' => $validated['theme'] ?? $goalTheme];
 
         $bioPage = auth()->user()->bioPages()->create([
             'slug' => $validated['slug'],
@@ -218,6 +226,7 @@ class BioPageController extends Controller
             ...$colours,
             'social_links' => $socials,
             'button_shape' => 'pill',
+            'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
         ]);
         if ($request->hasFile('avatar')) {
             $bioPage->update(['avatar_url' => $this->storeImageOrSvg($request, 'avatar', 'avatars')]);

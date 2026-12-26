@@ -905,5 +905,14 @@
     "Hide": "Скрыть",
     "Open the page": "Открыть страницу",
     "Make your own page": "Создайте свою страницу",
-    "That password is not right.": "Пароль неверный."
+    "That password is not right.": "Пароль неверный.",
+    "Pick your look": "Выберите оформление",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Цвета или тема и форма вашего фото. Шрифты и остальное — в редакторе.",
+    "Or a theme": "Или тема",
+    "Theme": "Тема",
+    "Picture shape": "Форма фото",
+    "Circle": "Круг",
+    "Rounded": "Скруглённая",
+    "Square": "Квадрат",
+    "Skip": "Пропустить"
 }

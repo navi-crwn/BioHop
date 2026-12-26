@@ -905,5 +905,14 @@
     "Hide": "Masquer",
     "Open the page": "Ouvrir la page",
     "Make your own page": "Créez votre propre page",
-    "That password is not right.": "Le mot de passe n’est pas correct."
+    "That password is not right.": "Le mot de passe n’est pas correct.",
+    "Pick your look": "Choisissez votre style",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Des couleurs ou un thème, et la forme de votre photo. Les polices et le reste sont dans l’éditeur.",
+    "Or a theme": "Ou un thème",
+    "Theme": "Thème",
+    "Picture shape": "Forme de la photo",
+    "Circle": "Cercle",
+    "Rounded": "Arrondie",
+    "Square": "Carrée",
+    "Skip": "Passer"
 }

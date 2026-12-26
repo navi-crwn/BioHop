@@ -905,5 +905,14 @@
     "Hide": "Sembunyikan",
     "Open the page": "Buka halaman",
     "Make your own page": "Buat halaman Anda sendiri",
-    "That password is not right.": "Kata sandinya salah."
+    "That password is not right.": "Kata sandinya salah.",
+    "Pick your look": "Pilih tampilan",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Warna atau tema, dan bentuk foto Anda. Font dan lainnya bisa diatur di editor.",
+    "Or a theme": "Atau tema",
+    "Theme": "Tema",
+    "Picture shape": "Bentuk foto",
+    "Circle": "Bulat",
+    "Rounded": "Sudut membulat",
+    "Square": "Kotak",
+    "Skip": "Lewati"
 }

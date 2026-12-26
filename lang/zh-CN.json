@@ -905,5 +905,14 @@
     "Hide": "隐藏",
     "Open the page": "打开页面",
     "Make your own page": "创建你自己的页面",
-    "That password is not right.": "密码不正确。"
+    "That password is not right.": "密码不正确。",
+    "Pick your look": "选择外观",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "颜色或主题，以及头像的形状。字体等更多设置在编辑器里。",
+    "Or a theme": "或者选一个主题",
+    "Theme": "主题",
+    "Picture shape": "头像形状",
+    "Circle": "圆形",
+    "Rounded": "圆角",
+    "Square": "方形",
+    "Skip": "跳过"
 }
