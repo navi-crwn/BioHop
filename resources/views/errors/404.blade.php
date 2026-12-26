@@ -20,7 +20,7 @@
                 <img src="{{ route('brand.logo') }}" alt="BioHop logo" class="h-16 w-16 rounded-full shadow-lg">
                 <p class="mt-4 text-sm uppercase tracking-[0.4em] text-white/60">BioHop</p>
             </div>
-            <h1 class="mt-4 text-4xl font-semibold">{{ __('Link not found') }}</h1>
+            <h1 class="mt-4 text-4xl font-semibold">{{ __('Page not found') }}</h1>
             <p class="mt-2 max-w-md text-white/70">{{ __('The page you opened doesn’t exist anymore, is unpublished, or never was. Double-check the address or head back home.') }}</p>
             <div class="mt-6 flex flex-wrap items-center gap-4">
                 <a href="{{ url('/') }}" class="rounded-2xl bg-blue-600 px-6 py-3 font-semibold text-white shadow-lg shadow-blue-500/40">{{ __('Back to homepage') }}</a>

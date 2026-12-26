@@ -24,6 +24,11 @@ Route::middleware(['web', 'ip.ban'])->prefix('b')->name('bio.public.')->group(fu
     Route::post('/poll/{bioLink:public_id}', [PublicBioController::class, 'vote'])->middleware('throttle:20,10')->name('poll');
     Route::post('/form/{bioLink:public_id}', [PublicBioController::class, 'submitForm'])->middleware('throttle:20,10')->name('form');
     Route::post('/click/{bioLink:public_id}/pin', [PublicBioController::class, 'pin'])->middleware('throttle:bio-click')->name('click.pin');
+    // Anything else after a page's address (hel.ink/b/kopi/x) is not that page: a plain "Page not found", never the page
+    // itself and never an error page. Registered last, so /qr, /manifest.webmanifest and the routes above still match.
+    $extraPath = fn (string $slug) => response()->view('bio::not-found', ['slug' => $slug], 404);
+    Route::get('/{slug}/{rest}', $extraPath)->where('rest', '.*')->name('extra');
+    Route::post('/{slug}/{rest}', $extraPath)->where('rest', '(?!view$).*')->name('extra.post'); // POST /b/{slug}/view: the beacon below
 });
 
 // The view beacon of a page served from the edge cache. Outside the `web` group on purpose: no session, no CSRF token
