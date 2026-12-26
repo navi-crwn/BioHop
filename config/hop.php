@@ -29,6 +29,9 @@ return [
     'announcements' => (bool) env('HOP_ANNOUNCEMENTS', true),
     // The hub (HOP ID). hop/auth reads the same value as hop-auth.hub_url.
     'hub_url' => rtrim((string) env('HOP_HUB_URL', 'https://hub.hel.ink'), '/'),
+    // The hub's APP_KEY. The registry secrets in the shared `apps` table are encrypted with it (App\Casts\HubEncrypted).
+    // install.sh and update.sh copy it from the hub's .env when the hub is on this machine. Empty: this app's own key.
+    'hub_app_key' => env('HOP_HUB_APP_KEY'),
 
     // Imperium, the admin control panel. Admins who sign in at the hub land there
     // (the hub dashboard stays one click away). citadel.hel.ink works from anywhere
