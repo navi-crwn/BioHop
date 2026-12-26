@@ -6,7 +6,7 @@ use Hop\Ui\Locales;
 
 /*
 | The footer of the sidebar is the same in every HOP dashboard: Help, Feedback, Terms, Privacy, Changelog, GitHub, Announcement,
-| one under the other, then "Part of Hop Easy Link". The browser measures (tests/browser notes in the report); this pins the markup.
+| one under the other, then "Part of HEL.ink". The browser measures (tests/browser notes in the report); this pins the markup.
 */
 
 function sideDom(string $html): DOMXPath
@@ -51,7 +51,7 @@ test('the sidebar footer lists seven links in a fixed order, each to the right p
     }
 });
 
-test('the footer words follow the member\'s language and "Hop Easy Link" is never translated', function () {
+test('the footer words follow the member\'s language and "HEL.ink" is never translated', function () {
     $user = User::factory()->create();
     foreach (Locales::codes() as $lang) {
         $d = json_decode(file_get_contents(base_path("lang/{$lang}.json")), true);
@@ -62,7 +62,7 @@ test('the footer words follow the member\'s language and "Hop Easy Link" is neve
         foreach (['Help', 'Feedback', 'Terms', 'Privacy', 'Changelog', 'Announcement'] as $key) {
             expect($html)->toContain('>'.e($d[$key]).'</a>');
         }
-        expect($html)->toContain('Hop Easy Link');
+        expect($html)->toContain('<b>HEL.ink</b>');
     }
 });
 
