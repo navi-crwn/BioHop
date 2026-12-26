@@ -25,6 +25,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Rounded avatar** saves again and shows rounded on the public page.
 - **Anything after a bio page address** (`/b/name/more`) answers "Page not found" with a 404; the title and the heading now agree.
 - **No error 500 when the IP-ban table is missing** (an update that has not run its migrations yet).
+- **Imperium.** The admin pages for BioHop in Imperium load again on a hub with its own APP_KEY. BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, copied from the hub's .env by install.sh and update.sh). When the key is missing the signed request is refused instead of failing with a server error. Reason: every admin request answered "500 The MAC is invalid".
+
 
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue
 
