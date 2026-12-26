@@ -905,5 +905,14 @@
     "Hide": "Hide",
     "Open the page": "Open the page",
     "Make your own page": "Make your own page",
-    "That password is not right.": "That password is not right."
+    "That password is not right.": "That password is not right.",
+    "Pick your look": "Pick your look",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.",
+    "Or a theme": "Or a theme",
+    "Theme": "Theme",
+    "Picture shape": "Picture shape",
+    "Circle": "Circle",
+    "Rounded": "Rounded",
+    "Square": "Square",
+    "Skip": "Skip"
 }

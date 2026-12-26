@@ -905,5 +905,14 @@
     "Hide": "Verbergen",
     "Open the page": "Seite öffnen",
     "Make your own page": "Eigene Seite erstellen",
-    "That password is not right.": "Das Passwort stimmt nicht."
+    "That password is not right.": "Das Passwort stimmt nicht.",
+    "Pick your look": "Wählen Sie Ihren Look",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "Farben oder ein Theme und die Form Ihres Bildes. Schriften und mehr gibt es im Editor.",
+    "Or a theme": "Oder ein Theme",
+    "Theme": "Theme",
+    "Picture shape": "Bildform",
+    "Circle": "Kreis",
+    "Rounded": "Abgerundet",
+    "Square": "Quadrat",
+    "Skip": "Überspringen"
 }

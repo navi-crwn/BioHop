@@ -76,19 +76,35 @@
                 </section>
                 {{-- 6 colours --}}
                 <section x-show="step === 6" class="bw-step" x-cloak>
-                    <h1 class="bw-title">{{ __('Pick your colours') }}</h1>
-                    <p class="bw-lead">{{ __('Wallpaper and buttons. Themes, fonts and more wait in the editor.') }}</p>
+                    <h1 class="bw-title">{{ __('Pick your look') }}</h1>
+                    <p class="bw-lead">{{ __('Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.') }}</p>
+                    <h2 class="bw-sub">{{ __('Colours') }}</h2>
                     <div class="bw-swatches" role="radiogroup" aria-label="{{ __('Colours') }}">
                         <template x-for="(p, i) in palettes" :key="i">
-                            <button type="button" role="radio" :aria-checked="String(palette === i)" class="bw-swatch" :class="{ on: palette === i }" @click="palette = i" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="'{{ __('Colours') }} ' + (i + 1)"></button>
+                            <button type="button" role="radio" :aria-checked="String(theme === null && palette === i)" class="bw-swatch" :class="{ on: theme === null && palette === i }" @click="palette = i; theme = null" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="'{{ __('Colours') }} ' + (i + 1)"></button>
                         </template>
-                        <button type="button" role="radio" :aria-checked="String(palette === null)" class="bw-swatch theme" :class="{ on: palette === null }" @click="palette = null" aria-label="{{ __('Theme by goal') }}">✦</button>
+                        <button type="button" role="radio" :aria-checked="String(theme === null && palette === null)" class="bw-swatch theme" :class="{ on: theme === null && palette === null }" @click="palette = null; theme = null" aria-label="{{ __('Theme by goal') }}">✦</button>
+                    </div>
+                    <h2 class="bw-sub">{{ __('Or a theme') }}</h2>
+                    <div class="bw-themes" role="radiogroup" aria-label="{{ __('Theme') }}" data-wizard-themes>
+                        <template x-for="(t, id) in themes" :key="id">
+                            <button type="button" role="radio" :aria-checked="String(theme === id)" class="bw-theme" :class="{ on: theme === id }" @click="theme = id" :style="'--w:' + t.background + ';--b:' + t.link_bg + ';--bt:' + t.link_text">
+                                <span class="bw-theme-art" aria-hidden="true"><i></i><i></i></span><small x-text="t.name"></small>
+                            </button>
+                        </template>
+                    </div>
+                    <h2 class="bw-sub">{{ __('Picture shape') }}</h2>
+                    <div class="bw-shapes" role="radiogroup" aria-label="{{ __('Picture shape') }}" data-wizard-shapes>
+                        @foreach (['circle' => 'Circle', 'rounded' => 'Rounded', 'square' => 'Square'] as $value => $label)
+                            <button type="button" role="radio" :aria-checked="String(avatarShape === '{{ $value }}')" class="bw-shape" :class="{ on: avatarShape === '{{ $value }}' }" @click="avatarShape = '{{ $value }}'"><span class="bw-shape-art {{ $value }}" aria-hidden="true"></span>{{ __($label) }}</button>
+                        @endforeach
                     </div>
                 </section>
                 <p class="bw-error" x-show="error" x-text="error" x-cloak role="alert"></p>
                 <p class="bw-hint bw-blocker" x-show="step < steps && !canContinue()" x-cloak x-text="blocker()"></p>
                 <div class="bw-nav">
                     <button type="button" class="bw-ghost" x-show="step > 1" @click="step--">{{ __('Back') }}</button>
+                    <button type="button" class="bw-ghost bw-skip" x-show="[2, 3, 4].includes(step)" @click="skip()" data-wizard-skip>{{ __('Skip') }}</button>
                     <button type="button" class="bw-next" x-show="step < steps" :disabled="!canContinue()" @click="step++">{{ __('Continue') }}</button>
                     <button type="button" class="bw-next" x-show="step === steps" :disabled="busy" @click="submit()" x-text="busy ? '{{ __('Creating…') }}' : '{{ __('Create my page') }}'"></button>
                 </div>
@@ -98,7 +114,7 @@
             <aside class="bw-phone-wrap" aria-hidden="true">
                 <div class="bw-phone" :style="'--w:' + wallpaper() + ';--b:' + button() + ';--bt:' + buttonText()">
                     <div class="bw-screen">
-                        <span class="bw-av"><img x-show="avatarUrl" :src="avatarUrl" alt=""><i x-show="!avatarUrl"></i></span>
+                        <span class="bw-av" :class="'shape-' + avatarShape"><img x-show="avatarUrl" :src="avatarUrl" alt=""><i x-show="!avatarUrl"></i></span>
                         <b x-text="title || slug || '{{ __('Your name') }}'"></b>
                         <small x-text="bio"></small>
                         <div class="bw-socials"><template x-for="id in Object.keys(picked)" :key="id"><img :src="'/images/brands/' + id + '.svg?v=20251212'" alt=""></template></div>
@@ -111,7 +127,7 @@
         </div>
         @endif
     </div>
-    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
+    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
         ['id' => 'creator', 'title' => __('Creator'), 'text' => __('Grow a following and share what you make.'), 'color' => 'linear-gradient(135deg,#d9f99d,#d946ef)'],
         ['id' => 'business', 'title' => __('Business'), 'text' => __('Reach customers and sell.'), 'color' => 'linear-gradient(135deg,#4c1d95,#c4b5fd)'],
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
@@ -122,9 +138,26 @@
         const C = JSON.parse(document.getElementById('bio-wizard-config').textContent);
         return {
             step: 1, steps: 6, slug: '', checking: false, available: null, slugMessage: '', goal: null, picked: {}, links: ['', '', ''],
-            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, busy: false, error: '',
-            platforms: C.platforms, palettes: C.palettes, goals: C.goals, maxSocials: C.maxSocials,
-            init() {},
+            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, theme: null, avatarShape: 'circle', busy: false, error: '',
+            platforms: C.platforms, palettes: C.palettes, themes: C.themes || {}, goals: C.goals, maxSocials: C.maxSocials,
+            // A refresh keeps the answers (not the picture file) for this tab; creating the page clears them.
+            saved: ['step', 'slug', 'goal', 'picked', 'links', 'title', 'bio', 'contentWarning', 'palette', 'theme', 'avatarShape'],
+            init() {
+                try {
+                    const s = JSON.parse(sessionStorage.getItem('bio-wizard') || 'null');
+                    if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) this.checkSlug(); }
+                } catch (e) {}
+                this.$watch(() => JSON.stringify(this.saved.map(k => this[k])), () => {
+                    try { sessionStorage.setItem('bio-wizard', JSON.stringify(Object.fromEntries(this.saved.map(k => [k, this[k]])))); } catch (e) {}
+                });
+            },
+            // Skip leaves an optional step empty, so nothing typed there by mistake is kept.
+            skip() {
+                if (this.step === 2) this.goal = null;
+                if (this.step === 3) this.picked = {};
+                if (this.step === 4) this.links = ['', '', ''];
+                this.step++;
+            },
             async checkSlug() {
                 const s = this.slug.trim().toLowerCase();
                 if (s.length < 3) { this.available = null; return; }
@@ -141,9 +174,9 @@
                 if (this.step === 5) return this.title.trim().length > 0;
                 return true;
             },
-            wallpaper() { return this.palette === null ? '#1e1b4b' : this.palettes[this.palette][0]; },
-            button() { return this.palette === null ? '#ffffff' : this.palettes[this.palette][1]; },
-            buttonText() { return this.palette === null ? '#1e1b4b' : this.palettes[this.palette][2]; },
+            wallpaper() { return this.theme ? this.themes[this.theme].background : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][0]); },
+            button() { return this.theme ? this.themes[this.theme].link_bg : (this.palette === null ? '#ffffff' : this.palettes[this.palette][1]); },
+            buttonText() { return this.theme ? this.themes[this.theme].link_text : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][2]); },
             linkTitle(u) {
                 try {
                     const h = new URL(u.startsWith('http') ? u : 'https://' + u).hostname.toLowerCase().replace(/^(www|m)\./, '');
@@ -161,7 +194,8 @@
                 const fd = new FormData();
                 fd.append('slug', this.slug.trim().toLowerCase()); fd.append('title', this.title.trim()); fd.append('bio', this.bio.trim()); fd.append('content_warning', this.contentWarning);
                 if (this.goal) fd.append('goal', this.goal);
-                if (this.palette !== null) fd.append('palette', this.palette);
+                if (this.theme) fd.append('theme', this.theme); else if (this.palette !== null) fd.append('palette', this.palette);
+                fd.append('avatar_shape', this.avatarShape);
                 Object.entries(this.picked).forEach(([platform, value], i) => { fd.append(`platforms[${i}][platform]`, platform); fd.append(`platforms[${i}][value]`, value || ''); });
                 this.links.filter(l => l.trim()).forEach((l, i) => fd.append(`links[${i}]`, l.trim()));
                 if (this.avatarFile) fd.append('avatar', this.avatarFile);
@@ -169,6 +203,7 @@
                     const r = await fetch(C.submitUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
                     const d = await r.json();
                     if (!r.ok) { this.error = d.message || Object.values(d.errors || {}).flat().join(' '); this.busy = false; return; }
+                    try { sessionStorage.removeItem('bio-wizard'); } catch (e) {}
                     window.location.href = d.redirect;
                 } catch (e) { this.error = '{{ __('Something went wrong. Try again.') }}'; this.busy = false; }
             }
@@ -220,6 +255,18 @@
         .bw-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .bw-swatches { display: grid; grid-template-columns: repeat(5, 56px); gap: 16px; }
         .bw-swatch { width: 56px; height: 56px; border-radius: 50%; border: 3px solid transparent; background: linear-gradient(135deg, var(--w) 50%, var(--b) 50%); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+        .bw-sub { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted, #64748b); }
+        .bw-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+        .bw-theme { display: grid; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 14px; background: var(--glass, rgba(127,127,127,.08)); color: var(--ink, inherit); cursor: pointer; text-align: center; }
+        .bw-theme.on { border-color: currentColor; }
+        .bw-theme-art { display: grid; gap: 4px; padding: 10px 8px; border-radius: 10px; background: var(--w); }
+        .bw-theme-art i { display: block; height: 8px; border-radius: 99px; background: var(--b); }
+        .bw-shapes { display: flex; flex-wrap: wrap; gap: 10px; }
+        .bw-shape { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 2px solid transparent; border-radius: 12px; background: var(--glass, rgba(127,127,127,.08)); color: var(--ink, inherit); font-size: 14px; cursor: pointer; }
+        .bw-shape.on { border-color: currentColor; }
+        .bw-shape-art { width: 22px; height: 22px; background: linear-gradient(135deg, #22d3ee, #a78bfa); }
+        .bw-shape-art.circle, .bw-av.shape-circle { border-radius: 50%; } .bw-shape-art.rounded, .bw-av.shape-rounded { border-radius: 28%; } .bw-shape-art.square, .bw-av.shape-square { border-radius: 4px; }
+        .bw-skip { margin-left: auto; }
         .bw-swatch.on { border-color: currentColor; } .bw-swatch.theme { background: linear-gradient(135deg, #22d3ee, #a78bfa, #f472b6); color: #fff; font-size: 20px; }
         .bw-nav { display: flex; align-items: center; gap: 8px; margin-top: 28px; }
         /* Back, Continue and "+ Another link": the standard button, large (the page's main action), as wide as its text. */

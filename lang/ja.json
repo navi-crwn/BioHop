@@ -905,5 +905,14 @@
     "Hide": "隠す",
     "Open the page": "ページを開く",
     "Make your own page": "自分のページを作る",
-    "That password is not right.": "パスワードが違います。"
+    "That password is not right.": "パスワードが違います。",
+    "Pick your look": "見た目を選ぶ",
+    "Colours or a theme, and the shape of your picture. Fonts and more wait in the editor.": "色かテーマ、そして写真の形を選びます。フォントなどはエディターで変えられます。",
+    "Or a theme": "またはテーマ",
+    "Theme": "テーマ",
+    "Picture shape": "写真の形",
+    "Circle": "円",
+    "Rounded": "角丸",
+    "Square": "四角",
+    "Skip": "スキップ"
 }
