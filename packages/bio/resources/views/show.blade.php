@@ -1243,11 +1243,11 @@
                                 <p class="mt-3 text-xs opacity-75">{{ __('Your own bank or wallet app shows who you are paying: check the name before you confirm. BioHop does not process payments.') }}</p>
                             </section>
                         @elseif($link->type === 'goal')
-                            @php $pct = $link->goalPercent(); $unit = trim((string) ($link->settings['unit'] ?? '')); $fmt = fn ($n) => number_format((float) $n, 0, '.', ',').($unit !== '' ? ' '.$unit : ''); @endphp
+                            @php $pct = $link->goalPercent(); $fmt = fn ($n) => $link->goalAmount($n); @endphp
                             <div class="bio-goal w-full rounded-2xl p-4" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
                                 <div class="flex items-baseline justify-between gap-2 text-sm font-semibold"><span>{{ $link->title }}</span><span class="tabular-nums">{{ $pct }}%</span></div>
                                 <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full" style="background: rgba(127,127,127,.25)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="{{ $link->title }}"><div class="h-full rounded-full" style="width: {{ $pct }}%; background: currentColor; opacity: .85"></div></div>
-                                <div class="mt-1.5 flex justify-between text-xs opacity-80"><span>{{ $fmt($link->settings['current'] ?? 0) }}</span><span>{{ __('Goal') }}: {{ $fmt($link->settings['target'] ?? 0) }}</span></div>
+                                <div class="mt-1.5 flex justify-between text-xs opacity-80"><span>{{ __(':current of :target', ['current' => $fmt($link->settings['current'] ?? 0), 'target' => $fmt($link->settings['target'] ?? 0)]) }}</span></div>
                                 @if($link->url && preg_match('#^https?://#i', $link->url))<a href="{{ $clickHref($link->public_id) }}" target="_blank" rel="nofollow noopener" class="mt-2 inline-block text-xs font-semibold underline">{{ $link->description ?: __('Support') }} ↗</a>@endif
                             </div>
                         @elseif($link->type === 'audio' && $link->content)

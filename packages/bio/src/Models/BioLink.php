@@ -524,18 +524,56 @@ class BioLink extends Model
 
     public function formatPrice(float $amount): string
     {
-        $currency = strtoupper((string) ($this->settings['currency'] ?? 'USD'));
+        return self::money($amount, (string) ($this->settings['currency'] ?? 'USD'));
+    }
+
+    /**
+     * An amount with its currency, written the way people who pay in it read it: rupiah always as "Rp 65.000" (also
+     * on an English page), other currencies in the page language ("$1,234.50", "1.234,50 €"). Whole numbers for
+     * currencies without cents. App-local; it moves to the shared hop-ui money helper once that ships.
+     */
+    public static function money(float $amount, string $currency): string
+    {
+        $currency = strtoupper(trim($currency));
         $decimals = in_array($currency, ['IDR', 'JPY', 'KRW', 'VND'], true) ? 0 : 2;
+        $locale = ['IDR' => 'id_ID'][$currency] ?? app()->getLocale();
         if (class_exists(\NumberFormatter::class)) {
-            $fmt = new \NumberFormatter(app()->getLocale(), \NumberFormatter::CURRENCY);
+            $fmt = new \NumberFormatter($locale, \NumberFormatter::CURRENCY);
             $fmt->setAttribute(\NumberFormatter::FRACTION_DIGITS, $decimals);
             $out = $fmt->formatCurrency($amount, $currency);
             if ($out !== false) {
-                return $out;
+                return str_replace("\u{00A0}", ' ', $out);
             }
+        }
+        if ($currency === 'IDR') {
+            return 'Rp '.number_format($amount, 0, ',', '.');
         }
 
         return $currency.' '.number_format($amount, $decimals);
+    }
+
+    /** A plain number in the page language: "7,500,000" in English, "7.500.000" in Indonesian. */
+    public static function number(float $amount): string
+    {
+        if (class_exists(\NumberFormatter::class)) {
+            $out = (new \NumberFormatter(app()->getLocale(), \NumberFormatter::DECIMAL))->format($amount);
+            if ($out !== false) {
+                return str_replace("\u{00A0}", ' ', $out);
+            }
+        }
+
+        return number_format($amount, floor($amount) == $amount ? 0 : 2);
+    }
+
+    /** The goal bar's amounts: money when the unit is a currency code (IDR, USD…), otherwise a number and its unit. */
+    public function goalAmount(mixed $value): string
+    {
+        $unit = trim((string) ($this->settings['unit'] ?? ''));
+        if (preg_match('/^[A-Za-z]{3}$/', $unit) && in_array(strtoupper($unit), ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'INR', 'PHP', 'THB', 'VND', 'KRW', 'CNY', 'BRL', 'RUB', 'CAD', 'CHF'], true)) {
+            return self::money((float) $value, $unit);
+        }
+
+        return self::number((float) $value).($unit !== '' ? ' '.$unit : '');
     }
 
     private function excerpt(?string $html): ?string
