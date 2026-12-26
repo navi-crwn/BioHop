@@ -890,5 +890,12 @@
     "Line": "Line",
     "Dots": "Dots",
     "Space only": "Space only",
-    "A divider also ends a collection above it.": "A divider also ends a collection above it."
+    "A divider also ends a collection above it.": "A divider also ends a collection above it.",
+    "No access": "No access",
+    "You do not have access to this page. It may belong to another account.": "You do not have access to this page. It may belong to another account.",
+    "Back to my pages": "Back to my pages",
+    "Duplicate": "Duplicate",
+    "Duplicate :title": "Duplicate :title",
+    "Disabled by a moderator": "Disabled by a moderator",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake."
 }

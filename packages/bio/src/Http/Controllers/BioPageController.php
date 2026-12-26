@@ -44,7 +44,12 @@ class BioPageController extends Controller
         $checklistHidden = $checklist !== null
             && Reminders::hidden((int) auth()->id(), 'setup-checklist', $checklist['done'] >= count($checklist['items']));
 
-        return view('bio::index', compact('bioPages', 'checklistHidden') + $home);
+        // Pages a moderator switched off: no Duplicate button (the copy would escape the lock) and the right badge.
+        $lockedIds = AbuseFlag::where('subject_type', 'bio_page')->whereIn('subject_id', $bioPages->pluck('id'))
+            ->where('action', AbuseFlag::ACTION_DISABLED)->where('status', '!=', AbuseFlag::STATUS_DISMISSED)
+            ->pluck('subject_id')->map(fn ($id) => (int) $id)->all();
+
+        return view('bio::index', compact('bioPages', 'checklistHidden', 'lockedIds') + $home);
     }
 
     /**

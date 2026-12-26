@@ -890,5 +890,12 @@
     "Line": "線",
     "Dots": "点",
     "Space only": "空白のみ",
-    "A divider also ends a collection above it.": "区切り線は、その上のコレクションの終わりにもなります。"
+    "A divider also ends a collection above it.": "区切り線は、その上のコレクションの終わりにもなります。",
+    "No access": "アクセスできません",
+    "You do not have access to this page. It may belong to another account.": "このページにはアクセスできません。別のアカウントのページかもしれません。",
+    "Back to my pages": "マイページに戻る",
+    "Duplicate": "複製",
+    "Duplicate :title": ":title を複製",
+    "Disabled by a moderator": "モデレーターが無効にしました",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "このページはモデレーターによって無効にされたため、コピーできません。間違いだと思う場合はサポートに連絡してください。"
 }

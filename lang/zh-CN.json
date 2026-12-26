@@ -890,5 +890,12 @@
     "Line": "线条",
     "Dots": "圆点",
     "Space only": "仅留白",
-    "A divider also ends a collection above it.": "分隔线也会结束它上方的合集。"
+    "A divider also ends a collection above it.": "分隔线也会结束它上方的合集。",
+    "No access": "无权访问",
+    "You do not have access to this page. It may belong to another account.": "您无权访问此页面。它可能属于另一个账户。",
+    "Back to my pages": "返回我的页面",
+    "Duplicate": "复制",
+    "Duplicate :title": "复制 :title",
+    "Disabled by a moderator": "已被审核员停用",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "此页面已被审核停用，因此无法复制。如果您认为这是误判，请联系支持。"
 }

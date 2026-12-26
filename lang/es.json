@@ -890,5 +890,12 @@
     "Line": "Línea",
     "Dots": "Puntos",
     "Space only": "Solo espacio",
-    "A divider also ends a collection above it.": "Un separador también cierra la colección que tiene encima."
+    "A divider also ends a collection above it.": "Un separador también cierra la colección que tiene encima.",
+    "No access": "Sin acceso",
+    "You do not have access to this page. It may belong to another account.": "No tienes acceso a esta página. Puede que pertenezca a otra cuenta.",
+    "Back to my pages": "Volver a mis páginas",
+    "Duplicate": "Duplicar",
+    "Duplicate :title": "Duplicar :title",
+    "Disabled by a moderator": "Desactivada por un moderador",
+    "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Un moderador desactivó esta página, así que no se puede copiar. Contacta con soporte si crees que es un error."
 }
