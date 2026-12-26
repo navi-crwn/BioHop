@@ -914,5 +914,9 @@
     "Circle": "Kreis",
     "Rounded": "Abgerundet",
     "Square": "Quadrat",
-    "Skip": "Überspringen"
+    "Skip": "Überspringen",
+    "Show :count blocks": ":count Blöcke zeigen",
+    "Hide :count blocks": ":count Blöcke ausblenden",
+    "Show 1 block": "1 Block zeigen",
+    "Hide 1 block": "1 Block ausblenden"
 }

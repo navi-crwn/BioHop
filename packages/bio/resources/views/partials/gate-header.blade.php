@@ -1,4 +1,4 @@
-{{-- BH2-05: the password and content-warning gates open with the page itself (its picture and name), not with a
+{{-- The password and content-warning gates open with the page itself (its picture and name), not with a
      product logo; the same "Powered by BioHop" sits under both. An adult page's picture waits until the visitor
      confirms. Inline styles: each gate page carries its own small stylesheet. --}}
 @php

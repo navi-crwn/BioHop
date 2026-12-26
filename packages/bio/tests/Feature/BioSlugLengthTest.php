@@ -8,7 +8,7 @@ test('members need a bio slug of at least five letters or numbers', function () 
 
     $this->actingAs($user)->getJson('/bio/check-slug?slug=abcd')->assertJson(['available' => false]);
     $this->actingAs($user)->getJson('/bio/check-slug?slug=abcde')->assertJson(['available' => true]);
-    $this->actingAs($user)->getJson('/bio/check-slug?slug=ab-cd')->assertJson(['available' => true]); // hyphens are fine (BH2-02); five characters
+    $this->actingAs($user)->getJson('/bio/check-slug?slug=ab-cd')->assertJson(['available' => true]); // hyphens are fine; five characters
 
     $this->actingAs($user)->post('/bio', ['slug' => 'abcd', 'title' => 'Mine'])->assertSessionHasErrors('slug');
     $this->actingAs($user)->post('/bio', ['slug' => 'abcde', 'title' => 'Mine'])->assertSessionHasNoErrors();

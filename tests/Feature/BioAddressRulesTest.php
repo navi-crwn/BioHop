@@ -4,7 +4,7 @@ use App\Models\User;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-02: a page address follows the same characters as a LinkHop short link (letters, digits, single hyphens), and
+| A page address follows the same characters as a LinkHop short link (letters, digits, single hyphens), and
 | a refused address says why in plain words, never "The slug field format is invalid."
 */
 

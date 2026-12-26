@@ -38,7 +38,7 @@
                 <!-- Blocks List (Sortable): only the x-for template and the blocks -->
                 <div id="blocks-list" class="space-y-2 mb-4" x-show="blocks.length > 0">
                     <template x-for="(item, idx) in blocks" :key="item._key ?? item.id">
-                        <div class="block-item" :data-id="item.id" :data-collection-end="collectionOf(idx) ? 'End of ' + getBlockDisplayTitle(collectionOf(idx)) : null" :class="{ 'opacity-50': item && !item.is_active, 'is-collection': item.type === 'collection', 'in-collection': !!collectionOf(idx), 'is-last-member': !!collectionOf(idx) && (idx + 1 >= blocks.length || ['collection', 'divider'].includes(blocks[idx + 1]?.type)) }">
+                        <div class="block-item" x-show="!hiddenInCollection(idx)" :data-id="item.id" :data-collection-end="collectionOf(idx) ? 'End of ' + getBlockDisplayTitle(collectionOf(idx)) : null" :class="{ 'opacity-50': item && !item.is_active, 'is-collection': item.type === 'collection', 'in-collection': !!collectionOf(idx), 'is-last-member': !!collectionOf(idx) && (idx + 1 >= blocks.length || ['collection', 'divider'].includes(blocks[idx + 1]?.type)) }">
                             <template x-if="selectMode">
                                 <input type="checkbox" class="mr-2" :checked="selectedIds.includes(item.id)" @change="toggleSelected(item.id)" :aria-label="'Select ' + getBlockDisplayTitle(item)">
                             </template>
@@ -66,9 +66,14 @@
                             <div class="block-content">
                                 <div class="text-sm font-medium editor-text flex items-center gap-1 min-w-0"><span class="truncate" x-text="getBlockDisplayTitle(item)"></span><span x-show="scheduleState(item)" class="be-chip shrink-0" :class="scheduleState(item)" x-text="scheduleState(item) === 'scheduled' ? 'Scheduled' : 'Expired'"></span></div>
                                 <template x-if="item.type === 'collection'">
+                                    <div>
                                     <div class="text-xs editor-text-muted truncate">
                                         <span x-text="collectionMembers(idx).length + (collectionMembers(idx).length === 1 ? ' block' : ' blocks') + ' · ' + (item.settings?.layout === 'grid' ? 'grid' : 'stack')"></span>
                                         <span> · drop blocks right below to add them</span>
+                                    </div>
+                                    <button type="button" x-show="collectionMembers(idx).length" @click="toggleCollection(item)" class="be-collection-toggle whitespace-nowrap text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-300"
+                                            :aria-expanded="isCollectionOpen(item).toString()"
+                                            x-text="(isCollectionOpen(item) ? (collectionMembers(idx).length === 1 ? @js(__('Hide 1 block')) : @js(__('Hide :count blocks'))) : (collectionMembers(idx).length === 1 ? @js(__('Show 1 block')) : @js(__('Show :count blocks')))).replace(':count', collectionMembers(idx).length)"></button>
                                     </div>
                                 </template>
                                 <template x-if="item.type !== 'collection'">

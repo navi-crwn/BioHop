@@ -6,7 +6,7 @@ use Hop\Bio\Models\BioPage;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| INST-02 stopgap: on a hub without LinkHop the ip_bans table does not exist. Bio pages and the dashboard must still
+| Stopgap: on a hub without LinkHop the ip_bans table does not exist. Bio pages and the dashboard must still
 | open (no 500); a ban is enforced again as soon as the table is there.
 */
 

@@ -4,7 +4,7 @@ use App\Models\User;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-01: the "Rounded" avatar shape blocked every save (the editor sent 'rounded-sm', the server only takes
+| The "Rounded" avatar shape blocked every save (the editor sent 'rounded-sm', the server only takes
 | 'rounded'), and a page that stored 'rounded' showed a circle to visitors.
 */
 

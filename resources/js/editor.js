@@ -6,6 +6,7 @@ import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFa
 import { addOnce, removeById, postToPreview } from './editor-safe.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
 import PAY_FORMATS from '../pay/formats.json';
+import { loadOpenCollections, saveOpenCollections, withCollection } from './open-collections.js';
 
 const CONFIG = JSON.parse(document.getElementById('bio-editor-config').textContent);
 // Titles and messages of the editor's dialogs, already in the member's language (editor/index.blade.php).
@@ -190,6 +191,8 @@ window.bioEditorV2 = function() {
         archived: CONFIG.archived || [],
         selectMode: false,
         selectedIds: [],
+        // Collections open in the Build list (by block id). Closed by default; remembered in this browser.
+        openCollections: {},
         showArchived: false,
         brands: PLATFORMS,
         // Themes - using hex colors only for input compatibility
@@ -240,6 +243,7 @@ window.bioEditorV2 = function() {
         init() {
             // Expose bioPage to window for child components (like qrGenerator)
             window.bioEditorData = { bioPage: this.bioPage };
+            this.openCollections = loadOpenCollections(window.localStorage);
             // ?tab=profile|links|socials|appearance|settings opens that tab (the dashboard checklist links here)
             const wanted = new URLSearchParams(location.search).get('tab');
             if (['profile', 'links', 'socials', 'appearance', 'settings'].includes(wanted)) this.activeTab = wanted;
@@ -567,6 +571,7 @@ window.bioEditorV2 = function() {
             this.blocks.splice(0, this.blocks.length, ...rest);
             this.blocks.forEach((b, i) => b.order = i);
             this._orderDirty = true; this.onModelChanged();
+            this.setCollectionOpen(target, true);
             this.announce(moving.length + ' blocks moved to ' + this.getBlockDisplayTitle(target));
             this.selectedIds = [];
         },
@@ -589,6 +594,27 @@ window.bioEditorV2 = function() {
                 out.push(i);
             }
             return out;
+        },
+        isCollectionOpen(collection) {
+            return !!collection && !!this.openCollections[collection.id];
+        },
+        toggleCollection(collection) {
+            this.setCollectionOpen(collection, !this.isCollectionOpen(collection));
+        },
+        setCollectionOpen(collection, open) {
+            if (!collection) return;
+            this.openCollections = withCollection(this.openCollections, collection.id, open);
+            saveOpenCollections(window.localStorage, this.openCollections);
+        },
+        // A member of a closed collection stays out of the list until the collection is opened.
+        hiddenInCollection(index) {
+            const owner = this.collectionOf(index);
+            return !!owner && !this.isCollectionOpen(owner);
+        },
+        // After a block lands inside a closed collection (moved, dropped or added), open it so the block stays in sight.
+        revealBlock(block) {
+            const at = this.blocks.indexOf(block);
+            if (at >= 0) this.setCollectionOpen(this.collectionOf(at), true);
         },
         // Moves a member to just above its collection, so it is no longer part of it.
         moveOutOfCollection(index) {
@@ -619,6 +645,7 @@ window.bioEditorV2 = function() {
             const [moved] = this.blocks.splice(index, 1);
             this.blocks.splice(to, 0, moved);
             this.blocks.forEach((b, i) => b.order = i);
+            this.revealBlock(moved);
             this._orderDirty = true; this.onModelChanged();
             this.announce(movedTo(this.getBlockDisplayTitle(moved), to + 1, this.blocks.length));
             this.$nextTick(() => document.querySelectorAll('#blocks-list .block-drag-handle')[to]?.focus());
@@ -705,6 +732,8 @@ window.bioEditorV2 = function() {
                 onEnd: (evt) => {
                     const done = finishDrop(el, evt, onDrop);
                     if (done.error) console.error('Reorder failed:', done.error);
+                    const dropped = this.blocks.find(b => String(b.id) === String(this._draggedId));
+                    if (dropped) this.$nextTick(() => this.revealBlock(dropped));
                 }
             });
         },
@@ -840,6 +869,7 @@ window.bioEditorV2 = function() {
                 settings: type === 'pay' ? { pay: emptyPay(PAY_FORMATS) } : type === 'product' ? { price: '', currency: 'IDR', sold_out: false } : (type === 'collection' ? { layout: 'stack' } : (type === 'goal' ? { target: '', current: '', unit: '' } : (type === 'poll' ? { options: [{ text: '' }, { text: '' }] } : type === 'rss' ? { count: 5 } : type === 'form' ? { ask_name: true, ask_email: true, ask_phone: false, button: '', thanks: '', consent: '', retention_days: 90 } : type === 'app' ? { ios: '', android: '', web: '' } : (type === 'carousel' ? { images: [] } : null))))
             };
             this.blocks.push(newBlock);
+            this.revealBlock(newBlock);
             if (['link', 'header', 'text', 'video', 'music', 'vcard', 'html', 'countdown', 'map', 'faq', 'youtube', 'spotify', 'soundcloud', 'code', 'image', 'product', 'collection', 'app', 'goal', 'audio', 'carousel', 'pdf', 'form', 'rss', 'poll', 'pay'].includes(type)) {
                 this.editingBlock = JSON.parse(JSON.stringify(newBlock));
             }

@@ -402,7 +402,7 @@
         .bio-collection-body { display: grid; gap: 12px; }
         .layout-grid .bio-collection-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .layout-grid .bio-collection-body .link-block { padding: 12px 10px; font-size: 13px; }
-        /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row (BH2-03). */
+        /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row. */
         .layout-grid .bio-collection-body > :not(.link-block) { grid-column: 1 / -1; }
         .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
         .divider-space { height: 24px; }
@@ -945,9 +945,10 @@
                     @php $openCollection = null; @endphp
                     @forelse($activeBlocks->whereNotIn('type', ['product']) as $link)
                         @php $owner = $link->type === 'collection' ? null : ($collectionOf[$link->id] ?? null); @endphp
+                        @php $justClosedCollection = false; @endphp
                         @if($openCollection && $owner?->id !== $openCollection->id)
                             </div></section>
-                            @php $openCollection = null; @endphp
+                            @php $openCollection = null; $justClosedCollection = true; @endphp
                         @endif
                         @if($link->type === 'collection')
                             @if(in_array($link->id, $linkCollections, true))
@@ -1060,7 +1061,8 @@
                                 <div class="divider-dots" role="separator" aria-hidden="true">•••</div>
                             @elseif($dividerStyle === 'space')
                                 <div class="divider-space" role="separator" aria-hidden="true"></div>
-                            @else
+                            @elseif(! $justClosedCollection)
+                                {{-- Right after a collection its bottom line already marks the end: one line, not two. --}}
                                 <div class="divider-block" role="separator" style="background: currentColor;"></div>
                             @endif
                         @elseif($link->type === 'spacer')

@@ -5,7 +5,7 @@ use App\Models\User;
 use Hop\Bio\Models\BioPage;
 
 /*
-| LH2-01 (BioHop): "No access" is a real page with a way back, not the bare "403 | FORBIDDEN" screen; and a page that a
+| "No access" is a real page with a way back, not the bare "403 | FORBIDDEN" screen; and a page that a
 | moderator switched off has no Duplicate button and says so on its card.
 */
 

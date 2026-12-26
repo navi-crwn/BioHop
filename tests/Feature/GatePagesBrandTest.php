@@ -4,7 +4,7 @@ use App\Models\User;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-05: the password gate, the content-warning gate and the "page not found" page share one look: the page's own
+| The password gate, the content-warning gate and the "page not found" page share one look: the page's own
 | picture and name on top, "Powered by BioHop" below, one button colour. No "HEL.ink" logo on a BioHop page.
 */
 

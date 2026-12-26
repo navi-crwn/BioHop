@@ -5,7 +5,10 @@ All notable changes to BioHop are listed here, written for the people who use it
 ## [Unreleased]
 
 ### Changed
-- install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's (INST-04, INST-05). Works without LinkHop now that the hub creates the shared moderation tables (INST-02). uninstall.sh takes BioHop off the hub.
+- install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's. Works without LinkHop now that the hub creates the shared moderation tables. uninstall.sh takes BioHop off the hub.
+- **Family row.** The sidebar and footer say "Part of HEL.ink" and lead to this install's own hub (hel.ink on the public family). The HOP ID mark next to it comes from the copy in public/images/brand, so it no longer shows as a broken picture when hel.ink is not reachable. Reason: the row still used the old name, always linked to hel.ink, and its mark was empty on self-hosted installs.
+- **Editor, Build tab.** Collections start closed, with "Show 13 blocks" under the name. Each collection you open stays open in this browser, and a collection opens by itself when you move, drop or add a block into it. Reason: a collection with many blocks pushed the rest of the list off the screen.
+
 ### Added
 
 - **Wizard, last step.** Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links have Skip, and a refresh keeps your answers.
@@ -25,6 +28,10 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Rounded avatar** saves again and shows rounded on the public page.
 - **Anything after a bio page address** (`/b/name/more`) answers "Page not found" with a 404; the title and the heading now agree.
 - **No error 500 when the IP-ban table is missing** (an update that has not run its migrations yet).
+- **Imperium.** The admin pages for BioHop in Imperium load again on a hub with its own APP_KEY. BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, copied from the hub's .env by install.sh and update.sh). When the key is missing the signed request is refused instead of failing with a server error. Reason: every admin request answered "500 The MAC is invalid".
+- **Public page, divider after a collection.** A line divider placed right after a collection no longer draws a second line under the collection's own end line.
+- **Wizard, phone preview.** With a theme picked, the name and bio in the phone use the theme's own text colours, as the finished page does. On themes with see-through buttons (Ocean, Sunset, Forest, Galaxy, Midnight) the name could hardly be read.
+
 
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue
 

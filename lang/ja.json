@@ -914,5 +914,9 @@
     "Circle": "円",
     "Rounded": "角丸",
     "Square": "四角",
-    "Skip": "スキップ"
+    "Skip": "スキップ",
+    "Show :count blocks": ":count 個のブロックを表示",
+    "Hide :count blocks": ":count 個のブロックを隠す",
+    "Show 1 block": "1 個のブロックを表示",
+    "Hide 1 block": "1 個のブロックを隠す"
 }

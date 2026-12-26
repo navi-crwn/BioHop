@@ -5,7 +5,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-04: video, spacer and divider blocks have editors that edit them (an address; a height; a style), and the block
+| Video, spacer and divider blocks have editors that edit them (an address; a height; a style), and the block
 | editor's header names the block ("Edit YouTube video"), not its raw type twice.
 */
 

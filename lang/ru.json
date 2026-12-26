@@ -914,5 +914,9 @@
     "Circle": "Круг",
     "Rounded": "Скруглённая",
     "Square": "Квадрат",
-    "Skip": "Пропустить"
+    "Skip": "Пропустить",
+    "Show :count blocks": "Показать блоки (:count)",
+    "Hide :count blocks": "Скрыть блоки (:count)",
+    "Show 1 block": "Показать 1 блок",
+    "Hide 1 block": "Скрыть 1 блок"
 }

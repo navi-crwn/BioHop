@@ -5,7 +5,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-03: a collection shows where it ends, and inside a grid only link buttons are tiles: a carousel (or any other
+| A collection shows where it ends, and inside a grid only link buttons are tiles: a carousel (or any other
 | block) takes the whole row instead of a thin strip.
 */
 
@@ -29,4 +29,19 @@ test('the editor marks the end of a collection and explains what belongs to it',
         ->toContain(':class="{ \'opacity-50\': item && !item.is_active')->not->toContain('=""{')
         ->and($css)->toContain('.block-item.in-collection.is-last-member::after { content: attr(data-collection-end)')
         ->and($editor)->toContain('a dashed "End of" line marks where the group stops');
+});
+
+test('a line divider right after a collection does not draw a second line', function () {
+    $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'divpage', 'title' => 'Divider', 'is_published' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'collection', 'title' => 'Menu', 'order' => 1, 'is_active' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'link', 'title' => 'Roti', 'url' => 'https://example.com/roti', 'order' => 2, 'is_active' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'divider', 'order' => 3, 'is_active' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'link', 'title' => 'Kopi', 'url' => 'https://example.com/kopi', 'order' => 4, 'is_active' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'divider', 'order' => 5, 'is_active' => true]);
+    BioLink::create(['bio_page_id' => $page->id, 'type' => 'link', 'title' => 'Teh', 'url' => 'https://example.com/teh', 'order' => 6, 'is_active' => true]);
+
+    $html = $this->get('/b/divpage')->assertOk()->getContent();
+    // The collection's own bottom line ends it; the divider between Kopi and Teh still draws.
+    expect(substr_count($html, '<div class="divider-block" role="separator"'))->toBe(1)
+        ->and(strpos($html, 'Kopi'))->toBeLessThan(strpos($html, '<div class="divider-block" role="separator"'));
 });
