@@ -4,6 +4,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
+### Changed
+- install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's (INST-04, INST-05). Works without LinkHop now that the hub creates the shared moderation tables (INST-02). uninstall.sh takes BioHop off the hub.
+
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue
 
 ### Added
