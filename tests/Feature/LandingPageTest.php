@@ -77,7 +77,7 @@ test('public slug check endpoint returns availability status', function () {
             'available' => false,
         ]);
 
-    // 4. Too short or the wrong characters: a plain answer the box can show, not a 422 (BH2-02)
+    // 4. Too short or the wrong characters: a plain answer the box can show, not a 422
     $this->getJson('/check-slug-public?slug=ab')->assertOk()->assertJson(['available' => false, 'message' => 'Use at least 5 letters or numbers.']);
     $this->getJson('/check-slug-public?slug=my_name')->assertOk()->assertJson(['available' => false]);
 });

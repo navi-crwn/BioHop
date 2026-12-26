@@ -402,7 +402,7 @@
         .bio-collection-body { display: grid; gap: 12px; }
         .layout-grid .bio-collection-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .layout-grid .bio-collection-body .link-block { padding: 12px 10px; font-size: 13px; }
-        /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row (BH2-03). */
+        /* Only link buttons sit two per row; a carousel, picture, text, form, poll or video in a grid takes the whole row. */
         .layout-grid .bio-collection-body > :not(.link-block) { grid-column: 1 / -1; }
         .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
         .divider-space { height: 24px; }
