@@ -45,6 +45,6 @@ test('the phone preview writes the name in the theme\'s text colour, not its but
 
     // Ocean's buttons are 20% white: as text on its light gradient the name could hardly be read.
     expect($themes['ocean']['text'])->toBe('#ffffff')->and($themes['ocean']['link_bg'])->toContain('0.2');
-    expect($html)->toContain("titleText() { return this.theme ? (this.themes[this.theme].text || this.button())")
+    expect($html)->toContain('titleText() { return this.theme ? (this.themes[this.theme].text || this.button())')
         ->toContain('color: var(--t, var(--b));');
 });

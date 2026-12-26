@@ -5,7 +5,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 
 /*
-| BH2-03: a collection shows where it ends, and inside a grid only link buttons are tiles: a carousel (or any other
+| A collection shows where it ends, and inside a grid only link buttons are tiles: a carousel (or any other
 | block) takes the whole row instead of a thin strip.
 */
 
