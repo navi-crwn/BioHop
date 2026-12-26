@@ -35,7 +35,7 @@ test('one right password opens the page on the host the visitor came by, a wrong
     $user = User::factory()->create();
     BioPage::create(['user_id' => $user->id, 'slug' => 'gate-pass', 'title' => 'Members page', 'is_published' => true, 'password_enabled' => true, 'password' => 'secret']);
 
-    $this->post('http://hel.test/b/gate-pass', ['password' => 'wrong'])->assertOk()->assertSee('Incorrect password');
+    $this->post('http://hel.test/b/gate-pass', ['password' => 'wrong'])->assertOk()->assertSee('That password is not right.');
     $opened = $this->post('http://hel.test/b/gate-pass', ['password' => 'secret'])->assertStatus(303);
     expect($opened->headers->get('Location'))->toBe('/b/gate-pass');
     $this->get('http://hel.test/b/gate-pass')->assertOk()->assertSee('Members page')->assertDontSee('name="password"', false);

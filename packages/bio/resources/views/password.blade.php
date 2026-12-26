@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BioHop - Password Protected</title>
+    <title>{{ __('Password protected') }} · {{ $bioPage->title ?: 'BioHop' }}</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="{{ route('brand.favicon') }}">
     <x-hop::fonts />
@@ -75,17 +75,17 @@
             width: 80px;
             height: 80px;
             margin: 0 auto 1.5rem;
-            background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.2));
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(79, 70, 229, 0.2));
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid rgba(251, 191, 36, 0.3);
+            border: 1px solid rgba(99, 102, 241, 0.3);
         }
         .lock-icon svg {
             width: 40px;
             height: 40px;
-            color: #fbbf24;
+            color: #a5b4fc;
         }
         .header {
             text-align: center;
@@ -132,8 +132,8 @@
             color: #64748b;
         }
         .password-input:focus {
-            border-color: #fbbf24;
-            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
         }
         .toggle-btn {
             position: absolute;
@@ -153,7 +153,7 @@
             gap: 0.25rem;
         }
         .toggle-btn:hover {
-            color: #fbbf24;
+            color: #a5b4fc;
         }
         .toggle-btn svg {
             width: 18px;
@@ -170,10 +170,10 @@
         .submit-btn {
             width: 100%;
             padding: 0.875rem;
-            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
             border: none;
             border-radius: 12px;
-            color: #1e293b;
+            color: #ffffff;
             font-size: 1rem;
             font-weight: 600;
             cursor: pointer;
@@ -184,9 +184,9 @@
             gap: 0.5rem;
         }
         .submit-btn:hover {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
             transform: translateY(-1px);
-            box-shadow: 0 10px 20px -10px rgba(251, 191, 36, 0.5);
+            box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.5);
         }
         .submit-btn svg {
             width: 20px;
@@ -226,23 +226,15 @@
 <body>
     <div class="container">
         <div class="card">
-            <div class="logo-container">
-                <a href="{{ url('/') }}" class="logo">
-                    <img src="{{ route('brand.logo') }}" alt="BioHop">
-                    HEL<span class="logo-dot">.</span>ink
-                </a>
-            </div>
+            @include('bio::partials.gate-header')
             <div class="lock-icon">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
             </div>
             <div class="header">
-                <h1>Password Protected</h1>
-                <p>This page requires a password to view</p>
-                @if($bioPage->title)
-                    <span class="page-title">{{ $bioPage->title }}</span>
-                @endif
+                <h1>{{ __('Password protected') }}</h1>
+                <p>{{ __('Enter the password to see this page.') }}</p>
             </div>
             <form method="POST" action="{{ '/'.ltrim(request()->path(), '/').(request()->getQueryString() !== null ? '?'.request()->getQueryString() : '') }}">
                 @csrf
@@ -252,7 +244,7 @@
                                name="password" 
                                id="password"
                                class="password-input"
-                               placeholder="Enter password" 
+                               placeholder="{{ __('Password') }}" aria-label="{{ __('Password') }}" 
                                autofocus
                                required>
                         <button type="button" class="toggle-btn" id="toggle-btn">
@@ -260,7 +252,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                             </svg>
-                            <span id="toggle-text">Show</span>
+                            <span id="toggle-text">{{ __('Show') }}</span>
                         </button>
                     </div>
                     @error('password')
@@ -276,15 +268,15 @@
                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
                     </svg>
-                    Unlock Page
+                    {{ __('Open the page') }}
                 </button>
             </form>
             <div class="back-link">
-                <a href="{{ url('/') }}">← Back to home</a>
+                <a href="{{ url('/') }}">← {{ __('Back to homepage') }}</a>
             </div>
         </div>
         <div class="branding">
-            <p>Powered by <a href="{{ url('/') }}">BioHop</a></p>
+            <p><a href="{{ url('/') }}">{{ __('Powered by BioHop') }}</a></p>
         </div>
     </div>
     <script nonce="{{ Vite::cspNonce() }}">
@@ -294,15 +286,15 @@
             const eyeIcon = document.getElementById('eye-icon');
             if (input.type === 'password') {
                 input.type = 'text';
-                toggleText.textContent = 'Hide';
+                toggleText.textContent = @js(__('Hide'));
                 eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
             } else {
                 input.type = 'password';
-                toggleText.textContent = 'Show';
+                toggleText.textContent = @js(__('Show'));
                 eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>';
             }
-        document.getElementById('toggle-btn').addEventListener('click', togglePassword);
         }
+        document.getElementById('toggle-btn').addEventListener('click', togglePassword);
     </script>
 </body>
 </html>

@@ -898,5 +898,12 @@
     "Duplicate :title": "Duplikat :title",
     "Disabled by a moderator": "Dinonaktifkan moderator",
     "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Halaman ini dinonaktifkan oleh moderator, jadi tidak bisa disalin. Hubungi dukungan jika menurut Anda ini keliru.",
-    ":current of :target": ":current dari :target"
+    ":current of :target": ":current dari :target",
+    "Password protected": "Dilindungi kata sandi",
+    "Enter the password to see this page.": "Masukkan kata sandi untuk melihat halaman ini.",
+    "Show": "Tampilkan",
+    "Hide": "Sembunyikan",
+    "Open the page": "Buka halaman",
+    "Make your own page": "Buat halaman Anda sendiri",
+    "That password is not right.": "Kata sandinya salah."
 }

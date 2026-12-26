@@ -176,19 +176,19 @@
             color: #ffffff;
         }
         .btn-adult {
-            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.35);
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
         }
         .btn-adult:hover {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
             transform: translateY(-1px);
         }
         .btn-sensitive {
-            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-            box-shadow: 0 4px 15px rgba(217, 119, 6, 0.35);
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
         }
         .btn-sensitive:hover {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
             transform: translateY(-1px);
         }
         .btn-back {
@@ -236,12 +236,7 @@
 <body>
     <main class="container" role="main">
         <div class="card">
-            <div class="brand-header">
-                <a href="{{ url('/') }}" class="brand-logo" aria-label="BioHop Homepage">
-                    <img src="{{ route('brand.logo') }}" alt="BioHop" width="32" height="32">
-                    <span>BioHop</span>
-                </a>
-            </div>
+            @include('bio::partials.gate-header', ['hideAvatar' => $bioPage->isAdult()])
 
             @if($bioPage->isSensitive())
                 <div class="icon-circle icon-sensitive" aria-hidden="true">
@@ -307,8 +302,7 @@
         </div>
 
         <div class="brand-credit">
-            <span>Powered by</span>
-            <a href="{{ url('/') }}">BioHop</a>
+            <a href="{{ url('/') }}">{{ __('Powered by BioHop') }}</a>
         </div>
     </main>
 </body>

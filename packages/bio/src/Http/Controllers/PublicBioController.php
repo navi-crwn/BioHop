@@ -85,7 +85,7 @@ class PublicBioController extends Controller
             if ($request->isMethod('post') && $request->has('password')) {
                 $key = 'bio-password:'.$bioPage->id.':'.VisitorHash::make($request->ip());
                 if (RateLimiter::tooManyAttempts($key, 10)) {
-                    return view('bio::password', compact('bioPage'))->withErrors(['password' => 'Too many attempts. Try again later.']);
+                    return view('bio::password', compact('bioPage'))->withErrors(['password' => __('Too many attempts. Try again later.')]);
                 }
                 RateLimiter::hit($key, 600);
                 if ($this->passwordMatches($request->input('password'), $bioPage->password)) {
@@ -95,7 +95,7 @@ class PublicBioController extends Controller
                     // 303 turns the POST into a GET (no resubmit warning), back to the address the visitor came by
                     return $this->backToGatedPage($request);
                 } else {
-                    return view('bio::password', compact('bioPage'))->withErrors(['password' => 'Incorrect password']);
+                    return view('bio::password', compact('bioPage'))->withErrors(['password' => __('That password is not right.')]);
                 }
             } else {
                 return view('bio::password', compact('bioPage'));

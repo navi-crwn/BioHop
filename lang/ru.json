@@ -898,5 +898,12 @@
     "Duplicate :title": "Дублировать :title",
     "Disabled by a moderator": "Отключено модератором",
     "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "Эта страница отключена модератором, поэтому её нельзя скопировать. Если вы считаете это ошибкой, напишите в поддержку.",
-    ":current of :target": ":current из :target"
+    ":current of :target": ":current из :target",
+    "Password protected": "Защищено паролем",
+    "Enter the password to see this page.": "Введите пароль, чтобы открыть эту страницу.",
+    "Show": "Показать",
+    "Hide": "Скрыть",
+    "Open the page": "Открыть страницу",
+    "Make your own page": "Создайте свою страницу",
+    "That password is not right.": "Пароль неверный."
 }

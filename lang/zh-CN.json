@@ -898,5 +898,12 @@
     "Duplicate :title": "复制 :title",
     "Disabled by a moderator": "已被审核员停用",
     "This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.": "此页面已被审核停用，因此无法复制。如果您认为这是误判，请联系支持。",
-    ":current of :target": ":current / :target"
+    ":current of :target": ":current / :target",
+    "Password protected": "受密码保护",
+    "Enter the password to see this page.": "输入密码即可查看此页面。",
+    "Show": "显示",
+    "Hide": "隐藏",
+    "Open the page": "打开页面",
+    "Make your own page": "创建你自己的页面",
+    "That password is not right.": "密码不正确。"
 }
