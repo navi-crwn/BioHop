@@ -18,10 +18,10 @@ test('the 404 page of an unknown address follows the language in ?lang=', functi
     app()->setLocale($locale);
 
     expect($html)->toContain('<html lang="'.$locale.'"')
-        ->toContain(e(__('Link not found')))
+        ->toContain(e(__('Page not found')))
         ->toContain(e(__('Back to homepage')));
     if ($locale !== 'en') {
-        expect($html)->not->toContain('>Link not found<')->not->toContain('>Back to homepage<');
+        expect($html)->not->toContain('>Page not found<')->not->toContain('>Back to homepage<');
     }
 })->with('locales');
 
