@@ -578,7 +578,8 @@ class BioPageController extends Controller
             'socials_position' => 'nullable|in:top,bottom',
             'social_icons_position' => 'nullable|in:below_bio,bottom_page',
             'avatar_shape' => 'nullable|in:circle,rounded,square',
-            'badge' => 'nullable|in:verified,star,crown,fire',
+            // The blue "Verified" check is not a decoration a member picks: only an admin gives it (a page that has it keeps it).
+            'badge' => ['nullable', Rule::in(array_merge(['star', 'crown', 'fire'], $bioPage->badge === 'verified' || auth()->user()?->isAdmin() ? ['verified'] : []))],
             'badge_color' => CssValue::color(20),
             'seo_title' => 'nullable|string|max:60',
             'seo_description' => 'nullable|string|max:160',
@@ -820,6 +821,11 @@ class BioPageController extends Controller
     public function duplicate(BioPage $bioPage)
     {
         $this->authorize('view', $bioPage);
+        // A page disabled by moderation can't be copied: the copy would have a new id, free of the lock, and could be
+        // published again at once.
+        if (AbuseFlag::locks('bio_page', $bioPage->id)) {
+            abort(403, __('This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.'));
+        }
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => 'You have reached the maximum limit of '.BioLimits::maxPages().' bio pages.']);
         }
