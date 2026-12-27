@@ -36,7 +36,7 @@
         'pages' => auth()->user()->bioPages()->orderBy('title')->get(['slug', 'title'])->map(fn ($p) => ['slug' => $p->slug, 'title' => $p->title])->values(),
         'familyHosts' => \App\Bio\FamilyUrls::hosts(),
         // Said before uploading an SVG where only pictures are taken (profile picture, images, cover, background, favicon).
-        'uploads' => ['rasterOnly' => __('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.'), 'tooLarge' => __('The file is too large.'), 'failed' => __('Upload failed'), 'imageFailed' => __('Failed to upload image: :reason')],
+        'uploads' => ['rasterOnly' => __('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.'), 'tooLarge' => __('The file is too large.'), 'failed' => __('Upload failed'), 'imageFailed' => __('Failed to upload image: :reason'), 'tooBig' => __('Pictures can be up to :size MB.')],
         // Drag and drop of blocks and social icons: a refused drop, an expired session, a block that no longer exists,
         // a new order that could not be saved, and the screen-reader line after a move (:name, :position, :total).
         'reorder' => [

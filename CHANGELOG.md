@@ -27,6 +27,10 @@ The setup wizard ends with colours and themes, and video, spacer and divider blo
 
 ### Fixed
 
+- **My pages.** The "maximum number of pages" message and the Delete button are in your language. Before, they stayed in English.
+- **Wizard, profile picture.** When the wizard refuses your picture (too many pixels), it no longer makes the page anyway without the picture. You can pick a smaller picture and press "Create my page" again with the same address.
+- **Picture uploads on servers with PHP's default settings.** PHP refused every file over 2 MB before BioHop saw it. BioHop now brings its own limits (10 MB for a file) in public/.user.ini, so self-hosted installs with PHP-FPM need no change to php.ini.
+- **Editor, profile picture and picture blocks.** A phone photo between 2 and 8 MB can be your profile picture again, and block pictures take up to 10 MB, the same limits the server has. The size message is in your language, and a refused upload says why instead of showing a code error. A picture you upload as a block no longer shows its file name (like IMG_2041.jpg) under it on your page.
 - **Rounded picture.** The rounded profile picture saves again and shows rounded on the public page.
 - **Anything after a page address.** An address such as /b/name/more answers "Page not found" with a 404, and the page title and the heading now agree.
 - **Missing IP ban table.** BioHop no longer shows error 500 when the IP ban table is missing, which happens after an update that has not run its migrations yet.
