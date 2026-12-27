@@ -150,7 +150,7 @@ class BioPageController extends Controller
     public function storeWizard(Request $request)
     {
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
-            return response()->json(['message' => 'You have reached the maximum limit of '.BioLimits::maxPages().' bio pages.'], 422);
+            return response()->json(['message' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])], 422);
         }
         $request->merge(['slug' => strtolower((string) $request->slug)]);
         $validated = $request->validate([
@@ -250,7 +250,7 @@ class BioPageController extends Controller
     public function import(Request $request)
     {
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
-            return back()->withInput()->withErrors(['linktree' => 'You have reached the maximum limit of '.BioLimits::maxPages().' bio pages.']);
+            return back()->withInput()->withErrors(['linktree' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
         $request->merge(['slug' => strtolower((string) $request->slug)]);
         $validated = $request->validate([
@@ -496,7 +496,7 @@ class BioPageController extends Controller
     public function store(Request $request)
     {
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
-            return back()->withErrors(['slug' => 'You have reached the maximum limit of '.BioLimits::maxPages().' bio pages.']);
+            return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
         $request->merge(['slug' => strtolower($request->slug)]);
         $validated = $request->validate([
@@ -847,7 +847,7 @@ class BioPageController extends Controller
             abort(403, __('This page was disabled by moderation, so it cannot be copied. Contact support if you think this is a mistake.'));
         }
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
-            return back()->withErrors(['slug' => 'You have reached the maximum limit of '.BioLimits::maxPages().' bio pages.']);
+            return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
         // Slugs are alphanumeric only (max 20), so no "-copy" suffix.
         // Trim the base so the suffix always fits; truncating the suffix instead
