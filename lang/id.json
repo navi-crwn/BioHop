@@ -762,6 +762,7 @@
     "That move could not be applied. The list was refreshed; try again.": "Pemindahan itu tidak dapat diterapkan. Daftar sudah disegarkan, coba lagi.",
     "Your session expired. Reload the page and sign in again.": "Sesi Anda berakhir. Muat ulang halaman dan masuk lagi.",
     "A block of this page no longer exists. The page is reloading.": "Salah satu blok di halaman ini sudah tidak ada. Halaman dimuat ulang.",
+    "Pictures can be up to :size MB.": "Ukuran gambar maksimal :size MB.",
     "The file is too large.": "Berkas terlalu besar.",
     "Upload failed": "Unggahan gagal",
     ":name moved to position :position of :total": ":name dipindahkan ke posisi :position dari :total",

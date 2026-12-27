@@ -762,6 +762,7 @@
     "That move could not be applied. The list was refreshed; try again.": "この移動を反映できませんでした。リストを更新しました。もう一度お試しください。",
     "Your session expired. Reload the page and sign in again.": "セッションの有効期限が切れました。ページを再読み込みして、もう一度ログインしてください。",
     "A block of this page no longer exists. The page is reloading.": "このページのブロックが存在しなくなりました。ページを再読み込みしています。",
+    "Pictures can be up to :size MB.": "画像は :size MB までです。",
     "The file is too large.": "ファイルが大きすぎます。",
     "Upload failed": "アップロードに失敗しました",
     ":name moved to position :position of :total": ":name を :total 件中 :position 番目に移動しました",

@@ -762,6 +762,7 @@
     "That move could not be applied. The list was refreshed; try again.": "无法应用这次移动。列表已刷新，请再试一次。",
     "Your session expired. Reload the page and sign in again.": "您的会话已过期。请重新加载页面并重新登录。",
     "A block of this page no longer exists. The page is reloading.": "此页面的某个区块已不存在。页面正在重新加载。",
+    "Pictures can be up to :size MB.": "图片最大 :size MB。",
     "The file is too large.": "文件太大。",
     "Upload failed": "上传失败",
     ":name moved to position :position of :total": ":name 已移至第 :position 位，共 :total 项",

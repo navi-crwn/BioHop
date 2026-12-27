@@ -762,6 +762,7 @@
     "That move could not be applied. The list was refreshed; try again.": "Diese Verschiebung konnte nicht übernommen werden. Die Liste wurde aktualisiert, bitte versuche es noch einmal.",
     "Your session expired. Reload the page and sign in again.": "Deine Sitzung ist abgelaufen. Lade die Seite neu und melde dich erneut an.",
     "A block of this page no longer exists. The page is reloading.": "Ein Block dieser Seite existiert nicht mehr. Die Seite wird neu geladen.",
+    "Pictures can be up to :size MB.": "Bilder dürfen bis zu :size MB groß sein.",
     "The file is too large.": "Die Datei ist zu groß.",
     "Upload failed": "Hochladen fehlgeschlagen",
     ":name moved to position :position of :total": ":name wurde auf Position :position von :total verschoben",

@@ -762,6 +762,7 @@
     "That move could not be applied. The list was refreshed; try again.": "Не удалось применить это перемещение. Список обновлён, попробуйте ещё раз.",
     "Your session expired. Reload the page and sign in again.": "Сеанс истёк. Перезагрузите страницу и войдите снова.",
     "A block of this page no longer exists. The page is reloading.": "Один из блоков этой страницы больше не существует. Страница перезагружается.",
+    "Pictures can be up to :size MB.": "Размер изображения не больше :size МБ.",
     "The file is too large.": "Файл слишком большой.",
     "Upload failed": "Не удалось загрузить",
     ":name moved to position :position of :total": "Перемещено: :name — позиция :position из :total",
