@@ -217,6 +217,9 @@ class BioPageController extends Controller
             'bio_color' => $palette[1],
         ] : ['theme' => $validated['theme'] ?? $goalTheme];
 
+        // The picture is stored before the page exists: a picture refused here (too many pixels) must not leave
+        // a page without it behind, holding the address and one of the member's pages.
+        $avatar = $request->hasFile('avatar') ? $this->storeImageOrSvg($request, 'avatar', 'avatars') : null;
         $bioPage = auth()->user()->bioPages()->create([
             'slug' => $validated['slug'],
             'title' => $validated['title'],
@@ -227,10 +230,8 @@ class BioPageController extends Controller
             'social_links' => $socials,
             'button_shape' => 'pill',
             'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
+            'avatar_url' => $avatar,
         ]);
-        if ($request->hasFile('avatar')) {
-            $bioPage->update(['avatar_url' => $this->storeImageOrSvg($request, 'avatar', 'avatars')]);
-        }
         foreach ($links as $i => $link) {
             $bioPage->links()->create(['type' => 'link', 'title' => $link['title'], 'url' => $link['url'], 'brand' => $link['brand'], 'order' => $i, 'is_active' => true]);
         }

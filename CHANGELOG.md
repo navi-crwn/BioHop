@@ -25,6 +25,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Wizard, profile picture.** When the wizard refuses your picture (too many pixels), it no longer makes the page anyway without the picture. You can pick a smaller picture and press "Create my page" again with the same address.
 - **Editor, profile picture and picture blocks.** A phone photo between 2 and 8 MB can be your profile picture again, and block pictures take up to 10 MB, the same limits the server has. The size message is in your language, and a refused upload says why instead of showing a code error. A picture you upload as a block no longer shows its file name (like IMG_2041.jpg) under it on your page.
 - **Rounded avatar** saves again and shows rounded on the public page.
 - **Anything after a bio page address** (`/b/name/more`) answers "Page not found" with a 404; the title and the heading now agree.
