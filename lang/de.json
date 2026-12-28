@@ -119,7 +119,6 @@
     "Questions? See the <a href=\":faq\">FAQ</a> or <a href=\":contact\">get in touch</a>.": "Fragen? Sieh in die <a href=\":faq\">FAQ</a> oder <a href=\":contact\">nimm Kontakt auf</a>.",
     "Report a bio page": "Bio-Seite melden",
     "Thank you. Your report was sent to the moderators.": "Danke. Deine Meldung wurde an die Moderatoren geschickt.",
-    "Security verification failed, please try again.": "Die Sicherheitsprüfung ist fehlgeschlagen, bitte versuche es noch einmal.",
     "Too many reports from your network, please try again later.": "Zu viele Meldungen aus deinem Netzwerk, bitte versuche es später noch einmal.",
     "Report a page": "Seite melden",
     "Report abuse": "Missbrauch melden",
@@ -1714,5 +1713,6 @@
     "Enter the target first.": "Gib zuerst das Ziel ein.",
     ":title (copy)": ":title (Kopie)",
     "BioHop home": "BioHop-Startseite",
-    "Invalid URL format. Please check the URL format.": "Diese Adresse stimmt nicht. Prüf die Schreibweise."
+    "Invalid URL format. Please check the URL format.": "Diese Adresse stimmt nicht. Prüf die Schreibweise.",
+    "This form cannot be sent yet: the check against bots is switched on, but its keys are missing. If you run this site, set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without the check.": "Dieses Formular lässt sich noch nicht absenden: Die Prüfung gegen Bots ist eingeschaltet, aber ihre Schlüssel fehlen. Wenn du diese Website betreibst, setze TURNSTILE_SITE_KEY und TURNSTILE_SECRET_KEY in der .env oder TURNSTILE_ENABLED=false, um ohne die Prüfung zu arbeiten."
 }

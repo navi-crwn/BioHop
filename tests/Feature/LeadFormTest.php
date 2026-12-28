@@ -64,8 +64,13 @@ it('shows what is still missing in the text colour of the block and in the langu
 
     $html = $this->withUnencryptedCookie('hop_lang', 'de')->followingRedirects()->from('/b/lightform')
         ->post('/b/form/'.$form->public_id, ['email' => 'abc'])->assertOk()->getContent();
-    preg_match_all('#<p([^>]*) role="alert">([^<]*)</p>#', $html, $m);
-
-    expect($m[2])->toContain(e('Fülle das Feld „Name“ aus.'))->and(count($m[2]))->toBe(3)
-        ->and(implode(' ', $m[1]))->not->toContain('color');
+    // Each message stands under its own field, which names it (aria-describedby).
+    preg_match_all('#<input[^>]* name="(name|email|consent)"[^>]* aria-invalid="true" aria-describedby="([^"]+)"#', $html, $fields, PREG_SET_ORDER);
+    expect(array_column($fields, 1))->toBe(['name', 'email', 'consent']);
+    foreach ($fields as [, $name, $id]) {
+        expect(preg_match('#<p id="'.$id.'" class="([^"]*)">([^<]+)</p>#', $html, $m))->toBe(1)
+            ->and($m[1])->not->toContain('text-rose')->not->toContain('text-red');
+        $texts[$name] = $m[2];
+    }
+    expect($texts['name'])->toBe(e('Fülle das Feld „Name“ aus.'))->and($html)->not->toContain('data-form-answer');
 });

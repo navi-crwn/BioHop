@@ -119,7 +119,6 @@
     "Questions? See the <a href=\":faq\">FAQ</a> or <a href=\":contact\">get in touch</a>.": "Ada pertanyaan? Lihat <a href=\":faq\">Tanya Jawab</a> atau <a href=\":contact\">hubungi kami</a>.",
     "Report a bio page": "Laporkan halaman bio",
     "Thank you. Your report was sent to the moderators.": "Terima kasih. Laporanmu sudah dikirim ke moderator.",
-    "Security verification failed, please try again.": "Verifikasi keamanan gagal, silakan coba lagi.",
     "Too many reports from your network, please try again later.": "Terlalu banyak laporan dari jaringanmu, silakan coba lagi nanti.",
     "Report a page": "Laporkan halaman",
     "Report abuse": "Laporkan penyalahgunaan",
@@ -1714,5 +1713,6 @@
     "Enter the target first.": "Isi targetnya dulu.",
     ":title (copy)": ":title (salinan)",
     "BioHop home": "Beranda BioHop",
-    "Invalid URL format. Please check the URL format.": "Alamat ini tidak benar. Periksa lagi tulisannya."
+    "Invalid URL format. Please check the URL format.": "Alamat ini tidak benar. Periksa lagi tulisannya.",
+    "This form cannot be sent yet: the check against bots is switched on, but its keys are missing. If you run this site, set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without the check.": "Formulir ini belum bisa dikirim: pemeriksaan bot aktif, tetapi kuncinya belum diisi. Kalau kamu pengelola situs ini, isi TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY di .env, atau TURNSTILE_ENABLED=false untuk berjalan tanpa pemeriksaan itu."
 }

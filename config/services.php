@@ -62,6 +62,7 @@ return [
     ],
 
     'turnstile' => [
+        'enabled' => (bool) env('TURNSTILE_ENABLED', true),
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],

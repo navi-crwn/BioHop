@@ -16,6 +16,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Installing BioHop.** TURNSTILE_ENABLED=false runs the public forms without the robot check; the limits per hour stay. A public server that has no keys and did not switch the check off says so on the form instead of refusing every message without a reason. The installer sets this for you.
 - **Page not found**: the search box is gone; it led to a list that has no search.
 - **Copied pages**: the mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
 - **Themes.** In Sunset, Retro, Ocean, Modern and Forest the text and button colours changed so they can be read; the backgrounds stayed the same. The line at the bottom of a page and the small text in blocks are no longer paler than the rest, in every theme. Colours you chose yourself stay as they are.
@@ -37,6 +38,11 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Share this page.** The e-mail button writes spaces in the subject as spaces, not as plus signs.
+- **Self-hosting.** A BioHop on a plain http address in your own network no longer writes https into its links. The installer, the update and the removal change the line of a setting that is in use, not a comment above it that starts with the same word.
+- **Small text.** Grey text, labels and coloured hints in the editor, on My pages, in the statistics and on the pages for a password, an age check or a PIN are dark enough to read, or light enough in the dark theme.
+- **Sign-up form on a page.** The message about a field you still have to fix stands under that field, screen readers read it out, and what you typed stays when you sent too often.
+- **Using the keyboard.** The frame that shows where you are is one clear line now, in every colour theme, on public pages of every theme and in the high contrast mode. Before, it was too pale to see on many buttons. The dialog to share a page keeps the keyboard inside, closes with Escape and brings you back to its button.
 - **Page address**: two people who take the same address at the same moment no longer see an error page; the second one reads that it is taken. An address with an accent or a space at the end no longer opens somebody else's page.
 - **Your page**: a text without words, a goal without a target and a contact card without details no longer show visitors an empty box. The editor asks for them when you save.
 - **New page**: when a link or a social address is refused, the wizard goes back to that step, names the link and marks its field.
