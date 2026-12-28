@@ -34,7 +34,7 @@ One command. It checks your computer first, asks a few questions and can set up 
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-From a clone: `./install.sh`. Update with `./update.sh`, remove with `./uninstall.sh`. Add `--yes` to take every default; `--help` lists the options. The installer needs PHP 8.3 or newer, Composer, Node 20 or newer and about 1 GB of free disk space. `--dry-run` prints the steps without running them.
+From a clone: `./install.sh`. Update with `./update.sh`, remove with `./uninstall.sh`. Add `--yes` to take every default; `--help` lists the options. The installer needs PHP 8.3 or newer with the extensions `mbstring`, `xml`, `curl`, `gd`, `intl` and `sqlite3` (or `mysql` for MariaDB), Composer, Node 20 or newer and about 1 GB of free disk space. `--dry-run` prints the steps without running them.
 
 > [!NOTE]
 > BioHop keeps its accounts in a HOP ID hub ([HEL.ink](https://github.com/navi-crwn/HEL.ink)). There is no hub-free mode. The installer sets up a hub next to BioHop (the default, about a minute) or connects to one you already run. To install the hub and several apps in one go, use `install-family.sh` from the HEL.ink repository.
@@ -66,7 +66,7 @@ The screenshots below come from a local install with made-up sample data (a cera
 - A public page at `/b/{slug}` with a QR code (`/b/{slug}/qr` downloads a PNG) and an installable web app manifest.
 - A six-step wizard for a new page: address, goal, platforms, first links, profile and colours, with a live phone. A plain form stays available at `?classic=1`.
 - Import from a public Linktree page into a draft page.
-- The editor at `/bio` is one page that scrolls, with a live preview beside it. It saves by itself about a second after you stop typing and sends only what changed. `Ctrl/Cmd+S` saves at once and `Ctrl/Cmd+K` opens a command palette.
+- `/bio` lists your pages; the editor of a page is at `/bio/{page}/edit`. It has five tabs (Profile, Build, Socials, Design, Settings) with a live preview beside them. It saves by itself about a second after you stop typing and sends only what changed. `Ctrl/Cmd+S` saves at once and `Ctrl/Cmd+K` opens a command palette.
 - Drag to reorder. A select mode shows, hides, archives or deletes several blocks together. An archived block leaves the page but keeps its clicks.
 - Manage: one screen to change the prices, stock and goals of all your pages without opening the editor, and to read the results of forms.
 - Versions: the editor saves a version before each editing session. You can also name a version and restore any of them. The last 30 are kept.
@@ -111,7 +111,7 @@ Per page: views, link clicks, click rate, clicks over time, devices, countries, 
 - `abuse:scan` checks bio pages and blocks with the rules and the shared `domain_blacklist` from `hop/safety`. It runs hourly over what changed and once a day over everything. Google Safe Browsing, abuse.ch URLhaus and Spamhaus DBL lookups are optional.
 - Visitors can report a page at `/report-abuse` (Cloudflare Turnstile protects the form when its keys are set). The report is saved in the shared `abuse_reports` table with `source = biohop` and shows up in BioHop's queue in Imperium, where an admin can mark it investigating or closed, or unpublish the reported page and close the report in one step (pages of the HOP owner are never unpublished this way). Until LinkHop's migration has added the `source` column, reports are still saved but do not reach BioHop's queue.
 - Admin work happens in Imperium, the HOP control panel. BioHop answers its signed `/api/hop/*` requests, and `/admin` sends admins there.
-- Uploads are refused with a 507 when the disk is nearly full (see [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Uploaded pictures are shrunk to WebP. SVG is taken only for custom block icons and the QR logo, and is rebuilt from an allowlist before it is stored; the profile picture, images, cover, background, share picture and favicon take PNG, JPG, GIF, WebP or BMP.
+- Uploads are refused with a 507 when the disk is nearly full (see [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Uploaded pictures are scaled down, lose their GPS and camera data, and are stored as WebP when that file is smaller. SVG is taken only for custom block icons and the QR logo, and is rebuilt from an allowlist before it is stored; the profile picture, images, cover, background, share picture and favicon take PNG, JPG, GIF, WebP or BMP.
 - The feed reader and the webhook sender connect to the addresses they checked, so a name cannot resolve to a different address between the check and the request.
 - The content security policy names no CDN, font or icon host. Libraries are bundled with the app.
 - The home page at bio.hel.ink is an interactive tour with the official HEL.ink page in a phone. With "reduce motion" on, every scene shows its finished state.
@@ -120,7 +120,7 @@ Per page: views, link clicks, click rate, clicks over time, devices, countries, 
 
 ## Run your own
 
-You need PHP 8.3 or newer, Composer and Node 20 or newer. The shared packages `hop/auth`, `hop/ui` and `hop/safety` come from their GitHub repositories (`navi-crwn/hop-auth`, `hop-ui` and `hop-safety`, listed as `vcs` repositories in `composer.json`). The installer above does all of this for you. To do it by hand:
+You need PHP 8.3 or newer with the extensions `mbstring`, `xml`, `curl`, `gd`, `intl` and `sqlite3` (or `mysql` for MariaDB), Composer and Node 20 or newer. The shared packages `hop/auth`, `hop/ui` and `hop/safety` come from their GitHub repositories (`navi-crwn/hop-auth`, `hop-ui` and `hop-safety`, listed as `vcs` repositories in `composer.json`). The installer above does all of this for you. To do it by hand:
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ BioHop is designed to share one database with the hub and LinkHop. Each app keep
 
 ### Tests
 
-Tests run on in-memory SQLite. The tables other apps own are created by `database/migrations/testing/`, and only when the test suite runs. CI runs `composer audit`, Pint and the tests on PHP 8.3.
+Tests run on in-memory SQLite. The tables other apps own are created by `database/migrations/testing/`, and only when the test suite runs. CI runs `composer audit`, Pint and the tests on PHP 8.3, with SQLite and with MariaDB. It also runs the editor tests (`node --test tests/js/*.mjs`), `npm run build` and the installer tests.
 
 ```bash
 php artisan test

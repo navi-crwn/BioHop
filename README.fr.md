@@ -34,7 +34,7 @@ Une seule commande. Elle vérifie d'abord votre ordinateur, pose quelques questi
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-Depuis un clone : `./install.sh`. Mettez à jour avec `./update.sh` et supprimez avec `./uninstall.sh`. Ajoutez `--yes` pour accepter toutes les valeurs par défaut ; `--help` liste les options. L'installateur demande PHP 8.3 ou plus récent, Composer, Node 20 ou plus récent et environ 1 Go d'espace disque libre. `--dry-run` affiche les étapes sans les exécuter.
+Depuis un clone : `./install.sh`. Mettez à jour avec `./update.sh` et supprimez avec `./uninstall.sh`. Ajoutez `--yes` pour accepter toutes les valeurs par défaut ; `--help` liste les options. L'installateur demande PHP 8.3 ou plus récent avec les extensions `mbstring`, `xml`, `curl`, `gd`, `intl` et `sqlite3` (ou `mysql` pour MariaDB), Composer, Node 20 ou plus récent et environ 1 Go d'espace disque libre. `--dry-run` affiche les étapes sans les exécuter.
 
 > [!NOTE]
 > BioHop conserve ses comptes dans un hub HOP ID ([HEL.ink](https://github.com/navi-crwn/HEL.ink)). Il n'existe pas de mode sans hub. L'installateur met en place un hub à côté de BioHop (le choix par défaut, environ une minute) ou se connecte à un hub que vous faites déjà tourner. Pour installer le hub et plusieurs applications d'un coup, utilisez `install-family.sh` du dépôt HEL.ink.
@@ -66,7 +66,7 @@ Les captures d'écran ci-dessous proviennent d'une installation locale avec des 
 - Une page publique à l'adresse `/b/{slug}` avec un code QR (`/b/{slug}/qr` télécharge un PNG) et un manifeste d'application web installable.
 - Un assistant en six étapes pour une nouvelle page : adresse, objectif, plateformes, premiers liens, profil et couleurs, avec un téléphone en direct. Le formulaire simple reste disponible avec `?classic=1`.
 - Import d'une page Linktree publique sous forme de brouillon.
-- L'éditeur, à l'adresse `/bio`, est une page qui défile normalement, avec un aperçu en direct à côté. Il enregistre tout seul environ une seconde après que vous avez cessé de taper et n'envoie que ce qui a changé. `Ctrl/Cmd+S` enregistre aussitôt et `Ctrl/Cmd+K` ouvre une palette de commandes.
+- `/bio` liste vos pages ; l'éditeur d'une page se trouve à l'adresse `/bio/{page}/edit`. Il a cinq onglets (Profil, Construire, Réseaux, Design, Paramètres), avec un aperçu en direct à côté. Il enregistre tout seul environ une seconde après que vous avez cessé de taper et n'envoie que ce qui a changé. `Ctrl/Cmd+S` enregistre aussitôt et `Ctrl/Cmd+K` ouvre une palette de commandes.
 - Glissez pour réordonner. Un mode sélection affiche, masque, archive ou supprime plusieurs blocs ensemble. Un bloc archivé quitte la page mais garde ses clics.
 - Gérer : un écran pour changer les prix, le stock et les objectifs de toutes vos pages sans ouvrir l'éditeur, et pour lire les résultats des formulaires.
 - Versions : l'éditeur enregistre une version avant chaque session de modification. Vous pouvez aussi nommer une version et restaurer n'importe laquelle. Les 30 dernières sont gardées.
@@ -111,7 +111,7 @@ Par page : vues, clics sur les liens, taux de clic, clics dans le temps, apparei
 - `abuse:scan` vérifie les pages bio et les blocs avec les règles et la `domain_blacklist` partagée de `hop/safety`. Il s'exécute toutes les heures sur ce qui a changé et une fois par jour sur l'ensemble. Les consultations de Google Safe Browsing, d'abuse.ch URLhaus et de Spamhaus DBL sont facultatives.
 - Les visiteurs peuvent signaler une page à l'adresse `/report-abuse` (Cloudflare Turnstile protège le formulaire quand ses clés sont renseignées). Le signalement est enregistré dans la table partagée `abuse_reports` avec `source = biohop` et apparaît dans la file de BioHop dans Imperium. Un administrateur peut y indiquer qu'il est en cours d'examen ou clos, ou dépublier la page signalée et clore le signalement en une fois (les pages du propriétaire de HOP ne sont jamais dépubliées ainsi). Tant que la migration de LinkHop n'a pas ajouté la colonne `source`, les signalements sont enregistrés mais n'arrivent pas dans la file de BioHop.
 - L'administration se fait dans Imperium, le panneau de contrôle de HOP. BioHop répond à ses requêtes signées `/api/hop/*`, et `/admin` y envoie les administrateurs.
-- Les téléversements sont refusés avec un code 507 quand le disque est presque plein (voir [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Les images téléversées sont réduites en WebP. Le SVG n'est accepté que pour les icônes personnalisées des blocs et le logo du QR, et il est reconstruit à partir d'une liste d'éléments autorisés avant d'être enregistré ; la photo de profil, les images, la couverture, le fond, l'image de partage et le favicon acceptent PNG, JPG, GIF, WebP ou BMP.
+- Les téléversements sont refusés avec un code 507 quand le disque est presque plein (voir [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Les images téléversées sont réduites, perdent leurs données GPS et celles de l'appareil photo, et sont enregistrées en WebP quand ce fichier est plus petit. Le SVG n'est accepté que pour les icônes personnalisées des blocs et le logo du QR, et il est reconstruit à partir d'une liste d'éléments autorisés avant d'être enregistré ; la photo de profil, les images, la couverture, le fond, l'image de partage et le favicon acceptent PNG, JPG, GIF, WebP ou BMP.
 - Le lecteur de flux et l'expéditeur de webhooks se connectent aux adresses qu'ils ont vérifiées, de sorte qu'un nom ne puisse pas se résoudre en une autre adresse entre la vérification et la requête.
 - La politique de sécurité du contenu ne nomme aucun hôte de CDN, de polices ou d'icônes. Les bibliothèques sont incluses dans l'application.
 - La page d'accueil de bio.hel.ink est une visite interactive avec la page officielle de HEL.ink dans un téléphone. Lorsque « réduire les animations » est activé, chaque scène montre son état final.
@@ -120,7 +120,7 @@ Par page : vues, clics sur les liens, taux de clic, clics dans le temps, apparei
 
 ## L'héberger vous-même
 
-Il vous faut PHP 8.3 ou plus récent, Composer et Node 20 ou plus récent. Les paquets partagés `hop/auth`, `hop/ui` et `hop/safety` viennent de leurs dépôts GitHub (`navi-crwn/hop-auth`, `hop-ui` et `hop-safety`, déclarés comme dépôts `vcs` dans `composer.json`). L'installateur ci-dessus fait tout cela pour vous. À la main :
+Il vous faut PHP 8.3 ou plus récent avec les extensions `mbstring`, `xml`, `curl`, `gd`, `intl` et `sqlite3` (ou `mysql` pour MariaDB), Composer et Node 20 ou plus récent. Les paquets partagés `hop/auth`, `hop/ui` et `hop/safety` viennent de leurs dépôts GitHub (`navi-crwn/hop-auth`, `hop-ui` et `hop-safety`, déclarés comme dépôts `vcs` dans `composer.json`). L'installateur ci-dessus fait tout cela pour vous. À la main :
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ BioHop est conçu pour partager une base de données avec le hub et LinkHop. Cha
 
 ### Tests
 
-Les tests s'exécutent sur SQLite en mémoire. Les tables qui appartiennent à d'autres applications sont créées par `database/migrations/testing/`, et seulement quand la suite de tests s'exécute. L'intégration continue lance `composer audit`, Pint et les tests sous PHP 8.3.
+Les tests s'exécutent sur SQLite en mémoire. Les tables qui appartiennent à d'autres applications sont créées par `database/migrations/testing/`, et seulement quand la suite de tests s'exécute. L'intégration continue lance `composer audit`, Pint et les tests sous PHP 8.3, avec SQLite et avec MariaDB. Elle lance aussi les tests de l'éditeur (`node --test tests/js/*.mjs`), `npm run build` et les tests de l'installateur.
 
 ```bash
 php artisan test

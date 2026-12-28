@@ -34,7 +34,7 @@
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-クローンからは `./install.sh`。更新は `./update.sh`、削除は `./uninstall.sh` です。`--yes` を付けるとすべて既定値になり、`--help` でオプションの一覧が出ます。インストーラーには PHP 8.3 以降、Composer、Node 20 以降、約 1 GB の空きディスク容量が必要です。`--dry-run` は手順を実行せずに表示します。
+クローンからは `./install.sh`。更新は `./update.sh`、削除は `./uninstall.sh` です。`--yes` を付けるとすべて既定値になり、`--help` でオプションの一覧が出ます。インストーラーには PHP 8.3 以降（拡張機能 `mbstring`、`xml`、`curl`、`gd`、`intl` と、`sqlite3` または MariaDB 用の `mysql`）、Composer、Node 20 以降、約 1 GB の空きディスク容量が必要です。`--dry-run` は手順を実行せずに表示します。
 
 > [!NOTE]
 > BioHop はアカウントを HOP ID ハブ（[HEL.ink](https://github.com/navi-crwn/HEL.ink)）に保存します。ハブなしのモードはありません。インストーラーは BioHop の隣にハブを設置する（既定、約 1 分）か、すでに運用中のハブに接続します。ハブと複数のアプリを一度にインストールするには、HEL.ink リポジトリの `install-family.sh` を使ってください。
@@ -66,7 +66,7 @@ BioHop には登録もパスワードもありません。ハブで HOP ID を�
 - `/b/{slug}` の公開ページ。QR コード（`/b/{slug}/qr` で PNG をダウンロード）とインストール可能な Web アプリマニフェスト付きです。
 - 新しいページを作る 6 ステップのウィザード: アドレス、目的、プラットフォーム、最初のリンク、プロフィール、色。ライブのスマートフォン表示が付きます。通常のフォームは `?classic=1` で引き続き使えます。
 - 公開されている Linktree のページを下書きとして取り込めます。
-- `/bio` のエディターは通常どおりスクロールする 1 ページで、横にライブプレビューがあります。入力が止まって約 1 秒後に自動で保存し、変更した部分だけを送ります。`Ctrl/Cmd+S` で即時保存、`Ctrl/Cmd+K` でコマンドパレットを開きます。
+- `/bio` は自分のページの一覧で、各ページのエディターは `/bio/{page}/edit` にあります。エディターには 5 つのタブ（プロフィール、組み立てる、ソーシャル、デザイン、設定）があり、横にライブプレビューが表示されます。入力が止まって約 1 秒後に自動で保存し、変更した部分だけを送ります。`Ctrl/Cmd+S` で即時保存、`Ctrl/Cmd+K` でコマンドパレットを開きます。
 - ドラッグで並べ替え。選択モードでは、複数のブロックをまとめて表示、非表示、アーカイブ、削除できます。アーカイブしたブロックはページから消えますが、クリック数は残ります。
 - 管理: エディターを開かずに、すべてのページの価格、在庫、目標を 1 つの画面で変更でき、フォームの結果も読めます。
 - バージョン: エディターは編集セッションごとに、その前のバージョンを保存します。バージョンに名前を付けることも、どれかに復元することもできます。直近の 30 件が保存されます。
@@ -111,7 +111,7 @@ BioHop ではブロックを追加するとき、リンク、テキスト、見�
 - `abuse:scan` は、`hop/safety` のルールと共有の `domain_blacklist` で bio ページとブロックを確認します。変更があったものを毎時、すべてを 1 日 1 回調べます。Google Safe Browsing、abuse.ch URLhaus、Spamhaus DBL の照会は任意です。
 - 訪問者は `/report-abuse` でページを通報できます（キーを設定すると Cloudflare Turnstile がフォームを保護します）。通報は共有テーブル `abuse_reports` に `source = biohop` として保存され、Imperium の BioHop のキューに表示されます。管理者はそこで調査中または完了にしたり、通報されたページの非公開と通報の完了を一度に行ったりできます（HOP の所有者のページがこの方法で非公開になることはありません）。LinkHop のマイグレーションが `source` 列を追加するまでは、通報は保存されますが BioHop のキューには届きません。
 - 管理作業は HOP のコントロールパネル Imperium で行います。BioHop は Imperium からの署名付き `/api/hop/*` リクエストに応答し、`/admin` は管理者をそちらへ送ります。
-- ディスクの空きがほとんどないときは、アップロードを 507 で拒否します（[`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md) を参照）。アップロードした画像は WebP に縮小されます。SVG はブロックのカスタムアイコンと QR ロゴにだけ使え、保存前に許可リストから作り直されます。プロフィール写真、画像、カバー、背景、共有画像、ファビコンは PNG、JPG、GIF、WebP、BMP です。
+- ディスクの空きがほとんどないときは、アップロードを 507 で拒否します（[`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md) を参照）。アップロードした画像は縮小され、GPS とカメラの情報が取り除かれ、WebP のほうが小さい場合は WebP で保存されます。SVG はブロックのカスタムアイコンと QR ロゴにだけ使え、保存前に許可リストから作り直されます。プロフィール写真、画像、カバー、背景、共有画像、ファビコンは PNG、JPG、GIF、WebP、BMP です。
 - フィードリーダーと webhook 送信は、確認したアドレスに接続します。そのため、確認とリクエストの間に名前が別のアドレスに解決されることはありません。
 - コンテンツセキュリティポリシーには CDN、フォント、アイコンのホストを含めません。ライブラリはアプリに同梱されています。
 - bio.hel.ink のホームページは、スマートフォンの中に公式 HEL.ink ページを見せるインタラクティブなツアーです。「視差効果を減らす」がオンのときは、どのシーンも完成した状態で表示されます。
@@ -120,7 +120,7 @@ BioHop ではブロックを追加するとき、リンク、テキスト、見�
 
 ## 自分で動かす
 
-PHP 8.3 以降、Composer、Node 20 以降が必要です。共有パッケージ `hop/auth`、`hop/ui`、`hop/safety` は、それぞれの GitHub リポジトリ（`navi-crwn/hop-auth`、`hop-ui`、`hop-safety`。`composer.json` に `vcs` リポジトリとして登録）から取得します。上のインストーラーがこれらをすべて行います。手作業で行う場合は次のとおりです。
+PHP 8.3 以降（拡張機能 `mbstring`、`xml`、`curl`、`gd`、`intl` と、`sqlite3` または MariaDB 用の `mysql`）、Composer、Node 20 以降が必要です。共有パッケージ `hop/auth`、`hop/ui`、`hop/safety` は、それぞれの GitHub リポジトリ（`navi-crwn/hop-auth`、`hop-ui`、`hop-safety`。`composer.json` に `vcs` リポジトリとして登録）から取得します。上のインストーラーがこれらをすべて行います。手作業で行う場合は次のとおりです。
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ BioHop は、ハブおよび LinkHop と 1 つのデータベースを共有す�
 
 ### テスト
 
-テストはメモリ上の SQLite で動きます。他のアプリが持つテーブルは `database/migrations/testing/` が作成し、それはテストスイートの実行中だけです。CI は PHP 8.3 で `composer audit`、Pint、テストを実行します。
+テストはメモリ上の SQLite で動きます。他のアプリが持つテーブルは `database/migrations/testing/` が作成し、それはテストスイートの実行中だけです。CI は PHP 8.3 で `composer audit`、Pint、テスト（SQLite と MariaDB の両方）を実行します。エディターのテスト（`node --test tests/js/*.mjs`）、`npm run build`、インストーラーのテストも実行します。
 
 ```bash
 php artisan test

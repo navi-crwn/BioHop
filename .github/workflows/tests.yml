@@ -7,14 +7,28 @@ on:
 
 jobs:
   tests:
+    name: PHP tests on ${{ matrix.database }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # MariaDB is what the hosted BioHop runs on; SQLite is what the installer sets up.
+        database: [sqlite, mariadb]
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: biohop
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, sqlite3, gd, intl
+          extensions: mbstring, xml, curl, sqlite3, pdo_sqlite, pdo_mysql, gd, intl
           coverage: none
 
       - name: Install dependencies
@@ -26,8 +40,47 @@ jobs:
       - name: Pint
         run: vendor/bin/pint --test
 
-      - name: Tests
+      - name: Settings
         run: |
           cp .env.example .env
           php artisan key:generate
-          php artisan test --colors=always
+
+      - name: Tests
+        if: matrix.database == 'sqlite'
+        run: php artisan test --colors=always
+
+      - name: Tests on MariaDB
+        if: matrix.database == 'mariadb'
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: biohop
+          DB_USERNAME: root
+          DB_PASSWORD: test
+        run: php artisan test --colors=always
+
+  editor:
+    name: Editor tests, build and installer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Editor tests
+        run: node --test tests/js/*.mjs
+
+      - name: Build
+        run: npm run build
+
+      - name: Installer
+        run: |
+          bash tests/test_install_again.sh
+          bash tests/test_uninstall.sh

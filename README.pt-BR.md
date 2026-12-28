@@ -34,7 +34,7 @@ Um comando. Ele verifica seu computador primeiro, faz algumas perguntas e pode c
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-A partir de um clone: `./install.sh`. Atualize com `./update.sh` e remova com `./uninstall.sh`. Adicione `--yes` para aceitar todos os padrões; `--help` lista as opções. O instalador precisa de PHP 8.3 ou mais recente, Composer, Node 20 ou mais recente e cerca de 1 GB de espaço livre em disco. `--dry-run` mostra os passos sem executá-los.
+A partir de um clone: `./install.sh`. Atualize com `./update.sh` e remova com `./uninstall.sh`. Adicione `--yes` para aceitar todos os padrões; `--help` lista as opções. O instalador precisa de PHP 8.3 ou mais recente com as extensões `mbstring`, `xml`, `curl`, `gd`, `intl` e `sqlite3` (ou `mysql` para MariaDB), Composer, Node 20 ou mais recente e cerca de 1 GB de espaço livre em disco. `--dry-run` mostra os passos sem executá-los.
 
 > [!NOTE]
 > O BioHop guarda suas contas em um hub HOP ID ([HEL.ink](https://github.com/navi-crwn/HEL.ink)). Não existe modo sem hub. O instalador configura um hub ao lado do BioHop (o padrão, cerca de um minuto) ou se conecta a um que você já usa. Para instalar o hub e vários apps de uma só vez, use o `install-family.sh` do repositório HEL.ink.
@@ -66,7 +66,7 @@ As capturas de tela abaixo vêm de uma instalação local com dados de exemplo i
 - Uma página pública em `/b/{slug}` com código QR (`/b/{slug}/qr` baixa um PNG) e um manifesto de web app instalável.
 - Um assistente de seis passos para uma página nova: endereço, objetivo, plataformas, primeiros links, perfil e cores, com um celular ao vivo. O formulário simples continua disponível em `?classic=1`.
 - Importação de uma página pública do Linktree como rascunho.
-- O editor em `/bio` é uma página que rola normalmente, com uma pré-visualização ao vivo ao lado. Ele salva sozinho cerca de um segundo depois que você para de digitar e envia só o que mudou. `Ctrl/Cmd+S` salva na hora e `Ctrl/Cmd+K` abre uma paleta de comandos.
+- `/bio` lista suas páginas; o editor de uma página fica em `/bio/{page}/edit`. Ele tem cinco abas (Perfil, Construir, Redes, Design, Configurações) com uma pré-visualização ao vivo ao lado. Ele salva sozinho cerca de um segundo depois que você para de digitar e envia só o que mudou. `Ctrl/Cmd+S` salva na hora e `Ctrl/Cmd+K` abre uma paleta de comandos.
 - Arraste para reordenar. Um modo de seleção mostra, oculta, arquiva ou exclui vários blocos de uma vez. Um bloco arquivado sai da página, mas mantém seus cliques.
 - Gerenciar: uma tela para mudar os preços, o estoque e as metas de todas as suas páginas sem abrir o editor, e para ler os resultados dos formulários.
 - Versões: o editor salva uma versão antes de cada sessão de edição. Você também pode dar nome a uma versão e restaurar qualquer uma. As últimas 30 ficam guardadas.
@@ -111,7 +111,7 @@ Por página: visualizações, cliques em links, taxa de cliques, cliques ao long
 - `abuse:scan` verifica páginas bio e blocos com as regras e a `domain_blacklist` compartilhada do `hop/safety`. Ele roda de hora em hora sobre o que mudou e uma vez por dia sobre tudo. As consultas ao Google Safe Browsing, ao abuse.ch URLhaus e ao Spamhaus DBL são opcionais.
 - Os visitantes podem denunciar uma página em `/report-abuse` (o Cloudflare Turnstile protege o formulário quando as chaves estão definidas). A denúncia é salva na tabela compartilhada `abuse_reports` com `source = biohop` e aparece na fila do BioHop no Imperium. Lá um admin pode marcá-la como em investigação ou encerrada, ou despublicar a página denunciada e encerrar a denúncia de uma vez (as páginas do dono da HOP nunca são despublicadas assim). Enquanto a migração do LinkHop não adiciona a coluna `source`, as denúncias são salvas, mas não chegam à fila do BioHop.
 - O trabalho de administração acontece no Imperium, o painel de controle do HOP. O BioHop responde às requisições assinadas `/api/hop/*` dele, e `/admin` envia os administradores para lá.
-- Os uploads são recusados com um 507 quando o disco está quase cheio (veja [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). As imagens enviadas são reduzidas para WebP. SVG só é aceito nos ícones próprios dos blocos e no logo do QR, e é reconstruído a partir de uma lista de permissões antes de ser guardado; a foto de perfil, as imagens, a capa, o fundo, a imagem de compartilhamento e o favicon aceitam PNG, JPG, GIF, WebP ou BMP.
+- Os uploads são recusados com um 507 quando o disco está quase cheio (veja [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). As imagens enviadas são reduzidas, perdem os dados de GPS e da câmera e são guardadas como WebP quando esse arquivo é menor. SVG só é aceito nos ícones próprios dos blocos e no logo do QR, e é reconstruído a partir de uma lista de permissões antes de ser guardado; a foto de perfil, as imagens, a capa, o fundo, a imagem de compartilhamento e o favicon aceitam PNG, JPG, GIF, WebP ou BMP.
 - O leitor de feeds e o remetente de webhooks se conectam aos endereços que verificaram, de modo que um nome não possa resolver para outro endereço entre a verificação e a requisição.
 - A política de segurança de conteúdo não cita nenhum host de CDN, de fontes ou de ícones. As bibliotecas vão junto com o app.
 - A página inicial em bio.hel.ink é um tour interativo com a página oficial do HEL.ink dentro de um celular. Com "reduzir movimento" ativado, cada cena mostra seu estado final.
@@ -120,7 +120,7 @@ Por página: visualizações, cliques em links, taxa de cliques, cliques ao long
 
 ## Rode o seu
 
-Você precisa de PHP 8.3 ou mais recente, Composer e Node 20 ou mais recente. Os pacotes compartilhados `hop/auth`, `hop/ui` e `hop/safety` vêm de seus repositórios no GitHub (`navi-crwn/hop-auth`, `hop-ui` e `hop-safety`, listados como repositórios `vcs` no `composer.json`). O instalador acima faz tudo isso por você. Para fazer à mão:
+Você precisa de PHP 8.3 ou mais recente com as extensões `mbstring`, `xml`, `curl`, `gd`, `intl` e `sqlite3` (ou `mysql` para MariaDB), Composer e Node 20 ou mais recente. Os pacotes compartilhados `hop/auth`, `hop/ui` e `hop/safety` vêm de seus repositórios no GitHub (`navi-crwn/hop-auth`, `hop-ui` e `hop-safety`, listados como repositórios `vcs` no `composer.json`). O instalador acima faz tudo isso por você. Para fazer à mão:
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ O `./update.sh` primeiro copia o banco de dados para `backups/` (SQLite com `sql
 
 ### Testes
 
-Os testes rodam em SQLite na memória. As tabelas que pertencem a outros apps são criadas por `database/migrations/testing/`, e só quando a suíte de testes roda. A CI executa `composer audit`, o Pint e os testes em PHP 8.3.
+Os testes rodam em SQLite na memória. As tabelas que pertencem a outros apps são criadas por `database/migrations/testing/`, e só quando a suíte de testes roda. A CI executa `composer audit`, o Pint e os testes em PHP 8.3, com SQLite e com MariaDB. Ela também executa os testes do editor (`node --test tests/js/*.mjs`), `npm run build` e os testes do instalador.
 
 ```bash
 php artisan test
