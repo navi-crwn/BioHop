@@ -1,4 +1,6 @@
-# Privacy policy wording for sign-up forms and webhooks (proposal, needs the owner's decision)
+# Privacy policy wording for sign-up forms and webhooks
+
+The privacy page now states the facts: what a form keeps, for how long, and the seven-day webhook log. The sentences below that name a controller are still a proposal and need the owner's decision.
 
 BioHop does not decide what a page owner does with the details a visitor types. The policy should say who is responsible and what the software itself keeps.
 

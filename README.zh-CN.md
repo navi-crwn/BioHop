@@ -68,21 +68,23 @@ BioHop 里没有注册，也没有密码。你在枢纽用 HOP ID 登录一次�
 - 可以从公开的 Linktree 页面导入，生成一个草稿页面。
 - `/bio` 的编辑器是一个可正常滚动的页面，旁边是实时预览。你停止输入约一秒后它会自动保存，并且只发送改动的部分。`Ctrl/Cmd+S` 立即保存，`Ctrl/Cmd+K` 打开命令面板。
 - 拖动即可排序。选择模式可以一次显示、隐藏、归档或删除多个区块。归档的区块会从页面上消失，但保留它的点击数。
-- 版本：每次编辑会话开始前，编辑器会保存一个版本。你也可以给版本命名，并恢复任何一个版本。
+- 管理：在一个页面里修改所有页面的价格、库存和目标，不用打开编辑器，也可以查看表单结果。
+- 版本：每次编辑会话开始前，编辑器会保存一个版本。你也可以给版本命名，并恢复任何一个版本。系统保留最近 30 个版本。
 - 页面可以复制。默认每个账号有 3 个页面，每个页面有 100 个区块（见下文的设置）。
-- 设计：四种页头布局（经典、hero、带封面图的横幅、cutout），选择器里有 17 个主题预设，壁纸可以是纯色、渐变或图片，还有按钮和区块样式、由应用自己提供的字体，以及每个页面的自定义 CSS。
+- 设计：四种页头布局（经典、hero、带封面图的横幅、cutout），选择器里有 17 个主题预设，壁纸可以是纯色、渐变或图片，还有按钮和区块样式，以及由应用自己提供的字体。
 - 界面提供 English、简体中文、Deutsch、Bahasa Indonesia、日本語、Português (Brasil)、Español、Français 和 Русский。
 
 ### 区块
 
-添加区块时，BioHop 提供 19 种区块：链接、文本、标题、图片、分隔线、YouTube、音乐（Spotify、SoundCloud、Apple Music 或 YouTube Music）、音频片段、图片轮播、PDF、商品、合集、目标进度条、收款、报名表单、倒计时、名片、地点和 FAQ。页面上已有的五种已停用区块（WhatsApp 轮换、应用商店链接、SoundCloud、RSS 订阅源、投票）仍可使用和编辑，但不能再新增。
+添加区块时，BioHop 提供 19 种区块：链接、文本、标题、图片、分隔线、YouTube、音乐（Spotify、SoundCloud、Apple Music 或 YouTube Music）、音频片段、图片轮播、PDF、商品、合集、目标进度条、收款、报名表单、倒计时、名片、地点和 FAQ。页面上已有的已停用区块（应用商店链接、SoundCloud、RSS 订阅源、投票、间距、HTML、代码片段）仍可使用和编辑，但不能再新增。
 
-- WhatsApp 轮换区块已停用：已有该区块的页面继续保留（最多可轮流使用 10 个号码，按顺序或按权重分配），不能再创建新的。
-- 应用区块会把访客带到与其系统对应的应用商店。
+- WhatsApp 轮换区块已取消：不能再创建新的；数据中留下的旧区块不会显示在公开页面上，可以在编辑器中删除。
+- 在手机上，指向常见应用（YouTube、WhatsApp、Telegram 等）的链接会打开该应用。
 - 任何区块都可以设置发布时间和到期时间。
 - 链接可以按国家、设备、系统或一天中的时段把访客送到别处，也可以设置自己的 PIN。
 - 合集会把它下面的区块分组，可以堆叠显示，也可以排成两列网格。
 - YouTube、Spotify 等的播放器和地图，只有在访客点按后才会从对应主机加载。
+- 收款区块显示二维码和收款信息，支持 PayPal.me、Cash App、Venmo、Solana Pay、UPI、EPC SEPA、PromptPay 或 VietQR。资金不会经过 BioHop。
 
 ### 商店
 
@@ -102,12 +104,12 @@ BioHop 里没有注册，也没有密码。你在枢纽用 HOP ID 登录一次�
 
 ### 短链接
 
-区块里的“Shorten this URL”会用成员自己的服务令牌（scope `link:create`，首次使用时创建，保存在 `bio_linkhop_tokens`）调用 LinkHop API。如果连不上 LinkHop，区块保留原始地址，编辑器会提示。指向 hel.ink 或某个 HOP 应用的链接会按输入原样保留。
+区块里的“Shorten this URL”会用成员自己的服务令牌（scope `link:create`，首次使用时创建，保存在 `bio_linkhop_tokens`）调用 LinkHop API。该密钥标记为 BioHop 自己的，因此不计入成员的十个 API 密钥；成员撤销后会重新创建。如果连不上 LinkHop，或它要求等待，区块保留原始地址，编辑器会提示。指向 hel.ink 或某个 HOP 应用的链接会按输入原样保留。
 
 ### 安全与运维
 
 - `abuse:scan` 用 `hop/safety` 的规则和共享的 `domain_blacklist` 检查 bio 页面和区块。它每小时扫描有变动的内容，每天对全部内容扫描一次。Google Safe Browsing、abuse.ch URLhaus 和 Spamhaus DBL 的查询是可选的。
-- 访客可以在 `/report-abuse` 举报页面（设置了密钥时，表单由 Cloudflare Turnstile 保护）。
+- 访客可以在 `/report-abuse` 举报页面（设置了密钥时，表单由 Cloudflare Turnstile 保护）。举报以 `source = biohop` 保存在共享表 `abuse_reports` 中，并出现在 Imperium 的 BioHop 队列里。管理员可以在那里把它标记为调查中或已关闭，也可以一步取消发布被举报的页面并关闭举报（HOP 所有者的页面不会以这种方式取消发布）。在 LinkHop 的迁移添加 `source` 列之前，举报仍会保存，但不会进入 BioHop 的队列。
 - 管理工作在 Imperium（HOP 控制面板）里进行。BioHop 响应它签名的 `/api/hop/*` 请求，`/admin` 会把管理员送过去。
 - 磁盘快满时，上传会被拒绝并返回 507（见 [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)）。上传的图片会缩小为 WebP。SVG 只用于区块的自定义图标和二维码 Logo，存储前会按白名单重建；头像、图片、封面、背景、分享图和网站图标只接受 PNG、JPG、GIF、WebP 或 BMP。
 - 订阅源读取器和 webhook 发送器只连接它们检查过的地址，所以域名不会在检查和请求之间解析到另一个地址。
@@ -127,7 +129,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 ```
 
-迁移之前先打开 `.env`。`.env.example` 说明了每一个键。至少设置这些：
+迁移之前先打开 `.env`。`.env.example` 说明了这里提到的每一个键。至少设置这些：
 
 | 键 | 含义 |
 |---|---|
@@ -136,14 +138,16 @@ cp .env.example .env && php artisan key:generate
 | `HOP_HUB_URL` | 你的枢纽地址（HOP ID 登录在那里进行） |
 | `HOP_APP` | 本应用在枢纽中的标识：`biohop` |
 | `HOP_SSO_SECRET` 或 `HOP_SSO_SECRET_BIOHOP` | 与枢纽共享的 SSO 密钥，32 个字符或更长 |
+| `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | `hop/auth` 的静默账号复查（默认开启，300 秒）：首页、信息页和每个登录后的页面都会向枢纽确认，本会话的账号仍是在那里登录的账号。`HOP_RECHECK=false` 可关闭；公开 bio 页面从不进行复查 |
 | `LINKHOP_URL` | 你的 LinkHop，用于“shorten this URL”（`LINKHOP_ENABLED=false` 可关闭） |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | 数据库设置。`DB_MIGRATIONS_TABLE=migrations_bio` 让本应用的迁移记录与枢纽的分开 |
 | `TRUSTED_PROXIES` | 在代理之后运行时，填 `cloudflare`、`*` 或代理地址列表 |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | 每个账号的页面数（3）、每个页面的区块数（100），以及成员可占用的最短地址（5） |
-| `BIO_ALLOW_CUSTOM_CSS` | 设为 `false` 会拒绝自定义 CSS，并且不再向访客发送已有的 CSS |
+| `BIO_ALLOW_CUSTOM_CSS` | 编辑器里没有自定义 CSS 的输入框。以前已有 CSS 的页面会保留它；设为 `false` 后不再发送给访客，并拒绝新的 CSS |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | 用于举报表单的 Cloudflare Turnstile。在生产环境中缺少 secret 时，表单会拒绝提交 |
+| `BIO_UPLOAD_TOTAL_MB`, `BIO_UPLOAD_RATE`, `BIO_SWEEP_UPLOADS` | 每个账号的文件容量（MB，200，0 表示不限）、每个账号十分钟内的上传次数（120），以及每日检查是否删除未使用的文件（关闭：只报告，见 `docs/UPLOAD-STORAGE.md`） |
 
-可选的键涉及 GeoIP（`GEOLITE_CITY_DB`、`GEOLITE_ASN_DB`、`IPINFO_API_KEY`、`ABSTRACTAPI_KEY`）、链接信誉查询（`SAFE_BROWSING_KEY`、`URLHAUS_AUTH_KEY`、`SPAMHAUS_DBL`）、上传预留空间（`BIO_UPLOAD_MIN_FREE_MB`、`BIO_UPLOAD_MIN_FREE_PERCENT`），以及首页展示的官方页面（`HOP_OFFICIAL_BIO`、`HOP_OFFICIAL_VIDEO`、`HOP_OFFICIAL_MUSIC`、`HOP_OFFICIAL_CONTACT`）。运营者也可以在 Imperium 中随时修改最短地址、每个账号的页面数、每个页面的区块数和自定义 CSS 开关。
+可选的键涉及 GeoIP（`GEOLITE_LICENSE_KEY`、`GEOLITE_CITY_DB`、各个 `SEND_VISITOR_IP_TO_…` 开关、`IPINFO_API_KEY`、`ABSTRACTAPI_KEY`）、链接信誉查询（`SAFE_BROWSING_KEY`、`URLHAUS_AUTH_KEY`、`SPAMHAUS_DBL`，以及每小时扫描一次查询的地址数 `BIO_SCAN_REMOTE_LOOKUPS`）、上传预留空间（`BIO_UPLOAD_MIN_FREE_MB`、`BIO_UPLOAD_MIN_FREE_PERCENT`）、边缘缓存清除（`CLOUDFLARE_ZONE_ID`、`CLOUDFLARE_API_TOKEN`，见下文）、在编辑器中选用 PixelHop 的图片（`BIO_PIXELHOP_PICKER`，默认关闭，`BIO_PIXELHOP_URL`、`HOP_PICKER_SECRET`），以及首页展示的官方页面（`HOP_OFFICIAL_BIO`、`HOP_OFFICIAL_VIDEO`、`HOP_OFFICIAL_MUSIC`、`HOP_OFFICIAL_CONTACT`）。运营者也可以在 Imperium 中随时修改最短地址、每个账号的页面数、每个页面的区块数、自定义 CSS 开关、每个账号的容量，以及是否删除未使用的文件。
 
 ```bash
 php artisan migrate
@@ -163,14 +167,16 @@ BioHop 需要一个队列 worker 和计划任务调度器。在生产环境中�
 | `abuse:scan --since=2h` | 每小时 | 扫描有变动的页面和区块 |
 | `abuse:scan --full --purge` | 每天 04:10 | 扫描全部内容，并删除因滥用被停用超过清理期限的内容 |
 | `abuse:feeds` | 每天 02:15 | 刷新 `hop/safety` 的威胁情报源 |
-| `privacy:prune` | 每天 03:30 | 删除超过 30 天的点击日志、超过保留期的表单条目，以及超过 7 天的 webhook 投递记录 |
+| `privacy:prune` | 每天 03:30 | 删除超过 30 天的点击日志、超过保留期的表单条目、超过 7 天的 webhook 投递，以及保留超过 90 天的页面地址 |
+| `bio:uploads:sweep` | 每天 03:45 | 报告没有被使用的上传文件；`BIO_SWEEP_UPLOADS=true` 时将其删除 |
+| `geolite:update` | 每周一 02:30 | 下载用于判断访客国家的文件。没有文件时每小时尝试一次 |
 | `bio:webhooks:retry` | 每分钟 | 发送到了重试时间的 webhook |
 
-其他命令需要手动运行：`bio:official-page` 根据共享清单填充官方 HEL.ink 页面，`bio:optimize-images` 把旧上传转换为 WebP，`bio:unwrap-family-links` 还原被包成短链接的 HOP 站点链接。这三个命令除非加上 `--apply`，否则只做报告。
+其他命令需手动运行：`bio:official-page` 用共享清单填充 HEL.ink 官方页面，`bio:optimize-images` 把旧的上传文件转换为 WebP，`bio:unwrap-family-links` 把曾被包装成短链接的 HOP 站点链接还原，`bio:scrub-note-keys` 删除旧版本保存的 NoteHop 加密笔记密钥。除非加上 `--apply`，这四个命令都只报告。
 
 ### 在 Cloudflare 之后：从边缘节点提供公开页面
 
-公开的 bio 页面在每次请求时生成。只从一个地方提供时，离服务器近就快，远就慢：从源站测得页面在 36 到 175 毫秒内响应，而亚洲访客的请求要经过 Cloudflare 边缘节点到德国，需等待 0.3 到 3.2 秒。因此 BioHop 允许边缘节点把普通页面保留一分钟。没有密码、内容警告、表单和投票的已发布页面，由没有会话、未登录、也未选择语言的访客打开时，带着 `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` 和 `Vary: Cookie` 发送，且不设置 cookie。其他所有响应仍为 `no-cache, private`。访问由页面发出的一个小请求（`POST /b/{slug}/view`，不用 JavaScript 框架）按与点击相同的“每位访客一次”规则计数，因此来自边缘节点的页面也会被统计；由源站自己提供的页面则照旧当场计数。
+公开的 bio 页面在每次请求时生成。只从一个地方提供时，离服务器近就快，远就慢。2026 年 11 月，在边缘节点开始保留页面之前，对托管服务的测量结果是：在服务器本机上，页面在 36 到 175 毫秒内响应；亚洲访客的请求要经过 Cloudflare 边缘节点到德国，需等待 0.3 到 3.2 秒。因此 BioHop 允许边缘节点把普通页面保留一分钟。没有密码、内容警告、表单和投票的已发布页面，由没有会话、未登录、也未选择语言的访客打开时，带着 `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` 和 `Vary: Cookie` 发送，且不设置 cookie。其他所有响应仍为 `no-cache, private`。访问由页面发出的一个小请求（`POST /b/{slug}/view`，不用 JavaScript 框架）按与点击相同的“每位访客一次”规则计数，因此来自边缘节点的页面也会被统计；由源站自己提供的页面则照旧当场计数。
 
 只有在 Cache Rule 要求时 Cloudflare 才缓存 HTML。请为该区域创建一条：
 
@@ -208,10 +214,11 @@ vendor/bin/pint --test
 
 以下是代码目前的实际行为。
 
-- 点击日志保存时间、区块、国家、设备类型、浏览器、来源网站和访客的到达方式。它保存的是访客 IP 地址的带密钥哈希（用 `APP_KEY` 做 HMAC-SHA256，截短为 40 个字符），不保存地址本身。`privacy:prune` 会在 30 天后删除点击日志。投票和表单条目同样只保存地址的带密钥哈希。
-- 为了确定国家，访客的地址会先在本地 GeoIP 数据库中查找（如果你安装了的话），否则会发送给第一个应答的网络地理定位服务（见 [`CREDITS.md`](CREDITS.md)）。这次查询使用的是哈希之前的原始地址。
-- 为了让一次浏览每天只计一次，并限制每个地址的点击数，应用会把原始地址放在缓存键里，浏览最长保留 24 小时，点击保留 10 分钟。使用默认的数据库缓存时，这些键就是 `cache` 表中的行。
+- 点击日志保存时间、区块、国家、设备类型、浏览器、来源网站和访客的到达方式。它保存访客 IP 地址的带密钥哈希（HMAC-SHA256，密钥由 `APP_KEY` 和日期生成，截短为 40 个字符），绝不保存地址本身；同一访客第二天的哈希会不同。此项改动之前写入的行会保留旧哈希，直到被删除。`privacy:prune` 会在 30 天后删除点击日志。投票和表单条目同样只保存地址的带密钥哈希。
+- 访客的国家在你自己的服务器上确定：前面有 Cloudflare 时（`TRUSTED_PROXIES`）使用它的 `CF-IPCountry` 请求头，否则使用 `php artisan geolite:update` 每周下载的文件。只有当你用 `SEND_VISITOR_IP_TO_…=true` 开启某个网络服务时，它才会收到访客的地址；这些服务默认全部关闭，只填密钥不会开启任何服务。没有请求头也没有文件时，国家留空，带有国家条件的链接规则不会生效。
+- 为了让一次浏览每天只计一次、限制每个地址的点击数，并记住封禁或定位结果，应用使用的缓存键包含地址的带密钥哈希，绝不包含地址本身（浏览和定位结果 24 小时，点击和密码限制最多 10 分钟）。
 - 一个随机 cookie `hel_vid` 有效期一年，在点击时设置，只用于点击计数去重。首次访问普通公开页面的读者不会得到会话，也没有 cookie。已登录的成员有包含其地址的会话记录，这与任何 Laravel 数据库会话一样。
+- 删除或重命名页面后，其地址会与所有者的账号编号一起保留 90 天，以免被他人占用；所有者可以重新使用。删除账号后只保留地址和日期。之后 `privacy:prune` 会删除这条记录。
 - 页面的隐私模式会停止该页面的浏览和点击计数。
 - 举报会把举报人的电子邮件地址、理由和举报人的 IP 地址保存在共享的 `abuse_reports` 表中。本仓库不会清理这张表。
 - BioHop 自己不添加任何广告或分析脚本。字体、图标和旗帜都由应用提供，所以访客不会连接 Google 或 CDN。
