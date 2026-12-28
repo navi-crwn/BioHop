@@ -156,3 +156,9 @@ test('the dark mode command does not look for a button by its English name', fun
     $js = file_get_contents(resource_path('js/editor.js'));
     expect($js)->toContain('window.toggleTheme?.()')->not->toContain('aria-label="Toggle dark mode"')->not->toContain('aria-label*=');
 });
+
+test('the Indonesian texts say "file", as the other HOP apps do', function () {
+    foreach ([lang_path('id.json'), ...glob(lang_path('id/*.php')), app_path('Http/Controllers/Api/HopBioController.php'), app_path('Console/Commands/SweepUploads.php')] as $path) {
+        expect(preg_match('/berkas/i', file_get_contents($path)))->toBe(0, $path);
+    }
+});

@@ -21,4 +21,4 @@ class UploadLimitsFileTest extends TestCase
 test('an upload over post_max_size tells the editor why, in the language of the visitor', function (string $lang, string $reason) {
     $this->call('POST', '/bio/x/upload', [], ['hop_lang' => $lang], [], ['CONTENT_LENGTH' => 99_999_999, 'HTTP_ACCEPT' => 'application/json', 'HTTP_COOKIE' => 'hop_lang='.$lang])
         ->assertStatus(413)->assertExactJson(['message' => $reason]);
-})->with([['en', 'The file is too large.'], ['id', 'Berkas terlalu besar.'], ['de', 'Die Datei ist zu groß.']]);
+})->with([['en', 'The file is too large.'], ['id', 'File terlalu besar.'], ['de', 'Die Datei ist zu groß.']]);
