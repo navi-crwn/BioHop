@@ -68,7 +68,21 @@ for s in install.sh update.sh uninstall.sh; do
     done
   done
   check "$s reads back the password it wrote" "$ok_"
+  # a sentence about a setting is not the setting
+  printf '%s\n' '# KEY=off goes without it' 'KEY=true' >"$tmp/env"
+  bash -c '. "$1"; set_env "$2" KEY false' _ "$tmp/fn" "$tmp/env"
+  check "$s changes the line in use, not the sentence above it" "$([ "$(cat "$tmp/env")" = "$(printf '%s\n' '# KEY=off goes without it' 'KEY=false')" ] && echo 1 || echo 0)"
+  echo '#KEY=' >"$tmp/env"; bash -c '. "$1"; set_env "$2" KEY on' _ "$tmp/fn" "$tmp/env"
+  check "$s takes the place of a setting that is switched off with a #" "$([ "$(cat "$tmp/env")" = KEY=on ] && echo 1 || echo 0)"
+  check "$s: no settings file yet is no value, not an end" "$(bash -c 'set -eu -o pipefail; . "$1"; X="$(get_env "$2" KEY)"; echo "1$X"' _ "$tmp/fn" "$tmp/none" 2>/dev/null || echo 0)"
 done
+
+installed; again
+check "without captcha keys the check on the forms is switched off on purpose" "$(all TURNSTILE_ENABLED=false)"
+sed -i.bak 's/^TURNSTILE_ENABLED.*/TURNSTILE_ENABLED=true/' "$tmp/app/.env"; again
+check "a second run keeps that choice" "$(all TURNSTILE_ENABLED=true)"
+sed -i.bak '/^TURNSTILE_ENABLED/d' "$tmp/app/.env"; again
+check "settings from before that choice existed get it" "$(all TURNSTILE_ENABLED=false)"
 
 for o in --port --hub-url; do
   installed; again "$o"

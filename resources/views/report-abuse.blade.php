@@ -41,23 +41,23 @@
             @endif
 
             <form method="POST" action="{{ route('report.store') }}" class="mt-6 space-y-4"
-                  x-data="turnstileForm(@js(config('services.turnstile.site_key')))" x-on:submit="handleSubmit($event)">
+                  x-data="turnstileForm(@js(\App\Services\TurnstileService::siteKey()))" x-on:submit="handleSubmit($event)">
                 @csrf
                 <input type="hidden" name="slug" value="{{ old('slug', $slug) }}">
                 <div>
                     <label for="report-url" class="text-sm font-medium">{{ __('Page address') }}</label>
                     <input id="report-url" type="url" name="url" value="{{ old('url', $url) }}" placeholder="https://hel.ink/b/…"
-                           class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 focus:border-violet-500 focus:ring-violet-500 dark:border-white/20 dark:bg-white/10">
+                           class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 dark:border-white/20 dark:bg-white/10">
                 </div>
                 <div>
-                    <label for="report-email" class="text-sm font-medium">{{ __('Your email') }} <span class="text-slate-500">{{ __('(so we can follow up)') }}</span></label>
+                    <label for="report-email" class="text-sm font-medium">{{ __('Your email') }} <span class="text-slate-600 dark:text-slate-300">{{ __('(so we can follow up)') }}</span></label>
                     <input id="report-email" type="email" name="email" value="{{ old('email') }}" required
-                           class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 focus:border-violet-500 focus:ring-violet-500 dark:border-white/20 dark:bg-white/10">
+                           class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 dark:border-white/20 dark:bg-white/10">
                 </div>
                 <div>
                     <label for="report-reason" class="text-sm font-medium">{{ __('What is wrong?') }}</label>
                     <textarea id="report-reason" name="reason" rows="5" required minlength="10" maxlength="1000"
-                              class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 focus:border-violet-500 focus:ring-violet-500 dark:border-white/20 dark:bg-white/10">{{ old('reason') }}</textarea>
+                              class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 dark:border-white/20 dark:bg-white/10">{{ old('reason') }}</textarea>
                 </div>
                 <x-turnstile />
                 <button type="submit" class="w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-3 font-semibold text-white shadow-lg shadow-violet-500/30 hover:opacity-95">

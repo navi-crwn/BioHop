@@ -422,11 +422,11 @@ class PublicBioController extends Controller
         }
         $key = 'bio-form:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id)->withInput();
         }
         RateLimiter::hit($key, 600);
         if (! $turnstile->verify($request->input('cf-turnstile-response'), $request->ip())) {
-            return $back->withErrors(['form' => __('The security check failed. Please try again.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => TurnstileService::message()], 'form_'.$bioLink->public_id)->withInput();
         }
         $fields = $bioLink->formFields();
         $rules = [
@@ -441,10 +441,10 @@ class PublicBioController extends Controller
         }
         $day = 'bio-form-day:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($day, self::DAILY_LEADS_PER_NETWORK)) {
-            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id)->withInput();
         }
         if ($bioLink->leads()->count() >= self::MAX_LEADS_PER_FORM) {
-            return $back->withErrors(['form' => __('This form is not taking more entries right now.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => __('This form is not taking more entries right now.')], 'form_'.$bioLink->public_id)->withInput();
         }
         $data = $validator->validated();
         $lead = $bioLink->leads()->create([

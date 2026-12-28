@@ -42,7 +42,8 @@ class AppServiceProvider extends ServiceProvider
     {
         URL::defaults(['v' => BrandAssetController::version()]); // brand image URLs change with the images
         URL::forceRootUrl(config('app.url'));
-        if (config('app.env') === 'production') {
+        // A copy on a plain http address (at home, by name or IP) has no https to send people to.
+        if (config('app.env') === 'production' && ! str_starts_with(strtolower((string) config('app.url')), 'http://')) {
             URL::forceScheme('https');
         }
         if ($proxies = config('app.trusted_proxies')) {

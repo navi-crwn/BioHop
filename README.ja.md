@@ -144,7 +144,7 @@ cp .env.example .env && php artisan key:generate
 | `TRUSTED_PROXIES` | プロキシの背後で動かすときの `cloudflare`、`*`、またはプロキシアドレスの一覧 |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | アカウントごとのページ数（3）、ページごとのブロック数（100）、メンバーが取得できる最短のアドレス（5） |
 | `BIO_ALLOW_CUSTOM_CSS` | エディターにカスタム CSS の欄はありません。以前から CSS を持つページはそのまま保持します。`false` にすると訪問者への送信をやめ、新しい CSS を拒否します |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | 通報フォーム用の Cloudflare Turnstile。本番でシークレットがないと、フォームは送信を拒否します |
+| `TURNSTILE_ENABLED` | 通報フォームと、ビオページの登録フォームで使うボット対策のチェック（Cloudflare Turnstile）。`true` には `TURNSTILE_SITE_KEY` と `TURNSTILE_SECRET_KEY` が必要です。`APP_ENV=production` でキーがないと、これらのフォームは誰も送信できません。`false` にするとチェックなしで動き、回数制限は残ります。キーを渡さない場合、`install.sh` は `false` を書き込みます |
 | `BIO_UPLOAD_TOTAL_MB`, `BIO_UPLOAD_RATE`, `BIO_SWEEP_UPLOADS` | アカウントごとのファイル容量（MB、200。0 で無制限）、10 分間のアカウントごとのアップロード数（120）、毎日の確認で使われていないファイルを削除するかどうか（オフ: 報告のみ。`docs/UPLOAD-STORAGE.md` を参照） |
 
 任意のキーには、GeoIP（`GEOLITE_LICENSE_KEY`、`GEOLITE_CITY_DB`、`SEND_VISITOR_IP_TO_…` の各スイッチ、`IPINFO_API_KEY`、`ABSTRACTAPI_KEY`）、リンクの評判の照会（`SAFE_BROWSING_KEY`、`URLHAUS_AUTH_KEY`、`SPAMHAUS_DBL`、および 1 時間ごとのスキャンで照会するアドレス数 `BIO_SCAN_REMOTE_LOOKUPS`）、アップロード用の空き容量（`BIO_UPLOAD_MIN_FREE_MB`、`BIO_UPLOAD_MIN_FREE_PERCENT`）、エッジキャッシュのパージ（`CLOUDFLARE_ZONE_ID`、`CLOUDFLARE_API_TOKEN`、下を参照）、エディターで PixelHop の画像を選ぶ機能（`BIO_PIXELHOP_PICKER`、既定でオフ、`BIO_PIXELHOP_URL`、`HOP_PICKER_SECRET`）、ホームページに表示する公式ページ（`HOP_OFFICIAL_BIO`、`HOP_OFFICIAL_VIDEO`、`HOP_OFFICIAL_MUSIC`、`HOP_OFFICIAL_CONTACT`）があります。運営者は Imperium から、最短アドレス、アカウントごとのページ数、ページごとのブロック数、カスタム CSS のスイッチ、アカウントごとの容量、使われていないファイルの削除を稼働中に変更できます。

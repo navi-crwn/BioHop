@@ -144,7 +144,7 @@ cp .env.example .env && php artisan key:generate
 | `TRUSTED_PROXIES` | 在代理之后运行时，填 `cloudflare`、`*` 或代理地址列表 |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | 每个账号的页面数（3）、每个页面的区块数（100），以及成员可占用的最短地址（5） |
 | `BIO_ALLOW_CUSTOM_CSS` | 编辑器里没有自定义 CSS 的输入框。以前已有 CSS 的页面会保留它；设为 `false` 后不再发送给访客，并拒绝新的 CSS |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | 用于举报表单的 Cloudflare Turnstile。在生产环境中缺少 secret 时，表单会拒绝提交 |
+| `TURNSTILE_ENABLED` | 举报表单和 bio 页面登记表单上的防机器人检查（Cloudflare Turnstile）。`true` 需要 `TURNSTILE_SITE_KEY` 和 `TURNSTILE_SECRET_KEY`：在 `APP_ENV=production` 且没有密钥时，这些表单谁也无法提交。`false` 表示不做该检查，频率限制仍然有效；没有提供密钥时 `install.sh` 会写入 `false` |
 | `BIO_UPLOAD_TOTAL_MB`, `BIO_UPLOAD_RATE`, `BIO_SWEEP_UPLOADS` | 每个账号的文件容量（MB，200，0 表示不限）、每个账号十分钟内的上传次数（120），以及每日检查是否删除未使用的文件（关闭：只报告，见 `docs/UPLOAD-STORAGE.md`） |
 
 可选的键涉及 GeoIP（`GEOLITE_LICENSE_KEY`、`GEOLITE_CITY_DB`、各个 `SEND_VISITOR_IP_TO_…` 开关、`IPINFO_API_KEY`、`ABSTRACTAPI_KEY`）、链接信誉查询（`SAFE_BROWSING_KEY`、`URLHAUS_AUTH_KEY`、`SPAMHAUS_DBL`，以及每小时扫描一次查询的地址数 `BIO_SCAN_REMOTE_LOOKUPS`）、上传预留空间（`BIO_UPLOAD_MIN_FREE_MB`、`BIO_UPLOAD_MIN_FREE_PERCENT`）、边缘缓存清除（`CLOUDFLARE_ZONE_ID`、`CLOUDFLARE_API_TOKEN`，见下文）、在编辑器中选用 PixelHop 的图片（`BIO_PIXELHOP_PICKER`，默认关闭，`BIO_PIXELHOP_URL`、`HOP_PICKER_SECRET`），以及首页展示的官方页面（`HOP_OFFICIAL_BIO`、`HOP_OFFICIAL_VIDEO`、`HOP_OFFICIAL_MUSIC`、`HOP_OFFICIAL_CONTACT`）。运营者也可以在 Imperium 中随时修改最短地址、每个账号的页面数、每个页面的区块数、自定义 CSS 开关、每个账号的容量，以及是否删除未使用的文件。

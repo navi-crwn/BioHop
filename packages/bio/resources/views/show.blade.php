@@ -334,10 +334,8 @@
         .bio-product-cta { font-style: normal; font-size: 12px; }
         .bio-form-input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.4); background: rgba(255,255,255,.85); color: #0f172a; font-size: 14px; }
         .bio-form-btn { padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; background: rgba(15,23,42,.92); color: #fff; border: 1px solid rgba(255,255,255,.35); }
-        .bio-form-btn:focus-visible, .bio-form-input:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
         .bio-poll-opt { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.45); background: rgba(255,255,255,.18); color: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
         .bio-poll-opt:hover { background: rgba(255,255,255,.32); }
-        .bio-poll-opt:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
         .bio-poll-res { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(127,127,127,.35); }
         .bio-poll-bar { position: absolute; inset: 0 auto 0 0; background: rgba(129,140,248,.45); }
         .bio-poll-res.is-mine { border-color: #818cf8; }
@@ -347,7 +345,6 @@
         .bio-facade-music, .bio-facade-map { background: linear-gradient(135deg, rgba(30,41,59,.92), rgba(15,23,42,.92)); }
         .bio-facade-play { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); }
         .bio-facade:hover .bio-facade-play { background: rgba(255,255,255,.28); }
-        .bio-facade:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
         .bio-facade-text { display: grid; gap: 2px; }
         .bio-facade-text b { font-size: 14px; }
         .bio-facade-text small { font-size: 11px; opacity: .75; }
@@ -364,7 +361,6 @@
         .bio-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25); }
         .bio-fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #fff; background: #15803d; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); text-decoration: none; }
         .bio-fab.custom { background: #4f46e5; }
-        .bio-fab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         @media (prefers-reduced-motion: no-preference) { .bio-fab { transition: transform .2s; } .bio-fab:hover { transform: translateY(-2px); } }
         .bio-product-was { font-weight: 500; margin-right: 4px; }
         .bio-product-low { font-size: 11px; font-weight: 700; }
@@ -714,19 +710,18 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
         </svg>
     </button>
-    <div id="share-modal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 999999;" data-hide-self-on-backdrop>
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-xs"></div>
+    <div id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" class="hidden fixed inset-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" style="z-index: 999999;" data-hide-self-on-backdrop>
         <div class="share-modal-content relative rounded-2xl p-4 max-w-xs w-full shadow-2xl" style="background: {{ $isDarkTheme ? '#1e293b' : '#ffffff' }}; color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }}; max-height: 90vh; overflow-y: auto;">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-base font-semibold" style="color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }};">{{ __('Share this page') }}</h3>
+                <h3 id="share-title" class="text-base font-semibold" style="color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }};">{{ __('Share this page') }}</h3>
                 <button aria-label="{{ __('Close') }}" data-hide="#share-modal" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
             <div class="flex items-center gap-2 p-2 rounded-lg mb-3" style="background: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }};">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
-                <input type="text" value="{{ public_url('b/'.$bioPage->slug) }}" readonly class="flex-1 bg-transparent border-none text-xs focus:outline-hidden min-w-0" style="color: {{ $isDarkTheme ? '#e2e8f0' : '#334155' }};" id="share-url">
-                <button data-copy-from="#share-url" data-copied-text="{{ __('Copied') }}" class="px-2 py-1 text-xs font-medium rounded-md transition-colors shrink-0" style="background: #3b82f6; color: #ffffff;">{{ __('Copy') }}</button>
+                <input type="text" value="{{ public_url('b/'.$bioPage->slug) }}" readonly class="flex-1 bg-transparent border-none text-xs min-w-0" style="color: {{ $isDarkTheme ? '#e2e8f0' : '#334155' }};" id="share-url" aria-label="{{ __('Page address') }}">
+                <button data-copy-from="#share-url" data-copied-text="{{ __('Copied') }}" class="px-2 py-1 text-xs font-medium rounded-md transition-colors shrink-0" style="background: #1d4ed8; color: #ffffff;">{{ __('Copy') }}</button>
             </div>
             <div class="grid grid-cols-4 gap-2 mb-3">
                 <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(public_url('b/'.$bioPage->slug)) }}" target="_blank" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="Facebook">
@@ -747,7 +742,7 @@
                     </div>
                     <span class="text-[10px]" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">LinkedIn</span>
                 </a>
-                <a href="mailto:?subject={{ urlencode($bioPage->title) }}&body={{ urlencode(public_url('b/'.$bioPage->slug)) }}" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="{{ __('Email') }}">
+                <a href="mailto:?subject={{ rawurlencode($bioPage->title) }}&body={{ rawurlencode(public_url('b/'.$bioPage->slug)) }}" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="{{ __('Email') }}">
                     <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: #64748b;">
                         <svg class="w-5 h-5" style="color: #ffffff;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                     </div>
@@ -770,7 +765,7 @@
                 </div>
             </div>
             <div class="flex items-center justify-between mt-3 pt-3 border-t" style="border-color: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }};">
-                <a href="{{ route('report.create', ['slug' => $bioPage->slug]) }}" class="text-xs text-red-500 hover:text-red-600 flex items-center gap-1">
+                <a href="{{ route('report.create', ['slug' => $bioPage->slug]) }}" class="text-xs flex items-center gap-1" style="color: {{ $isDarkTheme ? '#fca5a5' : '#b91c1c' }};">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     {{ __('Report') }}
                 </a>
@@ -780,7 +775,7 @@
             </div>
         </div>
     </div>
-    <div class="min-h-screen flex flex-col {{ $containerAlign }} justify-center p-4" x-data="{ tab: '{{ (request()->attributes->get('openShop') || request()->query('tab') === 'shop') ? 'shop' : 'links' }}' }">
+    <main class="min-h-screen flex flex-col {{ $containerAlign }} justify-center p-4" x-data="{ tab: '{{ (request()->attributes->get('openShop') || request()->query('tab') === 'shop') ? 'shop' : 'links' }}' }">
         <div class="w-full {{ $maxWidth }}">
             <div class="rounded-3xl p-8">
                 <div class="text-center bio-head bio-head-{{ $headerLayout }} {{ $showHeaderBg ? 'bio-header-bg' : '' }}">
@@ -1121,10 +1116,10 @@
                                 @if($link->title)
                                     <div class="px-4 py-2 border-b border-slate-700 text-xs font-medium text-slate-300 flex items-center justify-between">
                                         <span>{{ $link->title }}</span>
-                                        <span class="text-slate-500 uppercase text-[10px]">{{ $link->content ?? 'code' }}</span>
+                                        <span class="text-slate-400 uppercase text-[10px]">{{ $link->content ?? 'code' }}</span>
                                     </div>
                                 @endif
-                                <pre class="p-4 text-sm font-mono text-slate-200 overflow-x-auto" style="margin: 0;"><code>{{ $link->html_content }}</code></pre>
+                                <pre class="focus-inside p-4 text-sm font-mono text-slate-200 overflow-x-auto" style="margin: 0;" tabindex="0" role="region" aria-label="{{ $link->title ?: __('Code') }}"><code>{{ $link->html_content }}</code></pre>
                             </div>
                         @elseif($link->type === 'map' && $link->map_address)
                             <div class="w-full rounded-xl overflow-hidden p-3" style="background: {{ $boxes['soft'] }};">
@@ -1144,17 +1139,20 @@
                             <div id="form-{{ $fid }}" class="bio-form w-full rounded-2xl p-4" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
                                 @if($link->title)<div class="mb-2 text-sm font-semibold">{{ $link->title }}</div>@endif
                                 @if($sent)
-                                    <p class="text-sm" role="status">✓ {{ trim((string) ($link->settings['thanks'] ?? '')) ?: __('Thank you! Your details were sent.') }}</p>
+                                    <p class="text-sm" role="status" tabindex="-1" data-form-answer>✓ {{ trim((string) ($link->settings['thanks'] ?? '')) ?: __('Thank you! Your details were sent.') }}</p>
                                 @else
-                                    <form method="POST" action="{{ route('bio.public.form', $fid, false) }}" class="grid gap-2" x-data="turnstileForm(@js(config('services.turnstile.site_key')))" x-on:submit="handleSubmit($event)">
+                                    <form method="POST" action="{{ route('bio.public.form', $fid, false) }}" class="grid gap-2" x-data="turnstileForm(@js(\App\Services\TurnstileService::siteKey()))" x-on:submit="handleSubmit($event)">
                                         @csrf
                                         <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-                                        @if(isset($ff['name']))<input type="text" name="name" value="{{ old('name') }}" required maxlength="100" autocomplete="name" placeholder="{{ __('Your name') }}" aria-label="{{ __('Your name') }}" class="bio-form-input">@endif
-                                        @if(isset($ff['email']))<input type="email" name="email" value="{{ old('email') }}" required maxlength="150" autocomplete="email" placeholder="{{ __('Your e-mail') }}" aria-label="{{ __('Your e-mail') }}" class="bio-form-input">@endif
-                                        @if(isset($ff['phone']))<input type="tel" name="phone" value="{{ old('phone') }}" required maxlength="30" autocomplete="tel" placeholder="{{ __('Your WhatsApp number') }}" aria-label="{{ __('Your WhatsApp number') }}" class="bio-form-input">@endif
-                                        <label class="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" value="1" required class="mt-0.5"><span>{{ $consentText }}</span></label>
-                                        <x-turnstile />
-                                        @foreach($errs->all() as $e)<p class="text-xs font-semibold" role="alert">{{ $e }}</p>@endforeach
+                                        @foreach(['name' => ['text', 'name', 100, __('Your name')], 'email' => ['email', 'email', 150, __('Your e-mail')], 'phone' => ['tel', 'tel', 30, __('Your WhatsApp number')]] as $f => [$fType, $fFill, $fMax, $fLabel])
+                                            @continue(! isset($ff[$f]))
+                                            <input type="{{ $fType }}" name="{{ $f }}" value="{{ old($f) }}" required maxlength="{{ $fMax }}" autocomplete="{{ $fFill }}" placeholder="{{ $fLabel }}" aria-label="{{ $fLabel }}" class="bio-form-input" @if($errs->has($f)) aria-invalid="true" aria-describedby="{{ $f }}-{{ $fid }}" @endif>
+                                            @if($errs->has($f))<p id="{{ $f }}-{{ $fid }}" class="text-xs font-semibold">{{ $errs->first($f) }}</p>@endif
+                                        @endforeach
+                                        <label class="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" value="1" required class="mt-0.5" @if($errs->has('consent')) aria-invalid="true" aria-describedby="consent-{{ $fid }}" @endif><span>{{ $consentText }}</span></label>
+                                        @if($errs->has('consent'))<p id="consent-{{ $fid }}" class="text-xs font-semibold">{{ $errs->first('consent') }}</p>@endif
+                                        <x-turnstile problem="font-semibold" />
+                                        @if($errs->has('form'))<p class="text-xs font-semibold" role="alert" tabindex="-1" data-form-answer>{{ $errs->first('form') }}</p>@endif
                                         <button type="submit" class="bio-form-btn"><span x-show="!waiting">{{ trim((string) ($link->settings['button'] ?? '')) ?: __('Send') }}</span><span x-cloak x-show="waiting">{{ __('Checking…') }}</span></button>
                                     </form>
                                 @endif
@@ -1255,7 +1253,7 @@
                                     @foreach($faqItems as $idx => $faqItem)
                                         <div class="rounded-lg overflow-hidden" style="background: {{ $boxes['item'] }};">
                                             <button type="button" @click="openFaq = openFaq === {{ $idx }} ? null : {{ $idx }}"
-                                                    class="w-full flex justify-between items-center gap-3 px-4 py-3 text-sm font-medium text-left"
+                                                    class="focus-inside w-full flex justify-between items-center gap-3 px-4 py-3 text-sm font-medium text-left"
                                                     :style="{ background: openFaq === {{ $idx }} ? '{{ $boxes['open'] }}' : '' }"
                                                     :aria-expanded="openFaq === {{ $idx }} ? 'true' : 'false'"
                                                     aria-controls="faq-{{ $link->id }}-{{ $idx }}"
@@ -1320,7 +1318,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
     <script nonce="{{ Vite::cspNonce() }}">
         document.querySelectorAll('.countdown-timer').forEach(timer => {
             const targetDate = new Date(timer.dataset.target);

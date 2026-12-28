@@ -38,7 +38,7 @@ class AbuseReportController extends Controller
         }
         if (! $this->turnstile->verify($request->input('cf-turnstile-response'), $request->ip())) {
             return back()
-                ->withErrors(['turnstile' => __('Security verification failed, please try again.')])
+                ->withErrors(['turnstile' => TurnstileService::message()])
                 ->withInput();
         }
         $data = $request->validate([

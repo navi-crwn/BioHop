@@ -119,7 +119,6 @@
     "Questions? See the <a href=\":faq\">FAQ</a> or <a href=\":contact\">get in touch</a>.": "Questions? See the <a href=\":faq\">FAQ</a> or <a href=\":contact\">get in touch</a>.",
     "Report a bio page": "Report a bio page",
     "Thank you. Your report was sent to the moderators.": "Thank you. Your report was sent to the moderators.",
-    "Security verification failed, please try again.": "Security verification failed, please try again.",
     "Too many reports from your network, please try again later.": "Too many reports from your network, please try again later.",
     "Report a page": "Report a page",
     "Report abuse": "Report abuse",
@@ -1714,5 +1713,6 @@
     "Enter the target first.": "Enter the target first.",
     ":title (copy)": ":title (copy)",
     "BioHop home": "BioHop home",
-    "Invalid URL format. Please check the URL format.": "Invalid URL format. Please check the URL format."
+    "Invalid URL format. Please check the URL format.": "Invalid URL format. Please check the URL format.",
+    "This form cannot be sent yet: the check against bots is switched on, but its keys are missing. If you run this site, set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without the check.": "This form cannot be sent yet: the check against bots is switched on, but its keys are missing. If you run this site, set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without the check."
 }
