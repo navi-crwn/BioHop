@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Le garder en marche
 
-BioHop a besoin d'un worker de file d'attente et du planificateur. En production, lancez `php artisan queue:work --tries=3` et `php artisan schedule:work` sous systemd ou supervisor, ou utilisez une seule ligne de cron : `* * * * * cd /path/to/BioHop && php artisan schedule:run`. Le `start.sh` de l'installateur démarre ensemble le serveur web, le worker et le planificateur, pour un essai sur une seule machine.
+BioHop a besoin d'un worker de file d'attente et du planificateur. En production, lancez `php artisan queue:work --tries=3` et `php artisan schedule:work` sous systemd ou supervisor. Une ligne de cron peut remplacer `php artisan schedule:work`, mais pas le worker : `* * * * * cd /path/to/BioHop && php artisan schedule:run`. Le `start.sh` de l'installateur démarre ensemble le serveur web, le worker et le planificateur, pour un essai sur une seule machine.
+
+Les tâches de BioHop sont dans la file `biohop` (`DB_QUEUE`), car le hub, LinkHop et BioHop utilisent la même table `jobs` et un worker ne doit pas prendre les tâches d'une autre application. Si votre service lance le worker avec `--queue=default`, remplacez-le par `--queue=biohop`. `update.sh` déplace les tâches qui attendent encore dans l'ancienne file (`php artisan queue:claim`).
 
 Le planificateur exécute ces commandes :
 
@@ -171,6 +173,7 @@ Le planificateur exécute ces commandes :
 | `bio:uploads:sweep` | chaque jour, 03:45 | Signale les fichiers envoyés que rien n'utilise ; les supprime avec `BIO_SWEEP_UPLOADS=true` |
 | `geolite:update` | le lundi, 02:30 | Télécharge le fichier qui indique le pays d'un visiteur. Tant qu'il n'y a pas de fichier, essaie toutes les heures |
 | `bio:webhooks:retry` | chaque minute | Envoie les webhooks dont la prochaine tentative est arrivée |
+| `queue:claim` | toutes les 10 minutes | Déplace vers `biohop` les tâches de BioHop qui attendent encore dans l’ancienne file partagée `default` |
 
 Autres commandes, à lancer à la main : `bio:official-page` remplit la page officielle HEL.ink à partir du manifeste partagé, `bio:optimize-images` convertit les anciens envois en WebP, `bio:unwrap-family-links` rétablit les liens vers des sites HOP qui avaient été transformés en liens courts, et `bio:scrub-note-keys` supprime les clés de notes NoteHop chiffrées enregistrées par d'anciennes versions. Les quatre ne font que signaler, sauf avec `--apply`.
 

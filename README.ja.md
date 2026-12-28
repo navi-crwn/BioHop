@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### 動かし続ける
 
-BioHop にはキューワーカーとスケジューラーが必要です。本番では、systemd または supervisor の下で `php artisan queue:work --tries=3` と `php artisan schedule:work` を動かすか、cron の 1 行 `* * * * * cd /path/to/BioHop && php artisan schedule:run` を使います。インストーラーの `start.sh` は、1 台のマシンで試すために、Web サーバー、ワーカー、スケジューラーをまとめて起動します。
+BioHop にはキューワーカーとスケジューラーが必要です。本番では、systemd または supervisor の下で `php artisan queue:work --tries=3` と `php artisan schedule:work` を動かします。`php artisan schedule:work` は cron の 1 行で代用できますが、ワーカーの代わりにはなりません：`* * * * * cd /path/to/BioHop && php artisan schedule:run`。インストーラーの `start.sh` は、1 台のマシンで試すために、Web サーバー、ワーカー、スケジューラーをまとめて起動します。
+
+BioHop のジョブはキュー `biohop`（`DB_QUEUE`）に入ります。ハブ、LinkHop、BioHop は同じ `jobs` テーブルを使うため、ワーカーがほかのアプリのジョブを取らないようにするためです。サービスがワーカーを `--queue=default` で動かしている場合は、`--queue=biohop` に変えてください。古いキューで待っているジョブは `update.sh` が移します（`php artisan queue:claim`）。
 
 スケジューラーは次のコマンドを実行します。
 
@@ -171,6 +173,7 @@ BioHop にはキューワーカーとスケジューラーが必要です。本�
 | `bio:uploads:sweep` | 毎日 03:45 | どこにも使われていないアップロードファイルを報告します。`BIO_SWEEP_UPLOADS=true` なら削除します |
 | `geolite:update` | 月曜 02:30 | 訪問者の国を示すファイルをダウンロードします。ファイルがない間は 1 時間ごとに試します |
 | `bio:webhooks:retry` | 毎分 | 次の試行時刻になった webhook を送信 |
+| `queue:claim` | 10 分ごと | 古い共有キュー `default` でまだ待っている BioHop のジョブを `biohop` に移す |
 
 そのほか手動で実行するコマンド: `bio:official-page` は共有マニフェストから公式の HEL.ink ページを埋め、`bio:optimize-images` は古いアップロードを WebP に変換し、`bio:unwrap-family-links` は短縮リンクに包まれた HOP サイトへのリンクを元に戻し、`bio:scrub-note-keys` は古いバージョンが保存した暗号化 NoteHop ノートのキーを削除します。4 つとも `--apply` を付けない限り報告だけを行います。
 

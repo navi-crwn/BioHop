@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Mantenha rodando
 
-O BioHop precisa de um worker de fila e do agendador. Em produção, rode `php artisan queue:work --tries=3` e `php artisan schedule:work` sob systemd ou supervisor, ou use uma única linha de cron: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. O `start.sh` do instalador inicia o servidor web, o worker e o agendador juntos, para um teste em uma única máquina.
+O BioHop precisa de um worker de fila e do agendador. Em produção, rode `php artisan queue:work --tries=3` e `php artisan schedule:work` sob systemd ou supervisor. Uma linha de cron pode substituir `php artisan schedule:work`, mas não o worker: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. O `start.sh` do instalador inicia o servidor web, o worker e o agendador juntos, para um teste em uma única máquina.
+
+Os jobs do BioHop ficam na fila `biohop` (`DB_QUEUE`), porque o hub, o LinkHop e o BioHop usam a mesma tabela `jobs` e um worker não pode pegar os jobs de outro app. Se o seu serviço roda o worker com `--queue=default`, troque por `--queue=biohop`. O `update.sh` move os jobs que ainda esperam na fila antiga (`php artisan queue:claim`).
 
 O agendador executa estes comandos:
 
@@ -171,6 +173,7 @@ O agendador executa estes comandos:
 | `bio:uploads:sweep` | diariamente, 03:45 | Relata arquivos enviados que nada usa; remove-os com `BIO_SWEEP_UPLOADS=true` |
 | `geolite:update` | segundas, 02:30 | Baixa o arquivo que indica o país de um visitante. Enquanto não há arquivo, tenta a cada hora |
 | `bio:webhooks:retry` | a cada minuto | Envia os webhooks cuja próxima tentativa chegou |
+| `queue:claim` | a cada 10 minutos | Move para `biohop` os jobs do BioHop que ainda esperam na antiga fila compartilhada `default` |
 
 Outros comandos, executados manualmente: `bio:official-page` preenche a página oficial do HEL.ink a partir do manifesto compartilhado, `bio:optimize-images` converte envios antigos para WebP, `bio:unwrap-family-links` restaura links para sites HOP que tinham sido transformados em links curtos, e `bio:scrub-note-keys` remove chaves de notas criptografadas do NoteHop salvas por versões antigas. Os quatro apenas relatam, a menos que você passe `--apply`.
 

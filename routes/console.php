@@ -5,6 +5,8 @@ use App\Jobs\QueueHeartbeat;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::job(new QueueHeartbeat)->everyTwoMinutes();
+// Jobs that were waiting in the queue all HOP apps used to share, after an update from a version that still used it.
+Schedule::command('queue:claim')->everyTenMinutes()->withoutOverlapping(10);
 // withoutOverlapping() always with minutes, longer than the job can take: the lock is in the database, so after a crash or a
 // reboot in the middle of a run nothing takes it away before that time (24 hours without a number).
 Schedule::command('abuse:scan --since=2h')->hourly()->withoutOverlapping(120);

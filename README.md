@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Keep it running
 
-BioHop needs a queue worker and the scheduler. In production run `php artisan queue:work --tries=3` and `php artisan schedule:work` under systemd or supervisor, or use one cron line: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. The installer's `start.sh` starts the web server, the worker and the scheduler together for a trial on one machine.
+BioHop needs a queue worker and the scheduler. In production run `php artisan queue:work --tries=3` and `php artisan schedule:work` under systemd or supervisor. A cron line can take the place of `php artisan schedule:work`, not of the worker: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. The installer's `start.sh` starts the web server, the worker and the scheduler together for a trial on one machine.
+
+BioHop's jobs are in the queue `biohop` (`DB_QUEUE`), because the hub, LinkHop and BioHop use the same `jobs` table and a worker must not take the jobs of another app. If your service runs the worker with `--queue=default`, change that to `--queue=biohop`. `update.sh` moves the jobs that still wait in the old queue (`php artisan queue:claim`).
 
 The scheduler runs these commands:
 
@@ -171,6 +173,7 @@ The scheduler runs these commands:
 | `bio:uploads:sweep` | daily, 03:45 | Reports uploaded files that nothing uses; removes them when `BIO_SWEEP_UPLOADS=true` |
 | `geolite:update` | Mondays, 02:30 | Downloads the file that names a visitor's country. While there is no file it tries every hour |
 | `bio:webhooks:retry` | every minute | Sends webhooks whose next try is due |
+| `queue:claim` | every 10 minutes | Moves jobs of BioHop that still wait in the old shared queue `default` to `biohop` |
 
 Other commands, run by hand: `bio:official-page` fills the official HEL.ink page from the shared manifest, `bio:optimize-images` converts old uploads to WebP, `bio:unwrap-family-links` restores links to HOP sites that were wrapped in short links, and `bio:scrub-note-keys` removes keys of encrypted NoteHop notes that older versions saved. Each of the four only reports unless you pass `--apply`.
 

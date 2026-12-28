@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Am Laufen halten
 
-BioHop braucht einen Queue-Worker und den Scheduler. In Produktion starte `php artisan queue:work --tries=3` und `php artisan schedule:work` unter systemd oder supervisor, oder nimm eine einzige Cron-Zeile: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. Das `start.sh` des Installationsskripts startet Webserver, Worker und Scheduler zusammen für einen Test auf einem Rechner.
+BioHop braucht einen Queue-Worker und den Scheduler. In Produktion starte `php artisan queue:work --tries=3` und `php artisan schedule:work` unter systemd oder supervisor. Eine Cron-Zeile kann `php artisan schedule:work` ersetzen, aber nicht den Worker: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. Das `start.sh` des Installationsskripts startet Webserver, Worker und Scheduler zusammen für einen Test auf einem Rechner.
+
+Die Jobs von BioHop liegen in der Queue `biohop` (`DB_QUEUE`), denn Hub, LinkHop und BioHop nutzen dieselbe Tabelle `jobs`, und ein Worker darf keine Jobs einer anderen App nehmen. Läuft der Worker bei dir mit `--queue=default`, ändere das in `--queue=biohop`. `update.sh` verschiebt die Jobs, die noch in der alten Queue warten (`php artisan queue:claim`).
 
 Der Scheduler führt diese Befehle aus:
 
@@ -171,6 +173,7 @@ Der Scheduler führt diese Befehle aus:
 | `bio:uploads:sweep` | täglich, 03:45 | Meldet hochgeladene Dateien, die nichts verwendet; entfernt sie mit `BIO_SWEEP_UPLOADS=true` |
 | `geolite:update` | montags, 02:30 | Lädt die Datei herunter, die das Land eines Besuchers nennt. Solange es keine Datei gibt, versucht es der Befehl jede Stunde |
 | `bio:webhooks:retry` | jede Minute | Sendet Webhooks, deren nächster Versuch fällig ist |
+| `queue:claim` | alle 10 Minuten | Verschiebt Jobs von BioHop, die noch in der alten gemeinsamen Queue `default` warten, nach `biohop` |
 
 Weitere Befehle, von Hand ausgeführt: `bio:official-page` füllt die offizielle HEL.ink-Seite aus dem gemeinsamen Manifest, `bio:optimize-images` wandelt alte Uploads in WebP um, `bio:unwrap-family-links` stellt Links zu HOP-Seiten wieder her, die in Kurzlinks verpackt waren, und `bio:scrub-note-keys` entfernt Schlüssel verschlüsselter NoteHop-Notizen, die ältere Versionen gespeichert haben. Alle vier melden nur, solange du nicht `--apply` angibst.
 

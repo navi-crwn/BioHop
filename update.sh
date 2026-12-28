@@ -345,6 +345,12 @@ if [ "$DRY" = 0 ] && [ -n "$HUB_DIR_ENV" ] && [ -f "$HUB_DIR_ENV/.env" ] && [ -z
   HUB_APP_KEY="$(get_env "$HUB_DIR_ENV/.env" APP_KEY)"
   [ -n "$HUB_APP_KEY" ] && set_env .env HOP_HUB_APP_KEY "$HUB_APP_KEY" && ok "Copied the hub's APP_KEY to HOP_HUB_APP_KEY in .env"
 fi
+# The hub, LinkHop and BioHop share one jobs table. Older installs all used the queue "default", so one app's worker took
+# the jobs of another; now each app has its own.
+NEW_QUEUE=0
+if [ "$DRY" = 0 ] && [ -z "$(get_env .env DB_QUEUE)" ]; then
+  set_env .env DB_QUEUE biohop && NEW_QUEUE=1 && ok "Set DB_QUEUE=biohop in .env"
+fi
 STAGE=4; step "Updating the database tables" "$PHP_BIN" artisan migrate --force
 step "Linking the storage folder" "$PHP_BIN" artisan storage:link --force
 # The /changelog page reads storage/app/changelog.json when it exists (else the snapshot in the repository). It is built
@@ -355,10 +361,12 @@ fi
 step "Clearing and warming caches" "$PHP_BIN" artisan optimize:clear
 step "Warming caches" "$PHP_BIN" artisan optimize
 step "Telling queue workers to restart" "$PHP_BIN" artisan queue:restart
+step "Taking over jobs that wait in the old queue" "$PHP_BIN" artisan queue:claim
 AFTER="$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD)"
 hdr "Done"
 ok "BioHop updated: $BEFORE → $AFTER"
 say "  If it runs as a service (systemd, supervisor), restart it. With ./start.sh, stop it (Ctrl+C) and start it again."
+if [ "$NEW_QUEUE" = 1 ]; then say "  BioHop's jobs are now in the queue \"biohop\". If your service runs queue:work with --queue=default, change that to --queue=biohop."; fi
 
 }
 main "$@"; exit $?

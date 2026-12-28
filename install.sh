@@ -525,6 +525,7 @@ if [ "$KEEP_ENV" = 0 ] && [ "$DRY" = 0 ]; then
 fi
 if [ "$DRY" = 0 ]; then
   set_env .env HOP_APP biohop
+  set_env .env DB_QUEUE biohop   # its own queue: the hub and LinkHop use the same jobs table
   set_env .env HOP_HUB_URL "$HUB_URL"
   set_env .env HOP_SSO_SECRET "$HUB_SECRET"
   if [ -n "$HUB_DIR" ]; then set_env .env HOP_HUB_DIR "$HUB_DIR"; fi   # for update.sh and uninstall.sh
@@ -561,7 +562,7 @@ say ""
 say "  ${B}Behind nginx (your own domain):${Z} point the web root at $DIR/public, use PHP-FPM, and run these two"
 say "  in the background (a systemd service or supervisor):"
 say "    $PHP_BIN artisan queue:work --tries=3        and        $PHP_BIN artisan schedule:work"
-say "  or the single cron line:  * * * * * cd $DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1"
+say "  (a cron line can take the place of schedule:work:  * * * * * cd $DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1)"
 say "  Update later with ./update.sh · remove with ./uninstall.sh"
 say ""
 hub_offer_family
