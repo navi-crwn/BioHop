@@ -19,7 +19,8 @@
     </div>
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
-            const key = 'helink-trackers:' + @js($bioPage->slug);
+            // the answer holds for these trackers of this page: another tracker, or another owner of the address, asks again
+            const key = 'helink-trackers:' + @js($bioPage->slug.':'.substr(sha1($bioPage->id.'|'.$ga.'|'.$gtm.'|'.$fb.'|'.$tt), 0, 12));
             const ga = @js($ga), fb = @js($fb), tt = @js($tt), gtm = @js($gtm);
             function load() {
                 if (gtm) {

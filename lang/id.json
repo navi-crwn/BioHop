@@ -1658,7 +1658,6 @@
     "go here instead": "tujuan penggantinya",
     "grid": "grid",
     "in :collection": "di :collection",
-    "last :days days": ":days hari terakhir",
     "move": "pindah",
     "not live yet": "belum tayang",
     "or": "atau",
@@ -1671,5 +1670,9 @@
     "where people can help": "tempat orang bisa membantu",
     "will try again": "akan dicoba lagi",
     "Heading": "Judul",
-    "One link in bio for everything you do": "Satu tautan bio untuk semua yang kamu lakukan"
+    "One link in bio for everything you do": "Satu tautan bio untuk semua yang kamu lakukan",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "Angka ini dan tautan teratas dihitung sejak halaman dibuat. Grafik dan daftar di bawah menampilkan :days hari terakhir.",
+    "Music player": "Pemutar musik",
+    "Video player": "Pemutar video",
+    "Too many requests in a short time. Try again in :seconds seconds.": "Terlalu banyak permintaan dalam waktu singkat. Coba lagi dalam :seconds detik."
 }

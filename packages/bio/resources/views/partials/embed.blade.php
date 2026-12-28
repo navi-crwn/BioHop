@@ -3,7 +3,7 @@
     $embed = in_array($link->type, ['music', 'spotify', 'soundcloud'], true)
         ? \Hop\Bio\Support\BioEmbed::music($link->embed_url)
         : \Hop\Bio\Support\BioEmbed::video($link->embed_url);
-    $frameTitle = $link->title ?: ($embed && $embed['kind'] === 'music' ? 'Music player' : 'Video player');
+    $frameTitle = $link->title ?: ($embed && $embed['kind'] === 'music' ? __('Music player') : __('Video player'));
 @endphp
 @if($embed)
     <div class="bio-embed w-full rounded-xl overflow-hidden {{ $embed['kind'] === 'music' ? 'p-3' : '' }}" style="background: rgba(0,0,0,0.05);">

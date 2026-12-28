@@ -55,7 +55,7 @@
                     <p class="bw-lead">{{ __('Paste an address; the name and icon are filled in for you.') }}</p>
                     <div class="bw-links">
                         <template x-for="(l, i) in links" :key="i">
-                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" :placeholder="'https://'" :aria-label="'{{ __('Link') }} ' + (i + 1)"></label>
+                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" :placeholder="'https://'" :aria-label="@js(__('Link')) + ' ' + (i + 1)"></label>
                         </template>
                         <button type="button" class="bw-ghost" @click="links.push('')" x-show="links.length < 10">+ {{ __('Another link') }}</button>
                     </div>
@@ -81,7 +81,7 @@
                     <h2 class="bw-sub">{{ __('Colours') }}</h2>
                     <div class="bw-swatches" role="radiogroup" aria-label="{{ __('Colours') }}">
                         <template x-for="(p, i) in palettes" :key="i">
-                            <button type="button" role="radio" :aria-checked="String(theme === null && palette === i)" class="bw-swatch" :class="{ on: theme === null && palette === i }" @click="palette = i; theme = null" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="'{{ __('Colours') }} ' + (i + 1)"></button>
+                            <button type="button" role="radio" :aria-checked="String(theme === null && palette === i)" class="bw-swatch" :class="{ on: theme === null && palette === i }" @click="palette = i; theme = null" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="@js(__('Colours')) + ' ' + (i + 1)"></button>
                         </template>
                         <button type="button" role="radio" :aria-checked="String(theme === null && palette === null)" class="bw-swatch theme" :class="{ on: theme === null && palette === null }" @click="palette = null; theme = null" aria-label="{{ __('Theme by goal') }}">✦</button>
                     </div>
@@ -106,7 +106,7 @@
                     <button type="button" class="bw-ghost" x-show="step > 1" @click="step--">{{ __('Back') }}</button>
                     <button type="button" class="bw-ghost bw-skip" x-show="[2, 3, 4].includes(step)" @click="skip()" data-wizard-skip>{{ __('Skip') }}</button>
                     <button type="button" class="bw-next" x-show="step < steps" :disabled="!canContinue()" @click="step++">{{ __('Continue') }}</button>
-                    <button type="button" class="bw-next" x-show="step === steps" :disabled="busy" @click="submit()" x-text="busy ? '{{ __('Creating…') }}' : '{{ __('Create my page') }}'"></button>
+                    <button type="button" class="bw-next" x-show="step === steps" :disabled="busy" @click="submit()" x-text="busy ? @js(__('Creating…')) : @js(__('Create my page'))"></button>
                 </div>
                 <p class="bw-classic"><a href="{{ route('bio.create', ['classic' => 1]) }}">{{ __('Prefer the plain form?') }}</a></p>
             </div>
@@ -115,7 +115,7 @@
                 <div class="bw-phone" :style="'--w:' + wallpaper() + ';--b:' + button() + ';--bt:' + buttonText() + ';--t:' + titleText() + ';--bio:' + bioText()">
                     <div class="bw-screen">
                         <span class="bw-av" :class="'shape-' + avatarShape"><img x-show="avatarUrl" :src="avatarUrl" alt=""><i x-show="!avatarUrl"></i></span>
-                        <b x-text="title || slug || '{{ __('Your name') }}'"></b>
+                        <b x-text="title || slug || @js(__('Your name'))"></b>
                         <small x-text="bio"></small>
                         <div class="bw-socials"><template x-for="id in Object.keys(picked)" :key="id"><img :src="'/images/brands/' + id + '.svg?v=20251212'" alt=""></template></div>
                         <template x-for="(l, i) in links.filter(x => x.trim())" :key="'l' + i"><span class="bw-pill" x-text="linkTitle(l)"></span></template>
@@ -127,7 +127,7 @@
         </div>
         @endif
     </div>
-    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
+    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
         ['id' => 'creator', 'title' => __('Creator'), 'text' => __('Grow a following and share what you make.'), 'color' => 'linear-gradient(135deg,#d9f99d,#d946ef)'],
         ['id' => 'business', 'title' => __('Business'), 'text' => __('Reach customers and sell.'), 'color' => 'linear-gradient(135deg,#4c1d95,#c4b5fd)'],
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
@@ -180,7 +180,7 @@
             },
             togglePlatform(id) { if (this.picked[id] !== undefined) { delete this.picked[id]; this.picked = { ...this.picked }; } else if (Object.keys(this.picked).length < this.maxSocials) { this.picked = { ...this.picked, [id]: '' }; } },
             pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } if (f.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['avatar'] }}) { e.target.value = ''; this.error = @js(\Hop\Bio\Support\UploadLimits::message('avatar')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
-            blocker() { return this.step === 1 ? (this.available === false ? '' /* said under the field */ : @js(__('Choose a free address to continue.'))) : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
+            blocker() { return this.step === 1 ? (this.available === false ? '' /* said under the field */ : @js(__('Choose a free address to continue.'))) : this.step === 5 ? @js(__('Add a display name to continue.')) : ''; },
             canContinue() {
                 // no answer from the server (available is null) does not hold anybody up: it checks again when the page is made
                 if (this.step === 1) return this.slug.trim() !== '' && !this.checking && this.available !== false;
@@ -196,8 +196,8 @@
             linkTitle(u) {
                 try {
                     const h = new URL(u.startsWith('http') ? u : 'https://' + u).hostname.toLowerCase().replace(/^(www|m)\./, '');
-                    const p = this.platforms.find(p => p.placeholder && p.placeholder.includes(h.split('.')[0]));
-                    if (p) return p.name;
+                    const known = Object.keys(C.hosts).find(k => h === k || h.endsWith('.' + k));
+                    if (known) return C.hosts[known];
                     const parts = h.split('.').filter(Boolean); parts.pop();
                     if (parts.length > 1 && ['co', 'com', 'net', 'org', 'ac', 'or', 'go', 'gov', 'edu'].includes(parts[parts.length - 1])) parts.pop();
                     let label = parts[0] || @js(__('Link'));
@@ -219,10 +219,11 @@
                     const r = await fetch(C.submitUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
                     const d = await r.json().catch(() => ({})); // a refusal by the web server (413) is a page, not JSON
                     if (r.status === 413) { this.error = @js(__('The file is too large.')); this.busy = false; return; }
+                    if (r.status === 419 || r.status === 401) { this.error = @js(__('Your session expired. Reload the page and sign in again.')); this.busy = false; return; }
                     if (!r.ok) { this.error = d.message || Object.values(d.errors || {}).flat().join(' '); this.busy = false; return; }
                     try { sessionStorage.removeItem('bio-wizard'); } catch (e) {}
                     window.location.href = d.redirect;
-                } catch (e) { this.error = '{{ __('Something went wrong. Try again.') }}'; this.busy = false; }
+                } catch (e) { this.error = @js(__('Something went wrong. Try again.')); this.busy = false; }
             }
         };
     }

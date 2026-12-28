@@ -14,6 +14,7 @@ use App\Http\Middleware\VerifyHubRequest;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
@@ -49,6 +50,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // The editor shows this message; Laravel's own is "Too Many Attempts.", in English and without a time. The signed
+        // API of the hub keeps its own answers.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->expectsJson() || $request->is('api/*')) {
+                return null;
+            }
+            app()->setLocale(SetLocale::fromRequest($request));
+            $wait = max(1, (int) ($e->getHeaders()['Retry-After'] ?? 60));
+
+            return response()->json(['message' => __('Too many requests in a short time. Try again in :seconds seconds.', ['seconds' => $wait])], 429, $e->getHeaders());
+        });
         // An expired CSRF token (session timed out while the editor stayed open) is not worth a bare 419 page.
         $exceptions->render(function (HttpException $e, Request $request) {
             if ($e->getStatusCode() !== 419 || ! $e->getPrevious() instanceof TokenMismatchException || $request->expectsJson()) {

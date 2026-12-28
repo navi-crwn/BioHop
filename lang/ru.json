@@ -1658,7 +1658,6 @@
     "go here instead": "вести сюда",
     "grid": "сетка",
     "in :collection": "в :collection",
-    "last :days days": "за :days дн.",
     "move": "выбор",
     "not live yet": "ещё не опубликован",
     "or": "или",
@@ -1671,5 +1670,9 @@
     "where people can help": "где можно помочь",
     "will try again": "попробуем ещё раз",
     "Heading": "Заголовок",
-    "One link in bio for everything you do": "Одна ссылка в профиле для всего, что вы делаете"
+    "One link in bio for everything you do": "Одна ссылка в профиле для всего, что вы делаете",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "Эти числа и популярные ссылки считаются с создания страницы. Графики и списки ниже показывают данные за последние :days дн.",
+    "Music player": "Музыкальный плеер",
+    "Video player": "Видеоплеер",
+    "Too many requests in a short time. Try again in :seconds seconds.": "Слишком много запросов за короткое время. Повторите через :seconds с."
 }

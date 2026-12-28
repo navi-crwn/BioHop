@@ -121,35 +121,15 @@ if (! function_exists('country_flag')) {
     }
 }
 if (! function_exists('country_name')) {
+    /** The country in the language of the page. */
     function country_name(?string $countryCode): string
     {
-        if (! $countryCode) {
-            return 'Unknown';
+        $code = strtoupper((string) $countryCode);
+        if (! preg_match('/^[A-Z]{2}$/', $code)) {
+            return __('Unknown');
         }
-        $countries = [
-            'US' => 'United States',
-            'ID' => 'Indonesia',
-            'GB' => 'United Kingdom',
-            'CA' => 'Canada',
-            'AU' => 'Australia',
-            'DE' => 'Germany',
-            'FR' => 'France',
-            'JP' => 'Japan',
-            'CN' => 'China',
-            'IN' => 'India',
-            'BR' => 'Brazil',
-            'RU' => 'Russia',
-            'SG' => 'Singapore',
-            'MY' => 'Malaysia',
-            'TH' => 'Thailand',
-            'PH' => 'Philippines',
-            'VN' => 'Vietnam',
-            'NL' => 'Netherlands',
-            'IT' => 'Italy',
-            'ES' => 'Spain',
-        ];
 
-        return $countries[strtoupper($countryCode)] ?? $countryCode;
+        return class_exists(Locale::class) ? (Locale::getDisplayRegion('-'.$code, app()->getLocale()) ?: $code) : $code;
     }
 }
 

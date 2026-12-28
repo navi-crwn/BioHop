@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="pageTitle">BioHop - {{ $bioPage->title }} · {{ __('Analytics') }}</x-slot>
-    <x-page-header :title="$bioPage->title" :subtitle="'hel.ink/b/'.$bioPage->slug.' · '.__('last :days days', ['days' => $days])">
+    <x-page-header :title="$bioPage->title" :subtitle="preg_replace('#^https?://#', '', public_url('b/'.$bioPage->slug))">
         <x-slot name="actions">
             <nav class="glass-inset flex rounded-xl p-0.5" aria-label="{{ __('Period') }}">
                 @foreach ([7, 30] as $range)
@@ -24,6 +24,8 @@
         <div class="stat"><p class="stat-label">{{ __('Click rate') }}</p><p class="stat-value">{{ $stats['ctr'] }}%</p></div>
         <div class="stat"><p class="stat-label">{{ __('Active links') }}</p><p class="stat-value">{{ number_format($stats['activeLinks']) }}</p></div>
     </div>
+    {{-- Views and the counters on the blocks are kept for good; the click log behind the charts is kept 30 days. --}}
+    <p class="text-xs text-muted">{{ __('These numbers and the top links count since the page was made. The charts and lists below show the last :days days.', ['days' => $days]) }}</p>
 
     <div class="grid gap-3 lg:grid-cols-3">
         <section class="glass-card min-w-0 lg:col-span-2">
@@ -32,7 +34,11 @@
         </section>
         <section class="glass-card min-w-0">
             <h2 class="section-title">{{ __('Devices') }}</h2>
-            <div class="mt-3 h-56"><canvas id="deviceChart"></canvas></div>
+            @if ($stats['deviceChart']['data'] === [])
+                <p class="py-6 text-center text-sm text-muted">{{ __('No clicks in this period.') }}</p>
+            @else
+                <div class="mt-3 h-56"><canvas id="deviceChart"></canvas></div>
+            @endif
         </section>
     </div>
 
@@ -40,7 +46,7 @@
     <div class="grid gap-3 lg:grid-cols-3">
         <section class="glass-card min-w-0">
             <h2 class="section-title">{{ __('Top links') }}</h2>
-            <x-analytics.rank-list class="mt-3" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').$l->title), 'value' => (int) $l->click_count, 'sub' => $l->url])" :empty="__('No link clicks yet.')" />
+            <x-analytics.rank-list class="mt-3" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').($l->title ?: $l->typeName())), 'value' => (int) $l->click_count, 'sub' => $l->url])" :empty="__('No link clicks yet.')" />
         </section>
         <section class="glass-card min-w-0">
             <h2 class="section-title">{{ __('Top countries') }}</h2>
@@ -65,7 +71,7 @@
             <ul class="divide-glass max-h-96 overflow-y-auto">
                 @forelse ($stats['recentClicks'] as $click)
                     <li class="px-4 py-2">
-                        <p class="truncate text-sm text-ink">{{ $click->bioLink->icon ?? '' }} {{ $click->bioLink->title ?? __('Removed link') }}</p>
+                        <p class="truncate text-sm text-ink">{{ $click->bioLink->icon ?? '' }} {{ $click->bioLink ? ($click->bioLink->title ?: $click->bioLink->typeName()) : __('Removed link') }}</p>
                         <p class="flex items-center gap-1.5 truncate text-xs text-muted">
                             @if ($click->country){!! country_flag($click->country) !!}@endif
                             <span class="truncate">{{ \Hop\Bio\Http\Controllers\BioPageController::deviceName($click->device) }} · {{ $click->browser ?? __('Unknown') }} · {{ $click->clicked_at?->diffForHumans(null, true) }}</span>
@@ -114,7 +120,8 @@ document.addEventListener('DOMContentLoaded', () => window.loadChart().then(() =
                     }
                 }
             });
-            const deviceChartCtx = document.getElementById('deviceChart').getContext('2d');
+            const deviceChartCtx = document.getElementById('deviceChart')?.getContext('2d');
+            if (!deviceChartCtx) return;
             new Chart(deviceChartCtx, {
                 type: 'doughnut',
                 data: {

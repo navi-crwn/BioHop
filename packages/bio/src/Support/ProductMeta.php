@@ -2,6 +2,7 @@
 
 namespace Hop\Bio\Support;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Reads a product page's public tags (Open Graph, product price, JSON-LD) so a member can fill a product block from its
  * address. Shops that block bots simply give nothing: it is a convenience, never a requirement. The page is fetched with
- * a 2.5 second limit, and a site that failed is not asked again for ten minutes.
+ * a 2.5 second limit, and a site that is down or refuses us is not asked again for ten minutes.
  */
 class ProductMeta
 {
@@ -30,7 +31,12 @@ class ProductMeta
 
             return self::parse($page['body'], $page['url']);
         } catch (\Throwable $e) {
-            Cache::put('meta-fail:'.$host, 1, self::FAIL_SECONDS);
+            // Only what is true for the whole site counts: no connection, a refusal, a fault. One wrong address or one odd
+            // page (404, a PDF) must not close the shop for every member.
+            $status = (int) $e->getCode();
+            if ($e instanceof ConnectionException || in_array($status, [401, 403, 429], true) || $status >= 500) {
+                Cache::put('meta-fail:'.$host, 1, self::FAIL_SECONDS);
+            }
 
             throw new \RuntimeException(__('The shop did not answer in time, or does not allow this.'));
         }
@@ -53,9 +59,10 @@ class ProductMeta
         $ld = self::jsonLdProduct($doc);
         $title = $meta['og:title'] ?? $ld['name'] ?? $meta['twitter:title'] ?? ($doc->getElementsByTagName('title')->item(0)?->textContent);
         $description = $meta['og:description'] ?? $ld['description'] ?? $meta['description'] ?? $meta['twitter:description'] ?? null;
-        $image = $meta['og:image'] ?? $meta['twitter:image'] ?? (is_array($ld['image'] ?? null) ? ($ld['image'][0] ?? null) : ($ld['image'] ?? null));
-        $price = $meta['product:price:amount'] ?? $meta['og:price:amount'] ?? $ld['offers']['price'] ?? $ld['offers'][0]['price'] ?? $meta['price'] ?? null;
-        $currency = $meta['product:price:currency'] ?? $meta['og:price:currency'] ?? $ld['offers']['priceCurrency'] ?? $ld['offers'][0]['priceCurrency'] ?? $meta['pricecurrency'] ?? null;
+        $image = $meta['og:image'] ?? $meta['twitter:image'] ?? self::first($ld['image'] ?? null, 'url') ?? self::first($ld['image'] ?? null, 'contentUrl');
+        $offers = $ld['offers'] ?? null;
+        $price = $meta['product:price:amount'] ?? $meta['og:price:amount'] ?? self::first($offers, 'price') ?? self::first($offers, 'lowPrice') ?? $meta['price'] ?? null;
+        $currency = $meta['product:price:currency'] ?? $meta['og:price:currency'] ?? self::first($offers, 'priceCurrency') ?? $meta['pricecurrency'] ?? null;
 
         return [
             'title' => self::text($title, 100),
@@ -90,7 +97,7 @@ class ProductMeta
                 continue;
             }
             $data = json_decode($s->textContent, true);
-            $nodes = isset($data['@graph']) ? $data['@graph'] : (array_is_list((array) $data) ? (array) $data : [$data]);
+            $nodes = is_array($data['@graph'] ?? null) ? $data['@graph'] : (array_is_list((array) $data) ? (array) $data : [$data]);
             foreach ($nodes as $n) {
                 if (is_array($n) && in_array('Product', (array) ($n['@type'] ?? []), true)) {
                     return $n;
@@ -101,8 +108,19 @@ class ProductMeta
         return [];
     }
 
+    /** JSON-LD writes one value in many ways: "x", ["x"], {"url": "x"} or [{"url": "x"}]. The first plain one. */
+    private static function first(mixed $v, string $key): ?string
+    {
+        for ($depth = 0; is_array($v) && $depth < 4; $depth++) {
+            $v = array_is_list($v) ? ($v[0] ?? null) : ($v[$key] ?? null);
+        }
+
+        return is_scalar($v) ? (string) $v : null;
+    }
+
     private static function text(mixed $v, int $max): ?string
     {
+        $v = self::first($v, '@value');
         $t = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $v))) ?? '');
 
         return $t === '' ? null : Str::limit($t, $max, '');

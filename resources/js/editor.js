@@ -2455,8 +2455,10 @@ window.bioEditorV2 = function() {
                 if (!res.ok) {
                     // 404 no_account: the member has no PixelHop account yet (message from the server). Anything
                     // else: PixelHop is not reachable; the buttons go away for this editing session, uploads stay.
+                    // 429: too many looks in one minute; the message says how long to wait and the button stays.
                     this.pixelhop.error = data.message || this.pixelhopStrings().failed;
-                    if (res.status !== 404) this.pixelhop.unavailable = true;
+                    if (![404, 419, 429].includes(res.status)) this.pixelhop.unavailable = true;
+                    if (res.status === 419) this.pixelhop.error = tr('Your session expired. Reload the page and sign in again.');
                     return;
                 }
                 this.pixelhop.items = more ? this.pixelhop.items.concat(data.items || []) : (data.items || []);
