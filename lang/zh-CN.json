@@ -1584,7 +1584,7 @@
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "此动态图片过大（超过 1 MB），不适合在手机上加载的页面。请使用更短的动画或静态图片。",
     "This content is not allowed due to our security policy.": "根据我们的安全政策，不允许此内容。",
     "This destination is not allowed due to our security policy.": "根据我们的安全政策，不允许此目标地址。",
-    "This is not a :name address. Enter one from :name.": "这不是 :name 地址。请输入来自 :name 的地址。",
+    "This address is not from :name. Enter one from :name.": "这不是 :name 地址。请输入来自 :name 的地址。",
     "This link type is not allowed.": "不允许此类链接。",
     "This picture cannot be read. Save it as JPG or PNG and try again.": "无法读取这张图片。请另存为 JPG 或 PNG 后重试。",
     "This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.": "此图片尺寸过大，无法处理。请稍微缩小（约 2500 万像素以下）后重试。",

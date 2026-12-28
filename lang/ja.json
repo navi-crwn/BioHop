@@ -1584,7 +1584,7 @@
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "この動く画像は 1 MB を超えていて、スマホで開くページには重すぎます。短いアニメーションか静止画を使ってください。",
     "This content is not allowed due to our security policy.": "このコンテンツは、セキュリティポリシーにより許可されていません。",
     "This destination is not allowed due to our security policy.": "このリンク先は、セキュリティポリシーにより許可されていません。",
-    "This is not a :name address. Enter one from :name.": "これは :name のアドレスではありません。:name のアドレスを入力してください。",
+    "This address is not from :name. Enter one from :name.": "これは :name のアドレスではありません。:name のアドレスを入力してください。",
     "This link type is not allowed.": "この種類のリンクは許可されていません。",
     "This picture cannot be read. Save it as JPG or PNG and try again.": "この画像は読み取れません。JPG か PNG で保存して、もう一度お試しください。",
     "This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.": "この画像は大きすぎて処理できません。少し縮小して（約 2,500 万画素未満）、もう一度お試しください。",

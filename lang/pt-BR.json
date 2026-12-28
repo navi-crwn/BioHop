@@ -1584,7 +1584,7 @@
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "Esta imagem animada é pesada demais (mais de 1 MB) para uma página que precisa carregar no celular. Use uma animação mais curta ou uma imagem parada.",
     "This content is not allowed due to our security policy.": "Este conteúdo não é permitido pela nossa política de segurança.",
     "This destination is not allowed due to our security policy.": "Este destino não é permitido pela nossa política de segurança.",
-    "This is not a :name address. Enter one from :name.": "Este não é um endereço do :name. Digite um do :name.",
+    "This address is not from :name. Enter one from :name.": "Este não é um endereço do :name. Digite um do :name.",
     "This link type is not allowed.": "Este tipo de link não é permitido.",
     "This picture cannot be read. Save it as JPG or PNG and try again.": "Não foi possível ler esta imagem. Salve-a como JPG ou PNG e tente de novo.",
     "This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.": "Esta imagem é grande demais para processar. Reduza um pouco (para menos de cerca de 25 megapixels) e tente de novo.",

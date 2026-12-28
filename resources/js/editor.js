@@ -8,6 +8,7 @@ import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFa
 import { addOnce, removeById, postToPreview } from './editor-safe.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
 import { isDeadButton } from './block-address.js';
+import { brandAddress, addressProblem } from './brand-address.js';
 import PAY_FORMATS from '../pay/formats.json';
 import { loadOpenCollections, saveOpenCollections, withCollection, keepTogether, stepOver, toReveal } from './open-collections.js';
 
@@ -174,7 +175,6 @@ window.bioEditorV2 = function() {
         textEditorBlock: null,
         iconPickerBlock: null,
         editingTextBlock: null,
-        urlInputTimeout: null,
         previewUrl: CONFIG.previewUrl,
         previewReady: false,
         previewHeight: 0, // the preview page's own height: the editor scrolls the frame, the frame does not scroll
@@ -1118,22 +1118,23 @@ window.bioEditorV2 = function() {
                     this.showNotification(tr('Enter a title first.'), 'error');
                     return;
                 }
-                this.processUrl(this.editingBlock, true);
+                this.editingBlock.url = brandAddress(this.editingBlock.brand, this.editingBlock.url);
                 let urlToCheck = String(this.editingBlock.url || '').trim();
                 if (!urlToCheck) {
                     this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
-                if (!/^[a-z][a-z0-9+.\-]*:/i.test(urlToCheck)) {
+                if (!b.brand && !/^[a-z][a-z0-9+.\-]*:/i.test(urlToCheck)) {
                     urlToCheck = 'https://' + urlToCheck;
                 }
                 this.editingBlock.url = urlToCheck;
                 // The address is saved as typed. A short link is made only by the "Shorten this URL" button
                 // (shortenEditingUrl): saving used to shorten every edit, even a title change, and that made a
                 // new LinkHop link each time without asking.
-                if (this.editingBlock.brand && !this.validateBrandUrl(this.editingBlock)) {
-                    const brandName = this.brands[this.editingBlock.brand]?.name || this.editingBlock.brand;
-                    this.showNotification(tr('This is not a :name address. Enter one from :name.', { name: brandName }), 'error');
+                const problem = this.brandUrlProblem(b);
+                if (problem) {
+                    b._urlError = problem;
+                    this.showNotification(problem, 'error');
                     return;
                 }
             }
@@ -1147,7 +1148,7 @@ window.bioEditorV2 = function() {
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/youtube\.com|youtu\.be/i)) {
-                    this.showNotification(tr('This is not a :name address. Enter one from :name.', { name: 'YouTube' }), 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'YouTube' }), 'error');
                     return;
                 }
             }
@@ -1157,7 +1158,7 @@ window.bioEditorV2 = function() {
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/spotify\.com/i)) {
-                    this.showNotification(tr('This is not a :name address. Enter one from :name.', { name: 'Spotify' }), 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'Spotify' }), 'error');
                     return;
                 }
             }
@@ -1167,7 +1168,7 @@ window.bioEditorV2 = function() {
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/soundcloud\.com/i)) {
-                    this.showNotification(tr('This is not a :name address. Enter one from :name.', { name: 'SoundCloud' }), 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'SoundCloud' }), 'error');
                     return;
                 }
             }
@@ -2658,577 +2659,26 @@ window.bioEditorV2 = function() {
             }
             event.target.value = '';
         },
-        // Expands handles/phone numbers into full URLs. Runs on blur and before
-        // saving - never while typing, so the field doesn't change under the cursor.
-        processUrl(block, immediate = false) {
-            if (this.urlInputTimeout) clearTimeout(this.urlInputTimeout);
-            const run = () => {
-                if (!block) return;
-                let url = (block.url || '').trim();
-                if (!url) return;
-                // EARLY CHECK: Detect email pattern first - before any other processing
-                // Matches: user@domain.com, test.user+tag@example.co.uk, etc.
-                const emailPattern = /^[\w.+\-]+@[\w.\-]+\.[a-z]{2,}$/i;
-                const isEmail = emailPattern.test(url.replace(/^mailto:/i, ''));
-                // If it looks like an email (with or without mailto:), handle it specially
-                if (isEmail || url.toLowerCase().startsWith('mailto:')) {
-                    const cleanEmail = url.replace(/^mailto:/i, '').trim();
-                    if (emailPattern.test(cleanEmail)) {
-                        block.url = 'mailto:' + cleanEmail;
-                    }
-                    return; // Don't process further - this is an email
-                }
-                // Handle tel: prefix for phone numbers
-                if (url.toLowerCase().startsWith('tel:')) {
-                    return; // Already has tel: prefix, don't modify
-                }
-                // Handle sms: prefix for SMS
-                if (url.toLowerCase().startsWith('sms:')) {
-                    return; // Already has sms: prefix, don't modify
-                }
-                // Handle http:// (without s) - keep as is
-                if (url.toLowerCase().startsWith('http://')) {
-                    return; // Keep http:// as is, don't force https
-                }
-                const brandId = block.brand;
-                const brand = this.brands[brandId];
-                const usernamePatterns = {
-                    'instagram': 'https://instagram.com/',
-                    'x': 'https://x.com/',
-                    'threads': 'https://threads.net/@',
-                    'tiktok': 'https://tiktok.com/@',
-                    'snapchat': 'https://snapchat.com/add/',
-                    'telegram': 'https://t.me/',
-                    'line': 'https://line.me/ti/p/',
-                    'bluesky': 'https://bsky.app/profile/',
-                };
-                const subdomainPatterns = {
-                    'tumblr': '.tumblr.com',
-                    'bandcamp': '.bandcamp.com',
-                };
-                const pathPatterns = {
-                    'facebook': 'https://facebook.com/',
-                    'youtube': 'https://youtube.com/@',
-                    'linkedin': 'https://linkedin.com/in/',
-                    'pinterest': 'https://pinterest.com/',
-                    'reddit': 'https://reddit.com/u/',
-                    'twitch': 'https://twitch.tv/',
-                    'github': 'https://github.com/',
-                    'gitlab': 'https://gitlab.com/',
-                    'spotify': 'https://open.spotify.com/',
-                    'soundcloud': 'https://soundcloud.com/',
-                    'discord': 'https://discord.gg/',
-                    'messenger': 'https://m.me/',
-                };
-                if (url.match(/^https?:\/\//i)) {
-                    return;
-                }
-                if (url.match(/^[a-z]+:/i)) {
-                    return;
-                }
-                if (url.startsWith('@')) {
-                    const username = url.substring(1);
-                    if (brandId && usernamePatterns[brandId]) {
-                        block.url = usernamePatterns[brandId] + username;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'whatsapp') {
-                    if (url.match(/^\+[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '').replace(/^\+/, '');
-                        block.url = 'https://wa.me/' + phone;
-                        return;
-                    }
-                    if (url.match(/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i)) {
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'signal') {
-                    if (url.match(/^\+[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '').replace(/^\+/, '');
-                        block.url = 'https://signal.me/#p/+' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId && subdomainPatterns[brandId]) {
-                    if (!url.includes('.')) {
-                        block.url = 'https://' + url + subdomainPatterns[brandId];
-                        return;
-                    }
-                }
-                if (brandId && pathPatterns[brandId]) {
-                    if (!url.includes('.') && !url.includes('/')) {
-                        block.url = pathPatterns[brandId] + url;
-                        return;
-                    }
-                }
-                if (brandId === 'reddit') {
-                    if (url.startsWith('u/') || url.startsWith('r/')) {
-                        block.url = 'https://reddit.com/' + url;
-                        return;
-                    }
-                }
-                if (brandId === 'discord') {
-                    if (!url.includes('.') && !url.includes('/')) {
-                        block.url = 'https://discord.gg/' + url;
-                        return;
-                    }
-                }
-                // Phone and SMS - handle phone numbers with proper prefixes
-                if (brandId === 'phone') {
-                    if (url.match(/^\+?[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '');
-                        block.url = 'tel:' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'sms') {
-                    if (url.match(/^\+?[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '');
-                        block.url = 'sms:' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'email') {
-                    // Already handled above in early check
-                    return;
-                }
-                if (url.includes('.')) {
-                    block.url = 'https://' + url;
-                }
-            };
-            if (immediate) {
-                run();
-            } else {
-                this.urlInputTimeout = setTimeout(run, 1000);
-            }
+        // On leaving the address field: a name, a phone number or an address without https becomes a full address, and
+        // one that cannot belong to this button is said so. Never while typing: the field must not change under the cursor.
+        finishUrl(block) {
+            if (!block) return;
+            block.url = brandAddress(block.brand, block.url);
+            block._urlError = this.brandUrlProblem(block);
         },
-        validateBrandUrl(block) {
-            if (!block.brand || !block.url) return true;
-            const brandDomains = {
-                // Social Media
-                'facebook': ['facebook.com', 'fb.com', 'fb.me'],
-                'instagram': ['instagram.com', 'instagr.am'],
-                'x': ['x.com', 'twitter.com'],
-                'threads': ['threads.net'],
-                'tiktok': ['tiktok.com', 'vm.tiktok.com'],
-                'youtube': ['youtube.com', 'youtu.be', 'm.youtube.com'],
-                'youtube-music': ['music.youtube.com'],
-                'linkedin': ['linkedin.com'],
-                'pinterest': ['pinterest.com', 'pin.it'],
-                'snapchat': ['snapchat.com'],
-                'reddit': ['reddit.com'],
-                'tumblr': ['tumblr.com'],
-                'bluesky': ['bsky.app'],
-                'mastodon': [], // Allows any Mastodon instance
-                // Messaging
-                'whatsapp': ['wa.me', 'api.whatsapp.com'],
-                'telegram': ['t.me', 'telegram.me'],
-                'messenger': ['m.me', 'messenger.com'],
-                'discord': ['discord.gg', 'discord.com'],
-                'signal': ['signal.me'],
-                'line': ['line.me'],
-                'slack': ['slack.com'],
-                // Music & Audio
-                'spotify': ['open.spotify.com', 'spotify.com'],
-                'apple-music': ['music.apple.com'],
-                'apple-podcasts': ['podcasts.apple.com'],
-                'amazon-music': ['music.amazon.com', 'amazon.com/music'],
-                'soundcloud': ['soundcloud.com'],
-                'bandcamp': ['bandcamp.com'],
-                'deezer': ['deezer.com'],
-                'tidal': ['tidal.com', 'listen.tidal.com'],
-                'audiomack': ['audiomack.com'],
-                // Video & Streaming
-                'twitch': ['twitch.tv'],
-                'vimeo': ['vimeo.com'],
-                'dailymotion': ['dailymotion.com'],
-                'kick': ['kick.com'],
-                'rumble': ['rumble.com'],
-                // Development
-                'github': ['github.com'],
-                'gitlab': ['gitlab.com'],
-                'bitbucket': ['bitbucket.org'],
-                'codepen': ['codepen.io'],
-                'codesandbox': ['codesandbox.io'],
-                'replit': ['replit.com'],
-                'stackoverflow': ['stackoverflow.com'],
-                'dev': ['dev.to'],
-                'hashnode': ['hashnode.dev', 'hashnode.com'],
-                // Design & Creative
-                'dribbble': ['dribbble.com'],
-                'behance': ['behance.net'],
-                'figma': ['figma.com'],
-                'artstation': ['artstation.com'],
-                'deviantart': ['deviantart.com'],
-                // Business & Productivity
-                'notion': ['notion.so', 'notion.site'],
-                'trello': ['trello.com'],
-                'medium': ['medium.com'],
-                'substack': ['substack.com'],
-                'producthunt': ['producthunt.com'],
-                'xing': ['xing.com'],
-                // Gaming
-                'steam': ['steamcommunity.com', 'store.steampowered.com'],
-                'playstation': ['playstation.com', 'psnprofiles.com'],
-                'xbox': ['xbox.com', 'xboxgamertag.com'],
-                'nintendo': ['nintendo.com'],
-                'epic-games': ['epicgames.com', 'store.epicgames.com'],
-                'gog': ['gog.com'],
-                'itch-io': ['itch.io'],
-                'osu': ['osu.ppy.sh'],
-                'vrchat': ['vrchat.com'],
-                'roblox': ['roblox.com'],
-                'battlenet': ['battle.net', 'blizzard.com'],
-                // Payments & Finance
-                'paypal': ['paypal.com', 'paypal.me'],
-                'venmo': ['venmo.com'],
-                'cashapp': ['cash.app'],
-                'ko-fi': ['ko-fi.com'],
-                'patreon': ['patreon.com'],
-                'buymeacoffee': ['buymeacoffee.com'],
-                // Shopping & E-commerce
-                'amazon': ['amazon.com', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.ca', 'amazon.es', 'amazon.it'],
-                'ebay': ['ebay.com', 'ebay.co.uk', 'ebay.de'],
-                'etsy': ['etsy.com'],
-                'shopify': ['myshopify.com'],
-                // App Stores
-                'appstore': ['apps.apple.com'],
-                'playstore': ['play.google.com'],
-                // Web3 & NFT
-                'opensea': ['opensea.io'],
-                'rarible': ['rarible.com'],
-                'foundation': ['foundation.app'],
-                // Extended platforms
-                'clubhouse': ['clubhouse.com'],
-                'guilded': ['guilded.gg'],
-                'cameo': ['cameo.com'],
-                'ngl': ['ngl.link'],
-                'researchgate': ['researchgate.net'],
-                'orcid': ['orcid.org'],
-            };
-            const domains = brandDomains[block.brand];
-            if (!domains || domains.length === 0) return true;
-            try {
-                const urlObj = new URL(block.url);
-                const hostname = urlObj.hostname.replace('www.', '');
-                return domains.some(d => hostname === d || hostname.endsWith('.' + d));
-            } catch (e) {
-                return false;
-            }
-        },
-        validatePlatformUrl(block) {
-            if (!block) return true;
-            if (!block.brand || !block.url) {
-                block._urlError = null;
-                return true;
-            }
-            const url = (block.url || '').trim();
-            if (!url) {
-                block._urlError = null;
-                return true;
-            }
-            const brandId = block.brand;
-            const brand = this.brands[brandId];
-            const validationRules = {
-                'signal': {
-                    pattern: /^(\+\d{10,15}|https?:\/\/signal\.me\/#p\/\+\d+)$/,
-                    message: tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' }),
-                    example: '+1234567890'
-                },
-                'whatsapp': {
-                    pattern: /^(\+\d{10,15}|https?:\/\/(wa\.me|api\.whatsapp\.com)\/\d+.*)$/,
-                    message: tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' }),
-                    example: '+1234567890'
-                },
-                'instagram': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?instagram\.com\/[\w.]+\/?.*$)/i,
-                    example: '@username'
-                },
-                'x': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?(x|twitter)\.com\/[\w]+\/?.*$)/i,
-                    example: '@username'
-                },
-                'twitter': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?(x|twitter)\.com\/[\w]+\/?.*$)/i,
-                    example: '@username'
-                },
-                'tiktok': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?tiktok\.com\/@?[\w.]+\/?.*$)/i,
-                    example: '@username'
-                },
-                'telegram': {
-                    pattern: /^(@?[\w]+|https?:\/\/(t\.me|telegram\.me)\/[\w]+\/?.*$)/i,
-                    example: 't.me/username'
-                },
-                'line': {
-                    pattern: /^(@[\w\-]+|https?:\/\/line\.me\/.+)$/i,
-                    example: '@lineid'
-                },
-                'messenger': {
-                    pattern: /^([\w.]+|https?:\/\/(m\.me|messenger\.com)\/.+)$/i,
-                    example: 'm.me/username'
-                },
-                'discord': {
-                    pattern: /^([\w]+|https?:\/\/(discord\.gg|discord\.com\/(invite)?)\/.+)$/i,
-                    example: 'discord.gg/invitecode'
-                },
-                'threads': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?threads\.net\/@?[\w.]+\/?.*$)/i,
-                    example: '@username'
-                },
-                'youtube': {
-                    pattern: /^https?:\/\/(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)\/.+$/i,
-                    example: 'youtube.com/@channel'
-                },
-                'spotify': {
-                    pattern: /^https?:\/\/(open\.)?spotify\.com\/.+$/i,
-                    example: 'open.spotify.com/track/...'
-                },
-                'soundcloud': {
-                    pattern: /^https?:\/\/(www\.)?soundcloud\.com\/.+$/i,
-                    example: 'soundcloud.com/username'
-                },
-                'github': {
-                    pattern: /^https?:\/\/(www\.)?github\.com\/[\w\-]+\/?.*$/i,
-                    example: 'github.com/username'
-                },
-                'linkedin': {
-                    pattern: /^https?:\/\/(www\.)?linkedin\.com\/(in|company)\/[\w\-]+\/?.*$/i,
-                    example: 'linkedin.com/in/profile'
-                },
-                'facebook': {
-                    pattern: /^https?:\/\/(www\.)?(facebook|fb)\.(com|me)\/.+$/i,
-                    example: 'facebook.com/username'
-                },
-                'twitch': {
-                    pattern: /^https?:\/\/(www\.)?twitch\.tv\/[\w_]+\/?.*$/i,
-                    example: 'twitch.tv/username'
-                },
-                'pinterest': {
-                    pattern: /^https?:\/\/(www\.)?pinterest\.com\/.+$/i,
-                    example: 'pinterest.com/username'
-                },
-                'reddit': {
-                    pattern: /^https?:\/\/(www\.)?reddit\.com\/(u|r|user)\/.+$/i,
-                    example: 'reddit.com/u/username'
-                },
-                'patreon': {
-                    pattern: /^https?:\/\/(www\.)?patreon\.com\/[\w\-]+\/?.*$/i,
-                    example: 'patreon.com/username'
-                },
-                'ko-fi': {
-                    pattern: /^https?:\/\/(www\.)?ko-fi\.com\/[\w]+\/?.*$/i,
-                    example: 'ko-fi.com/username'
-                },
-                'buy-me-a-coffee': {
-                    pattern: /^https?:\/\/(www\.)?buymeacoffee\.com\/[\w]+\/?.*$/i,
-                    example: 'buymeacoffee.com/username'
-                },
-                'paypal': {
-                    pattern: /^https?:\/\/(www\.)?paypal\.(me|com)\/[\w]+\/?.*$/i,
-                    example: 'paypal.me/username'
-                },
-                'venmo': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?venmo\.com\/[\w]+.*)$/i,
-                    example: '@username'
-                },
-                'cash-app': {
-                    pattern: /^(\$[\w]+|https?:\/\/(www\.)?cash\.app\/\$[\w]+.*)$/i,
-                    example: '$cashtag'
-                },
-                'snapchat': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?snapchat\.com\/add\/[\w]+.*)$/i,
-                    example: '@username'
-                },
-                'bluesky': {
-                    pattern: /^(@?[\w.-]+\.bsky\.social|@?[\w.-]+|https?:\/\/bsky\.app\/profile\/.+)$/i,
-                    example: '@handle.bsky.social'
-                },
-                'mastodon': {
-                    pattern: /^(@?[\w]+@[\w.-]+|https?:\/\/.+\/@?[\w]+.*)$/i,
-                    example: '@user@instance.social'
-                },
-                'behance': {
-                    pattern: /^https?:\/\/(www\.)?behance\.net\/[\w]+\/?.*$/i,
-                    example: 'behance.net/username'
-                },
-                'dribbble': {
-                    pattern: /^https?:\/\/(www\.)?dribbble\.com\/[\w]+\/?.*$/i,
-                    example: 'dribbble.com/username'
-                },
-                'medium': {
-                    pattern: /^https?:\/\/(www\.)?medium\.com\/@?[\w]+\/?.*$/i,
-                    example: 'medium.com/@username'
-                },
-                'figma': {
-                    pattern: /^https?:\/\/(www\.)?figma\.com\/@?[\w]+\/?.*$/i,
-                    example: 'figma.com/@username'
-                },
-                'notion': {
-                    pattern: /^https?:\/\/(www\.)?(notion\.so|notion\.site)\/.+$/i,
-                    example: 'notion.so/...'
-                },
-                'calendly': {
-                    pattern: /^https?:\/\/(www\.)?calendly\.com\/[\w\-]+\/?.*$/i,
-                    example: 'calendly.com/username'
-                },
-                'vimeo': {
-                    pattern: /^https?:\/\/(www\.)?vimeo\.com\/.+$/i,
-                    example: 'vimeo.com/username'
-                },
-                'apple-music': {
-                    pattern: /^https?:\/\/music\.apple\.com\/.+$/i,
-                    example: 'music.apple.com/...'
-                },
-                'apple-podcasts': {
-                    pattern: /^https?:\/\/podcasts\.apple\.com\/.+$/i,
-                    example: 'podcasts.apple.com/...'
-                },
-                'youtube-music': {
-                    pattern: /^https?:\/\/music\.youtube\.com\/.+$/i,
-                    example: 'music.youtube.com/...'
-                },
-                'amazon-music': {
-                    pattern: /^https?:\/\/music\.amazon\.(com|co\.\w+)\/.+$/i,
-                    example: 'music.amazon.com/...'
-                },
-                'bandcamp': {
-                    pattern: /^https?:\/\/[\w\-]+\.bandcamp\.com\/?.*$/i,
-                    example: 'username.bandcamp.com'
-                },
-                'tumblr': {
-                    pattern: /^https?:\/\/[\w\-]+\.tumblr\.com\/?.*$/i,
-                    example: 'username.tumblr.com'
-                },
-                'substack': {
-                    pattern: /^https?:\/\/[\w\-]+\.substack\.com\/?.*$/i,
-                    example: 'username.substack.com'
-                },
-                'steam': {
-                    pattern: /^https?:\/\/(www\.)?(steamcommunity\.com\/(id|profiles)|store\.steampowered\.com\/(app|sub)|steampowered\.com)\/.+$/i,
-                    example: 'steamcommunity.com/id/username'
-                },
-                'etsy': {
-                    pattern: /^https?:\/\/(www\.)?etsy\.com\/shop\/.+$/i,
-                    example: 'etsy.com/shop/yourshop'
-                },
-                'amazon': {
-                    pattern: /^https?:\/\/(www\.)?amazon\.(com|co\.\w+)\/.+$/i,
-                    example: 'amazon.com/...'
-                },
-                'gumroad': {
-                    pattern: /^https?:\/\/(www\.)?gumroad\.com\/[\w]+\/?.*$/i,
-                    example: 'gumroad.com/username'
-                },
-                'letterboxd': {
-                    pattern: /^https?:\/\/(www\.)?letterboxd\.com\/[\w]+\/?.*$/i,
-                    example: 'letterboxd.com/username'
-                },
-                'goodreads': {
-                    pattern: /^https?:\/\/(www\.)?goodreads\.com\/(user|author)\/.+$/i,
-                    example: 'goodreads.com/user/...'
-                },
-                'unsplash': {
-                    pattern: /^https?:\/\/(www\.)?unsplash\.com\/@[\w\-]+\/?.*$/i,
-                    example: 'unsplash.com/@username'
-                },
-                'slack': {
-                    pattern: /^https?:\/\/[\w\-]+\.slack\.com\/?.*$/i,
-                    example: 'workspace.slack.com'
-                },
-                'kick': {
-                    pattern: /^https?:\/\/(www\.)?kick\.com\/[\w]+\/?.*$/i,
-                    example: 'kick.com/username'
-                },
-                'gitlab': {
-                    pattern: /^https?:\/\/(www\.)?gitlab\.com\/[\w\-]+\/?.*$/i,
-                    example: 'gitlab.com/username'
-                },
-                'dev-to': {
-                    pattern: /^https?:\/\/(www\.)?dev\.to\/[\w]+\/?.*$/i,
-                    example: 'dev.to/username'
-                },
-                'stack-overflow': {
-                    pattern: /^https?:\/\/(www\.)?stackoverflow\.com\/(users|questions)\/.+$/i,
-                    example: 'stackoverflow.com/users/...'
-                },
-                'hashnode': {
-                    pattern: /^https?:\/\/(www\.)?hashnode\.com\/@[\w]+\/?.*$/i,
-                    example: 'hashnode.com/@username'
-                },
-                'artstation': {
-                    pattern: /^https?:\/\/(www\.)?artstation\.com\/[\w]+\/?.*$/i,
-                    example: 'artstation.com/username'
-                },
-                'vsco': {
-                    pattern: /^https?:\/\/(www\.)?vsco\.co\/[\w]+\/?.*$/i,
-                    example: 'vsco.co/username'
-                },
-                'flickr': {
-                    pattern: /^https?:\/\/(www\.)?flickr\.com\/photos\/[\w\-]+\/?.*$/i,
-                    example: 'flickr.com/photos/username'
-                },
-                'fiverr': {
-                    pattern: /^https?:\/\/(www\.)?fiverr\.com\/[\w]+\/?.*$/i,
-                    example: 'fiverr.com/username'
-                },
-                'trello': {
-                    pattern: /^https?:\/\/(www\.)?trello\.com\/b\/.+$/i,
-                    example: 'trello.com/b/...'
-                },
-                'gofundme': {
-                    pattern: /^https?:\/\/(www\.)?gofundme\.com\/f\/.+$/i,
-                    example: 'gofundme.com/f/...'
-                },
-                'kickstarter': {
-                    pattern: /^https?:\/\/(www\.)?kickstarter\.com\/projects\/.+$/i,
-                    example: 'kickstarter.com/projects/...'
-                },
-                'tidal': {
-                    pattern: /^https?:\/\/(www\.)?(tidal\.com|listen\.tidal\.com)\/.+$/i,
-                    example: 'tidal.com/browse/artist/...'
-                },
-                'deezer': {
-                    pattern: /^https?:\/\/(www\.)?deezer\.com\/.+$/i,
-                    example: 'deezer.com/artist/...'
-                },
-                'xing': {
-                    pattern: /^https?:\/\/(www\.)?xing\.com\/profile\/[\w\-]+\/?.*$/i,
-                    example: 'xing.com/profile/username'
-                },
-                'email': {
-                    pattern: /^(mailto:)?[\w.+-]+@[\w.-]+\.\w{2,}$/i,
-                    message: tr('Enter a valid email address'),
-                    example: 'your@email.com'
-                },
-                'phone': {
-                    pattern: /^\+\d{10,15}$/,
-                    message: tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' }),
-                    example: '+1234567890'
-                },
-                'sms': {
-                    pattern: /^\+\d{10,15}$/,
-                    message: tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' }),
-                    example: '+1234567890'
-                },
-            };
-            const rule = validationRules[brandId];
-            if (!rule) {
-                block._urlError = null;
-                return true;
-            }
-            if (!rule.pattern.test(url)) {
-                block._urlError = rule.message || tr('Enter a valid :name address, for example :example', { name: brand?.name || brandId, example: rule.example });
-                return false;
-            }
-            block._urlError = null;
-            return true;
+        /** What is wrong with the address of a platform's button, in words; null when nothing is. */
+        brandUrlProblem(block) {
+            // An address that was already saved with this button is left alone, so its other fields can still be changed.
+            const stored = this.blocks.find(b => b.id === block.id);
+            if (stored && !stored.is_new && stored.url === block.url && stored.brand === block.brand) return null;
+            const problem = addressProblem(block.brand, block.url);
+            if (!problem) return null;
+            const brand = this.brands[block.brand] || {};
+            const name = brand.name || block.brand;
+            if (problem === 'phone') return tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' });
+            if (problem === 'email') return tr('Enter a valid email address');
+            if (problem === 'site') return tr('This address is not from :name. Enter one from :name.', { name });
+            return tr('Enter a valid :name address, for example :example', { name, example: brand.placeholder || '' });
         },
         // A draft answers 404 at its address, so while it is one there is nothing to link to.
         visitUrl() {

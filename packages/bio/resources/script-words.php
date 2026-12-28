@@ -253,7 +253,7 @@ return [
     'The shortener could not make a short link right now. Your original URL was kept.',
     'Theme',
     'This URL is not allowed.',
-    'This is not a :name address. Enter one from :name.',
+    'This address is not from :name. Enter one from :name.',
     'This page was changed in another tab or window. Reload the editor to get the latest version.',
     'Time left to a launch or sale',
     'Toggle dark mode',
