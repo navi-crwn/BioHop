@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "Halaman bio ini sedang tidak dipublikasikan. Pemiliknya mungkin menonaktifkannya sementara.",
     "The bio page :slug doesn't exist or may have been removed.": "Halaman bio :slug tidak ada atau mungkin sudah dihapus.",
     "Create Your Bio Page": "Buat halaman bio kamu",
-    "Looking for something specific?": "Mencari sesuatu yang spesifik?",
-    "Search bio pages...": "Cari halaman bio...",
-    "Search": "Cari",
     "Powered by BioHop": "Didukung oleh BioHop",
     "Choose from PixelHop": "Pilih dari PixelHop",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "Belum ada gambar di PixelHop. Unggah di sana, atau unggah file di sini.",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "Catatan terenkripsi yang kamu bagikan lewat link.",
     "Convert files in your browser; nothing is uploaded.": "Konversi file di browsermu; tidak ada yang diunggah.",
     "Make a payment QR and split a bill; nothing leaves your browser.": "Buat QR pembayaran dan bagi tagihan; tidak ada yang keluar dari browsermu.",
-    "Remove the profile picture": "Hapus foto profil"
+    "Remove the profile picture": "Hapus foto profil",
+    "Nothing filled in yet, so it is not on your page": "Belum diisi, jadi belum tampil di halamanmu",
+    "Write the text first.": "Tulis teksnya dulu.",
+    "Enter a name, a phone number or an e-mail address first.": "Isi nama, nomor telepon, atau alamat email dulu.",
+    "Enter the target first.": "Isi targetnya dulu.",
+    ":title (copy)": ":title (salinan)",
+    "BioHop home": "Beranda BioHop",
+    "Invalid URL format. Please check the URL format.": "Alamat ini tidak benar. Periksa lagi tulisannya."
 }

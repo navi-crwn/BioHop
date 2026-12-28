@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "This bio page is currently not published. The owner may have temporarily disabled it.",
     "The bio page :slug doesn't exist or may have been removed.": "The bio page :slug doesn't exist or may have been removed.",
     "Create Your Bio Page": "Create Your Bio Page",
-    "Looking for something specific?": "Looking for something specific?",
-    "Search bio pages...": "Search bio pages...",
-    "Search": "Search",
     "Powered by BioHop": "Powered by BioHop",
     "Choose from PixelHop": "Choose from PixelHop",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "No pictures in PixelHop yet. Upload one there, or upload a file here.",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "Encrypted notes you share with a link.",
     "Convert files in your browser; nothing is uploaded.": "Convert files in your browser; nothing is uploaded.",
     "Make a payment QR and split a bill; nothing leaves your browser.": "Make a payment QR and split a bill; nothing leaves your browser.",
-    "Remove the profile picture": "Remove the profile picture"
+    "Remove the profile picture": "Remove the profile picture",
+    "Nothing filled in yet, so it is not on your page": "Nothing filled in yet, so it is not on your page",
+    "Write the text first.": "Write the text first.",
+    "Enter a name, a phone number or an e-mail address first.": "Enter a name, a phone number or an e-mail address first.",
+    "Enter the target first.": "Enter the target first.",
+    ":title (copy)": ":title (copy)",
+    "BioHop home": "BioHop home",
+    "Invalid URL format. Please check the URL format.": "Invalid URL format. Please check the URL format."
 }

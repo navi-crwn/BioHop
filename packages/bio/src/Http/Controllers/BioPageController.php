@@ -33,6 +33,7 @@ use Hop\Bio\Support\UploadLedger;
 use Hop\Bio\Support\UploadLimits;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\UrlGuard;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -183,7 +184,7 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return response()->json(['message' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])], 422);
         }
-        $request->merge(['slug' => strtolower((string) $request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'slug' => $this->slugRules(),
             'title' => 'required|string|max:'.BioPage::TITLE_MAX,
@@ -217,7 +218,7 @@ class BioPageController extends Controller
             $socials[] = ['platform' => $platform, 'value' => $value, 'enabled' => true];
         }
         $links = [];
-        foreach (array_values(array_filter($validated['links'] ?? [], fn ($u) => trim((string) $u) !== '')) as $i => $url) {
+        foreach (array_filter($validated['links'] ?? [], fn ($u) => trim((string) $u) !== '') as $i => $url) {
             $url = trim($url);
             if (! preg_match('#^https?://#i', $url)) {
                 $url = 'https://'.$url;
@@ -283,10 +284,34 @@ class BioPageController extends Controller
     private static function wholePage(?string $picture, \Closure $make): BioPage
     {
         try {
-            return DB::transaction($make);
+            return self::orTaken(fn () => DB::transaction($make));
         } catch (\Throwable $e) {
             BioUploads::deleteIfUnused($picture);
             throw $e;
+        }
+    }
+
+    /**
+     * Two requests at the same moment can both find an address free; the database lets one of them have it. The other
+     * one gets the answer it would have had a moment later: taken.
+     */
+    private static function orTaken(\Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException $e) {
+            // SQLite names the column (bio_pages.slug), MariaDB the index (bio_pages_slug_unique).
+            throw preg_match('/bio_pages[._]slug/', (string) $e->getPrevious()?->getMessage())
+                ? ValidationException::withMessages(['slug' => __('validation.unique', ['attribute' => __('validation.attributes.slug')])])
+                : $e;
+        }
+    }
+
+    /** Page addresses are lower case. Anything that is not text is left for the rules to refuse. */
+    private static function lowerSlug(Request $request): void
+    {
+        if (is_string($request->input('slug'))) {
+            $request->merge(['slug' => strtolower($request->input('slug'))]);
         }
     }
 
@@ -301,7 +326,7 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withInput()->withErrors(['linktree' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        $request->merge(['slug' => strtolower((string) $request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'linktree' => 'required|string|max:200',
             'slug' => $this->slugRules(),
@@ -458,6 +483,7 @@ class BioPageController extends Controller
         $min = BioLimits::slugMin(auth()->user());
 
         return [
+            'bail',
             'required',
             'string',
             'max:20',
@@ -582,7 +608,7 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        $request->merge(['slug' => strtolower($request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'slug' => $this->slugRules(),
             'title' => 'required|string|max:'.BioPage::TITLE_MAX,
@@ -596,7 +622,7 @@ class BioPageController extends Controller
         if ($qrSettings) {
             $qrSettings = $this->handleQrImage($qrSettings, (int) auth()->id());
         }
-        $bioPage = auth()->user()->bioPages()->create([
+        $bioPage = self::orTaken(fn () => auth()->user()->bioPages()->create([
             'slug' => $validated['slug'],
             'title' => $validated['title'],
             'bio' => $validated['bio'] ?? null,
@@ -605,7 +631,7 @@ class BioPageController extends Controller
             'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
             'theme' => 'default',
             'qr_settings' => $qrSettings,
-        ]);
+        ]));
 
         return redirect()->route('bio.edit', $bioPage)->with('success', __('Your page has been created.'))->with('bio_indexing_notice', true);
     }
@@ -630,9 +656,7 @@ class BioPageController extends Controller
             return EditorTab::pageConflict();
         }
         BioRevisions::maybeSnapshot($bioPage);
-        if ($request->has('slug')) {
-            $request->merge(['slug' => strtolower($request->slug)]);
-        }
+        self::lowerSlug($request);
         // An uploaded file, an https picture address, or one of the member's own PixelHop pictures (the media picker).
         $image = ['bail', 'nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match(CssValue::IMAGE, (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
@@ -778,7 +802,7 @@ class BioPageController extends Controller
             $validated['status_until'] = ! empty($validated['status_until']) ? Carbon::parse($validated['status_until'])->setTimezone(config('app.timezone')) : null;
         }
         $oldSlug = $bioPage->slug;
-        $bioPage->update($validated);
+        self::orTaken(fn () => $bioPage->update($validated));
         if (! empty($bioPage->webhook_url) && ! $bioPage->webhook_secret) {
             $bioPage->forceFill(['webhook_secret' => Webhooks::newSecret()])->save();
         }
@@ -899,6 +923,12 @@ class BioPageController extends Controller
         };
     }
 
+    /** "Kopi Senja (copy)" in the member's language: visitors of the copy read it too. A long name is cut, not the mark. */
+    private static function copyTitle(string $title): string
+    {
+        return __(':title (copy)', ['title' => rtrim(mb_substr($title, 0, BioPage::TITLE_MAX - mb_strlen(__(':title (copy)', ['title' => '']))))]);
+    }
+
     public function duplicate(BioPage $bioPage)
     {
         $this->authorize('view', $bioPage);
@@ -910,35 +940,40 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        // The base is trimmed so the suffix always fits in 20 characters; cutting the suffix instead repeated the same
-        // address forever for long ones. A short base gets a longer number, so the copy meets the minimum length too.
-        $counter = 1;
-        $min = BioLimits::slugMin(auth()->user());
-        do {
-            $suffix = 'copy'.($counter > 1 ? $counter : '');
-            $newSlug = substr($bioPage->slug, 0, 20 - strlen($suffix)).$suffix;
-            if (strlen($newSlug) < $min) {
-                $base = $bioPage->slug.'copy';
-                $newSlug = $base.str_pad((string) $counter, $min - strlen($base), '0', STR_PAD_LEFT);
+        // The whole copy or nothing. Two copies made at the same moment can pick the same address: the later one tries again.
+        $newBioPage = retry(3, fn () => DB::transaction(function () use ($bioPage) {
+            // The base is trimmed so the suffix always fits in 20 characters; cutting the suffix instead repeated the same
+            // address forever for long ones. A short base gets a longer number, so the copy meets the minimum length too.
+            $counter = 1;
+            $min = BioLimits::slugMin(auth()->user());
+            do {
+                $suffix = 'copy'.($counter > 1 ? $counter : '');
+                $newSlug = substr($bioPage->slug, 0, 20 - strlen($suffix)).$suffix;
+                if (strlen($newSlug) < $min) {
+                    $base = $bioPage->slug.'copy';
+                    $newSlug = $base.str_pad((string) $counter, $min - strlen($base), '0', STR_PAD_LEFT);
+                }
+                $counter++;
+            } while (BioPage::where('slug', $newSlug)->exists() || SlugHold::until($newSlug, auth()->id()));
+            $newBioPage = $bioPage->replicate(['view_count']);
+            $newBioPage->slug = $newSlug;
+            $newBioPage->title = self::copyTitle($bioPage->title);
+            if ($newBioPage->badge === 'verified' && ! auth()->user()->isAdmin()) {
+                $newBioPage->badge = null; // an admin gives the check to one page, not to its copies
             }
-            $counter++;
-        } while (BioPage::where('slug', $newSlug)->exists() || SlugHold::until($newSlug, auth()->id()));
-        $newBioPage = $bioPage->replicate(['view_count']);
-        $newBioPage->slug = $newSlug;
-        $newBioPage->title = $bioPage->title.' (Copy)';
-        if ($newBioPage->badge === 'verified' && ! auth()->user()->isAdmin()) {
-            $newBioPage->badge = null; // an admin gives the check to one page, not to its copies
-        }
-        $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
-        $newBioPage->save();
-        // The copy is under the same decisions of a moderator as the original: its mark, and its blocks that are switched off.
-        Moderation::inherit('bio_page', $bioPage->id, $newBioPage);
-        foreach ($bioPage->links as $link) {
-            $newLink = $link->replicate(['click_count', 'public_id']);
-            $newLink->bio_page_id = $newBioPage->id;
-            $newLink->save();
-            Moderation::inherit('bio_link', $link->id, $newLink);
-        }
+            $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
+            $newBioPage->save();
+            // The copy is under the same decisions of a moderator as the original: its mark, and its blocks that are switched off.
+            Moderation::inherit('bio_page', $bioPage->id, $newBioPage);
+            foreach ($bioPage->links as $link) {
+                $newLink = $link->replicate(['click_count', 'public_id']);
+                $newLink->bio_page_id = $newBioPage->id;
+                $newLink->save();
+                Moderation::inherit('bio_link', $link->id, $newLink);
+            }
+
+            return $newBioPage;
+        }), 0, fn ($e) => $e instanceof UniqueConstraintViolationException);
 
         return redirect()->route('bio.edit', $newBioPage)->with('success', __('The page has been copied.'))->with('bio_indexing_notice', true);
     }

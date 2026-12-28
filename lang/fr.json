@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "Cette page bio n’est pas publiée pour le moment. Son titulaire l’a peut-être désactivée temporairement.",
     "The bio page :slug doesn't exist or may have been removed.": "La page bio :slug n’existe pas ou a peut-être été supprimée.",
     "Create Your Bio Page": "Créer votre page bio",
-    "Looking for something specific?": "Vous cherchez quelque chose de précis ?",
-    "Search bio pages...": "Rechercher des pages bio...",
-    "Search": "Rechercher",
     "Powered by BioHop": "Propulsé par BioHop",
     "Choose from PixelHop": "Choisir dans PixelHop",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "Pas encore d'images dans PixelHop. Ajoutez-en une là-bas, ou importez un fichier ici.",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "Des notes chiffrées à partager par lien.",
     "Convert files in your browser; nothing is uploaded.": "Convertissez des fichiers dans votre navigateur ; rien n’est envoyé.",
     "Make a payment QR and split a bill; nothing leaves your browser.": "Créez un QR de paiement et partagez une addition ; rien ne quitte votre navigateur.",
-    "Remove the profile picture": "Retirer la photo de profil"
+    "Remove the profile picture": "Retirer la photo de profil",
+    "Nothing filled in yet, so it is not on your page": "Rien de rempli pour l’instant : il n’est pas sur votre page",
+    "Write the text first.": "Écrivez d’abord le texte.",
+    "Enter a name, a phone number or an e-mail address first.": "Saisissez d’abord un nom, un numéro de téléphone ou une adresse e-mail.",
+    "Enter the target first.": "Saisissez d’abord l’objectif.",
+    ":title (copy)": ":title (copie)",
+    "BioHop home": "Accueil de BioHop",
+    "Invalid URL format. Please check the URL format.": "Cette adresse n’est pas correcte. Vérifiez comment elle est écrite."
 }

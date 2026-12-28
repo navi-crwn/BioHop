@@ -850,7 +850,7 @@
                                    class="social-icon-btn rounded-full p-2.5 transition-all duration-200"
                                    style="background: {{ $brandColor }};">
                                     <img src="{{ bio_media_url('/images/brands/'.$platform.'.svg') }}?v=20251212" 
-                                         alt="{{ ucfirst(str_replace('-', ' ', $platform)) }}" 
+                                         alt="{{ $platformConfig['name'] ?? ucfirst(str_replace('-', ' ', $platform)) }}" 
                                          class="social-icon h-5 w-5" width="20" height="20" decoding="async"
                                          style="filter: brightness(0) invert(1);"
                                          data-fallback="hide">
@@ -1295,7 +1295,7 @@
                                    class="social-icon-btn rounded-full p-2.5 transition-all duration-200"
                                    style="background: {{ $brandColor }};">
                                     <img src="{{ bio_media_url('/images/brands/'.$platform.'.svg') }}?v=20251212" 
-                                         alt="{{ ucfirst(str_replace('-', ' ', $platform)) }}" 
+                                         alt="{{ $platformConfig['name'] ?? ucfirst(str_replace('-', ' ', $platform)) }}" 
                                          class="social-icon h-5 w-5" width="20" height="20" decoding="async"
                                          style="filter: brightness(0) invert(1);"
                                          data-fallback="hide">

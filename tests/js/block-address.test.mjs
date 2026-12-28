@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isDeadButton } from '../../resources/js/block-address.js';
+import { isDeadButton, isEmptyBlock } from '../../resources/js/block-address.js';
 
 test('a link without an address is a dead button', () => {
     assert.equal(isDeadButton({ type: 'link', url: '' }), true);
@@ -19,4 +19,15 @@ test('an app button needs one of its addresses', () => {
 test('other blocks never are', () => {
     assert.equal(isDeadButton({ type: 'product', url: null }), false);
     assert.equal(isDeadButton(null), false);
+});
+
+test('a text, a contact card or a goal with nothing in it is empty', () => {
+    assert.equal(isEmptyBlock({ type: 'text', content: '<p>&nbsp;<br></p>' }), true);
+    assert.equal(isEmptyBlock({ type: 'text', content: '<b>Halo</b>' }), false);
+    assert.equal(isEmptyBlock({ type: 'text', content: '<img src="https://example.com/a.png">' }), false);
+    assert.equal(isEmptyBlock({ type: 'vcard', vcard_name: ' ', vcard_phone: null }), true);
+    assert.equal(isEmptyBlock({ type: 'vcard', vcard_email: 'a@example.com' }), false);
+    assert.equal(isEmptyBlock({ type: 'goal', settings: { target: '', current: '' } }), true);
+    assert.equal(isEmptyBlock({ type: 'goal', settings: { target: '50' } }), false);
+    assert.equal(isEmptyBlock({ type: 'divider' }), false);
 });

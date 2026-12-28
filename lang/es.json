@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "Esta página de bio no está publicada actualmente. Es posible que su titular la haya desactivado temporalmente.",
     "The bio page :slug doesn't exist or may have been removed.": "La página de bio :slug no existe o puede haberse eliminado.",
     "Create Your Bio Page": "Crea tu página de bio",
-    "Looking for something specific?": "¿Buscas algo en concreto?",
-    "Search bio pages...": "Buscar páginas de bio...",
-    "Search": "Buscar",
     "Powered by BioHop": "Con tecnología de BioHop",
     "Choose from PixelHop": "Elegir de PixelHop",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "Aún no hay imágenes en PixelHop. Sube una allí, o sube un archivo aquí.",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "Notas cifradas que compartes con un enlace.",
     "Convert files in your browser; nothing is uploaded.": "Convierte archivos en tu navegador; no se sube nada.",
     "Make a payment QR and split a bill; nothing leaves your browser.": "Crea un QR de pago y divide una cuenta; nada sale de tu navegador.",
-    "Remove the profile picture": "Quitar la foto de perfil"
+    "Remove the profile picture": "Quitar la foto de perfil",
+    "Nothing filled in yet, so it is not on your page": "Aún sin rellenar, así que no aparece en tu página",
+    "Write the text first.": "Escribe primero el texto.",
+    "Enter a name, a phone number or an e-mail address first.": "Escribe primero un nombre, un teléfono o una dirección de correo.",
+    "Enter the target first.": "Escribe primero el objetivo.",
+    ":title (copy)": ":title (copia)",
+    "BioHop home": "Inicio de BioHop",
+    "Invalid URL format. Please check the URL format.": "Esta dirección no es correcta. Revisa cómo está escrita."
 }

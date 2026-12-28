@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "このバイオページは現在公開されていません。持ち主が一時的に無効にしている可能性があります。",
     "The bio page :slug doesn't exist or may have been removed.": "バイオページ :slug は存在しないか、削除された可能性があります。",
     "Create Your Bio Page": "バイオページを作成",
-    "Looking for something specific?": "お探しのものがありますか？",
-    "Search bio pages...": "バイオページを検索…",
-    "Search": "検索",
     "Powered by BioHop": "BioHop 提供",
     "Choose from PixelHop": "PixelHop から選ぶ",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "PixelHop にまだ画像がありません。そちらでアップロードするか、ここでファイルをアップロードしてください。",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "リンクで共有する暗号化ノート。",
     "Convert files in your browser; nothing is uploaded.": "ブラウザでファイルを変換。アップロードはありません。",
     "Make a payment QR and split a bill; nothing leaves your browser.": "支払い用 QR を作り、割り勘もできます。データはブラウザーの外に出ません。",
-    "Remove the profile picture": "プロフィール写真を削除"
+    "Remove the profile picture": "プロフィール写真を削除",
+    "Nothing filled in yet, so it is not on your page": "まだ何も入力されていないため、ページには表示されません",
+    "Write the text first.": "先に文章を入力してください。",
+    "Enter a name, a phone number or an e-mail address first.": "先に名前、電話番号、メールアドレスのいずれかを入力してください。",
+    "Enter the target first.": "先に目標を入力してください。",
+    ":title (copy)": ":title（コピー）",
+    "BioHop home": "BioHop のホーム",
+    "Invalid URL format. Please check the URL format.": "このアドレスは正しくありません。入力内容を確認してください。"
 }
