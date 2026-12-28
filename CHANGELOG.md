@@ -39,6 +39,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Signing out.** When you change your password or e-mail address, the window you do it in stays signed in on a server where BioHop and the hub share a database. A sign-out that reaches BioHop late no longer ends a sign-in you made after it.
+- **Viber.** A Viber number can be used as an icon or a button on a page. The editor offered Viber, and then every number was refused.
 - **Counts.** In Brazilian Portuguese the word after a number is plural where it should be, and the messages after an import from Linktree also fit a single link.
 - **Menu on a phone.** The closed menu is out of reach of the Tab key. When it opens, the keyboard goes into it, and back to the menu button when it closes.
 - **Installing BioHop.** start.sh stops with a message when a BioHop from before still answers, so there is never a second worker and scheduler. The installer no longer takes a hub with many commands for one that is too old.

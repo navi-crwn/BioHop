@@ -9,6 +9,7 @@ use App\Services\TurnstileService;
 use App\Support\ClientNetwork;
 use App\Support\QrPng;
 use App\Support\VisitorHash;
+use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Contracts\UserAgentParser;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
@@ -208,7 +209,7 @@ class PublicBioController extends Controller
         $target = match ($bioLink->type) {
             'whatsapp' => '#',
             'app' => $bioLink->appTarget((string) ($ua['os'] ?? '')) ?? '#',
-            default => SafeContent::url($bioLink->url),
+            default => SafeContent::url($bioLink->url, UrlSafety::BIO_SCHEMES),
         };
         if (! $bioLink->is_active || $bioLink->archived_at || ! $bioLink->isLive() || ! $this->isVisible($bioPage) || $target === '#') {
             abort(404);
@@ -216,8 +217,8 @@ class PublicBioController extends Controller
         // Rules on a link (country, device, system, hours) can send this visitor somewhere else; the first match wins.
         if ($bioLink->type === 'link' && $bioLink->routingRules() !== []) {
             $routed = $bioLink->routedUrl($ua, fn () => VisitorCountry::of(request()), now($bioLink->rulesTimezone($bioPage->user)));
-            if ($routed && SafeContent::url($routed) !== '#') {
-                $target = SafeContent::url($routed);
+            if ($routed && SafeContent::url($routed, UrlSafety::BIO_SCHEMES) !== '#') {
+                $target = SafeContent::url($routed, UrlSafety::BIO_SCHEMES);
             }
         }
         if ($bioPage->auto_utm) {

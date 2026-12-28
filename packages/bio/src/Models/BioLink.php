@@ -5,6 +5,7 @@ namespace Hop\Bio\Models;
 use App\Models\User;
 use App\Support\Moderation;
 use Carbon\CarbonInterface;
+use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Support\ColumnDefaults;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\FeedReader;
@@ -367,7 +368,7 @@ class BioLink extends Model
     public function isDeadButton(): bool
     {
         return match ($this->type) {
-            'link' => SafeContent::url($this->url) === '#',
+            'link' => SafeContent::url($this->url, UrlSafety::BIO_SCHEMES) === '#',
             'app' => $this->appTarget('') === null,
             default => false,
         };
