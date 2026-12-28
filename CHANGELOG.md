@@ -28,6 +28,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Editor, saving.** An emptied colour or option goes back to its default, and a date far in the future or a very long custom CSS is refused with a message. These saves used to fail with a server error.
+- **Statistics.** Clicks from portable media players are counted.
 - **Statistics.** The page says which numbers count since the page was made and which cover the last 7 or 30 days. Country names and dates are in your language, and a block without a title is called by its kind.
 - **Product block, fetching details.** Prices, names and pictures are found on more shops. One wrong address no longer stops everybody from fetching from that shop for ten minutes.
 - **Tracking question on a page.** A visitor's answer holds for the trackers it was given for. When the owner adds another one, the visitor is asked again.

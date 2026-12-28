@@ -79,7 +79,7 @@ test('the whole new order is written in one transaction', function () {
     $before = ordersOf($page);
     $updates = 0;
     DB::listen(function ($query) use (&$updates) {
-        if (str_starts_with(strtolower($query->sql), 'update "bio_links"') && ++$updates === 2) {
+        if (preg_match('/^update ["`]bio_links["`]/i', $query->sql) && ++$updates === 2) {
             throw new RuntimeException('the database went away');
         }
     });
@@ -104,8 +104,8 @@ test('the route is throttled like the other editor routes', function () {
 
 test('blocks with the same order keep a fixed order, by id, wherever the blocks are read', function () {
     [, $page] = dragPage('drag-ties');
-    expect($page->links()->toSql())->toContain('"order" asc, "id" asc');
-    expect(BioLink::ordered()->toSql())->toContain('"order" asc, "id" asc');
+    expect($page->links()->toSql())->toMatch('/["`]order["`] asc, ["`]id["`] asc/');
+    expect(BioLink::ordered()->toSql())->toMatch('/["`]order["`] asc, ["`]id["`] asc/');
     $ties = BioLink::where('bio_page_id', $page->id)->update(['order' => 4]);
     expect($page->fresh()->links->pluck('id')->all())->toBe(BioLink::where('bio_page_id', $page->id)->orderBy('id')->pluck('id')->all());
     // the editor's own load and the preview

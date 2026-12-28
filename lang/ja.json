@@ -1674,5 +1674,6 @@
     "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "これらの数字と人気リンクは、ページ作成時からの合計です。下のグラフと一覧は過去:days日間の数字です。",
     "Music player": "音楽プレーヤー",
     "Video player": "動画プレーヤー",
-    "Too many requests in a short time. Try again in :seconds seconds.": "短時間にリクエストが多すぎます。:seconds秒後にもう一度お試しください。"
+    "Too many requests in a short time. Try again in :seconds seconds.": "短時間にリクエストが多すぎます。:seconds秒後にもう一度お試しください。",
+    "Custom CSS is too long. Keep it under :max KB.": "カスタムCSSが長すぎます。:max KB未満にしてください。"
 }

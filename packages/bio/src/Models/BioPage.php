@@ -8,6 +8,7 @@ use App\Models\AbuseReport;
 use App\Models\User;
 use App\Support\Moderation;
 use Hop\Bio\Contracts\UrlSafety;
+use Hop\Bio\Support\ColumnDefaults;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\SocialLinksCast;
@@ -36,8 +37,20 @@ class BioPage extends Model
     /** Set before delete() when an administrator or the abuse scan removes the page: its address is not kept for the owner. */
     public bool $removedByModeration = false;
 
+    /** The columns that never hold null, with the defaults of the database (a switch that is emptied is off). */
+    public const DEFAULTS = [
+        'layout' => 'default', 'header_layout' => 'classic', 'background_type' => 'color', 'theme' => 'default', 'font_family' => 'default',
+        'text_color' => '#000000', 'title_color' => '#000000', 'bio_color' => '#64748b', 'link_bg_color' => '#ffffff', 'link_text_color' => '#000000',
+        'button_bg_color' => '#000000', 'button_text_color' => '#ffffff', 'button_shape' => 'rounded', 'button_shadow' => 'medium',
+        'block_shape' => 'rounded', 'block_shadow' => 'sm', 'social_placement' => 'bottom', 'socials_position' => 'top', 'social_icons_position' => 'below_bio',
+        'content_warning' => 'none', 'fab_type' => 'none', 'seo_noindex' => false, 'allow_indexing' => false, 'is_published' => false,
+        'is_adult_content' => false, 'password_enabled' => false, 'is_public' => false, 'show_in_directory' => false, 'hide_branding' => false,
+        'privacy_mode' => false, 'auto_utm' => false,
+    ];
+
     protected static function booted(): void
     {
+        static::saving(fn (BioPage $page) => ColumnDefaults::fill($page, self::DEFAULTS));
         // What a moderator decided stands, whichever way the save came: the page stays unpublished, and its content
         // warning is never lower than the mark.
         static::saving(function (BioPage $page) {
