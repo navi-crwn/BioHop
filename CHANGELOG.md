@@ -33,6 +33,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Editor, buttons for a platform.** A phone or SMS button can be saved again: the editor refused the number it had just accepted. Addresses BioHop did not know are accepted too, for example WhatsApp groups and channels, threads.com, Amazon shops in every country, and short links such as amzn.to, pin.it and lin.ee.
 - **Statistics of a page.** "Where they came from" counts every click of the period. It stopped at the newest 3,000. The percentages under top links and top countries are shares of all clicks; before, they were shares of the ten rows shown. The chart and the lists are now about the same days. Numbers and dates follow your language here and on the list of your pages.
 - **Counting visits and clicks.** A chat app or a monitor that only asks for the headers of a page or a link is no longer counted as a visitor.
 - **Pictures you upload.** Every picture now loses the GPS position, the camera data and other notes in the file before it is stored. A small picture that BioHop kept as you sent it, an animated GIF and a QR logo still had them, so anybody could read where a phone photo was taken. Pictures that are already online are cleaned with the command bio:strip-picture-data.

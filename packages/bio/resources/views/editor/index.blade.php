@@ -338,8 +338,8 @@
                                         <div>
                                             <label for="bfindex-2" class="form-label" x-text="editingBlock?.brand ? 'URL' : $tr('Address')"></label>
                                             <input id="bfindex-2" type="text" :value="editingBlock?.url ?? ''"
-                                                @input="if (editingBlock) { editingBlock.url = $event.target.value; validatePlatformUrl(editingBlock) }"
-                                                @blur="processUrl(editingBlock, true); validatePlatformUrl(editingBlock)"
+                                                @input="if (editingBlock) { editingBlock.url = $event.target.value; editingBlock._urlError = null }"
+                                                @blur="finishUrl(editingBlock)"
                                                 class="form-input" 
                                                 :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': editingBlock?._urlError }"
                                                 :placeholder="editingBlock?.brand ? brands[editingBlock?.brand]?.placeholder : 'ex. https://longurl.com'"
