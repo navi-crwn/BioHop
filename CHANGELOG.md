@@ -35,6 +35,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **An own server without https.** On a home network, for example at http://192.168.1.20:8002, the pages have their styles and scripts. The browser was told to fetch them over https, so the pages were bare text.
 - **Every language.** The message for a reserved page address and the lines about the other HOP apps on the About page are translated.
 - **New page.** What you say the page is for now really picks the starting look, and the phone next to it shows it. Every choice gave the same colours before.
 - **Text blocks and questions on dark or colourful pages.** Light letters now get a dark box. They stood on a nearly white one, so a text block in Sunset, Ocean, Modern or Forest and an open question in any dark theme could not be read. A countdown keeps its coloured box in every theme, and the button on a contact card has the colour of your other buttons.
