@@ -48,6 +48,19 @@ class HopBioVisitorReportsTest extends TestCase
         ], $json);
     }
 
+    public function test_the_clicks_of_a_period_are_counted_from_the_click_log(): void
+    {
+        $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'counted', 'title' => 'C', 'is_published' => true]);
+        $link = $page->links()->create(['type' => 'link', 'title' => 'A', 'url' => 'https://example.com', 'order' => 0]);
+        foreach ([1, 1, 20] as $days) {
+            DB::table('bio_clicks')->insert(['bio_link_id' => $link->id, 'clicked_at' => now()->subDays($days)]);
+        }
+        $data = $this->signed('GET', '/api/hop/stats')->assertOk()->json('data');
+        $series = array_column($data['series']['clicks'], 1, 0);
+        $this->assertSame(2, $series[now()->subDay()->toDateString()]);
+        $this->assertSame(array_sum($series), $data['period']['clicks']);
+    }
+
     private function report(array $attributes = []): AbuseReport
     {
         return AbuseReport::create($attributes + [

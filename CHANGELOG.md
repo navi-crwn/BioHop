@@ -36,6 +36,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Pages with a password or content warning.** A click on a block opens it right away. Before, the visitor saw the password or the warning a second time.
 - **Editor, Privacy.** Password protection switches on once you type a password, and the editor says so until then. It could be on without a password while the page stayed open to everybody.
 - **Share window.** "Save QR" works again.
+- **Editor.** The switches keep their shape on a phone.
 - **Editor, new blocks.** Animations you choose for a new block are kept at the first save.
 - **Payment block.** An amount that cannot be used says exactly why, for example that Solana takes at most 9 decimals, and the editor shows the amount when it is rounded. The rules are the same as in PayHop.
 - **Block editor.** The names of the blocks and their short explanations are in your language.
