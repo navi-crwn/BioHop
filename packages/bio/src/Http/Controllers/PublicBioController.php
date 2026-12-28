@@ -9,12 +9,12 @@ use App\Services\TurnstileService;
 use App\Support\ClientNetwork;
 use App\Support\QrPng;
 use App\Support\VisitorHash;
-use Hop\Bio\Contracts\GeoLookup;
 use Hop\Bio\Contracts\UserAgentParser;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Models\BioPollVote;
 use Hop\Bio\Support\ImageMeta;
+use Hop\Bio\Support\VisitorCountry;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\SafeContent;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -215,7 +215,7 @@ class PublicBioController extends Controller
         }
         // Rules on a link (country, device, system, hours) can send this visitor somewhere else; the first match wins.
         if ($bioLink->type === 'link' && $bioLink->routingRules() !== []) {
-            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), now($bioLink->rulesTimezone($bioPage->user)));
+            $routed = $bioLink->routedUrl($ua, fn () => VisitorCountry::of(request()), now($bioLink->rulesTimezone($bioPage->user)));
             if ($routed && SafeContent::url($routed) !== '#') {
                 $target = SafeContent::url($routed);
             }
@@ -250,8 +250,9 @@ class PublicBioController extends Controller
                 'referrer' => request()->header('referer'),
                 'source' => in_array(request()->query('s'), self::SOURCES, true) ? request()->query('s') : null,
             ];
-            // The country lookup can take seconds for a new IP; record after the redirect is sent.
-            defer(fn () => $bioLink->recordClick($click + ['country' => $this->getCountryFromIp($ipAddress)]));
+            // A country lookup can take seconds for a new IP; record after the redirect is sent.
+            $visit = request();
+            defer(fn () => $bioLink->recordClick($click + ['country' => VisitorCountry::of($visit)]));
         }
         // A click redirect is for visitors, never for search engines (robots.txt also closes /b/click/).
         $response = redirect()->away($target)->header('Referrer-Policy', 'strict-origin-when-cross-origin')->header('X-Robots-Tag', 'noindex, nofollow');
@@ -523,14 +524,5 @@ class PublicBioController extends Controller
         }
 
         return hash_equals($stored, $input);
-    }
-
-    protected function getCountryFromIp(string $ipAddress): ?string
-    {
-        try {
-            return app(GeoLookup::class)->country($ipAddress);
-        } catch (\Exception $e) {
-            return null;
-        }
     }
 }

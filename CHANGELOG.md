@@ -6,6 +6,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Added
 
+- **Installing BioHop.** A command downloads the file that says which country a visitor is in, and it is kept up to date every week. Behind Cloudflare it is not needed.
 - **Page addresses.** The address of a page you delete or rename is kept for you for 90 days. Nobody else can take it in that time, and you can use it again yourself.
 - **Editor, link rules.** Rules with hours have a time zone you can see and change. New rules start with the time zone of your browser.
 - **Editor, Settings.** "Page address" is now a card where you can change the address of a page.
@@ -14,6 +15,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Visitor addresses.** The IP address of a visitor no longer goes to a location service on the internet. The country comes from Cloudflare or from a file on the server. Whoever runs BioHop can switch single services on by name; all are off. The setting GEOIP_WEB_PROVIDERS is gone.
 - **Editor, link rules.** Hours used to run in UTC while the text said "your time zone". Rules you already have keep running in UTC, the editor says so, and you can pick your own zone.
 - **Editor, short links.** When LinkHop asks to wait, the editor says so and tells you when to try again. The key BioHop uses for LinkHop does not count toward your ten API keys, and BioHop makes a new one if you revoke it.
 - **Statistics.** A visitor gets a different code every day, so visits cannot be followed from one day to the next. Your numbers do not change.
@@ -26,6 +28,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Statistics.** A click counts even when the browser sends a very long or broken address of the page it came from.
 - **Public page.** A link button without an address is no longer shown. The editor marks such a block with "No address yet" and refuses to add a new one without an address.
 - **Wizard, new page, import and rename.** An address that is too short is refused as soon as you type it, with the number of characters it needs.
 - **Editor, Versions.** Bringing back a version also brings back its pictures. They used to be deleted as soon as the page stopped using them.
