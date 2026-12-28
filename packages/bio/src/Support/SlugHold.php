@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * A page address that comes free (page deleted or renamed, account deleted) stays closed to other people for 90 days, so
  * nobody can take over the visitors, printed QR codes and shared links of somebody else. The same account may take it
- * back at once.
+ * back at once, unless a moderator removed the page: then the address is closed to everybody.
  *
  * Every address in use has a row too (released_at null). The hub deletes the pages of a deleted account itself, before it
  * tells BioHop, and by then the pages are no longer there to read the address from. After an account deletion only the
@@ -32,12 +32,6 @@ final class SlugHold
     public static function release(string $slug, ?int $userId): void
     {
         self::quietly(fn () => DB::table(self::TABLE)->updateOrInsert(['slug' => $slug], ['user_id' => $userId, 'released_at' => now()]));
-    }
-
-    /** No hold: a page an administrator or the abuse scan removed. */
-    public static function forget(string $slug): void
-    {
-        self::quietly(fn () => DB::table(self::TABLE)->where('slug', $slug)->delete());
     }
 
     /** The account is gone: all its addresses are on hold, with nothing left that says whose they were. */
@@ -70,7 +64,7 @@ final class SlugHold
                 return; // in use: "already taken" says enough
             }
             if ($until = self::until($value, $userId)) {
-                $fail(__('This address belonged to somebody else’s page and is on hold until :date. Choose another one.', ['date' => $until->locale(str_replace('-', '_', app()->getLocale()))->isoFormat('LL')]));
+                $fail(__('This address was in use before and is on hold until :date. Choose another one.', ['date' => $until->locale(str_replace('-', '_', app()->getLocale()))->isoFormat('LL')]));
             }
         };
     }

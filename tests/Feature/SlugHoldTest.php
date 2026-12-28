@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\HopBioController;
+use App\Models\AbuseFlag;
 use App\Models\User;
 use App\Support\BioLimits;
 use Hop\Bio\Models\BioPage;
@@ -102,13 +103,25 @@ test('an address whose release was missed starts its 90 days at the next clean-u
     expect($row->released_at)->not->toBeNull()->and($row->user_id)->toBeNull();
 });
 
-test('a page removed by moderation is not held, and a page moved to another account moves its address', function () {
+test('a page moved to another account moves its address', function () {
     $this->page->forceFill(['user_id' => $this->budi->id])->save();
     expect((int) DB::table('bio_slug_holds')->where('slug', 'kopi-senja')->value('user_id'))->toBe($this->budi->id);
+    $this->page->delete();
+    expect(askForSlug($this->budi, 'kopi-senja'))->toBeNull()->and(askForSlug($this->ana, 'kopi-senja'))->toContain('on hold until');
+});
+
+test('the address of a page a moderator removed is closed to everybody, its owner too', function () {
     $this->page->removedByModeration = true;
     $this->page->delete();
-    expect(askForSlug($this->ana, 'kopi-senja'))->toBeNull();
+    expect(askForSlug($this->ana, 'kopi-senja'))->toContain('on hold until')->and(askForSlug($this->budi, 'kopi-senja'))->toContain('on hold until');
 });
+
+test('deleting or renaming a page a moderator switched off does not give its address back', function (bool $rename) {
+    AbuseFlag::create(['subject_type' => 'bio_page', 'subject_id' => $this->page->id, 'user_id' => $this->ana->id, 'score' => 0, 'signals' => [],
+        'action' => AbuseFlag::ACTION_DISABLED, 'status' => AbuseFlag::STATUS_CONFIRMED, 'summary' => 'x']);
+    $rename ? $this->page->forceFill(['slug' => 'other-name'])->save() : $this->page->delete();
+    expect(askForSlug($this->ana, 'kopi-senja'))->toContain('on hold until');
+})->with(['deleted' => false, 'renamed' => true]);
 
 test('pages work before the table exists', function () {
     Schema::drop('bio_slug_holds');

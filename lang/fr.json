@@ -974,7 +974,7 @@
     "You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.": "Vous avez créé autant de liens courts que LinkHop le permet pour aujourd’hui. Réessayez demain ; en attendant, l’adresse longue fonctionne.",
     "Your own recording, up to :size MB": "Votre propre enregistrement, :size Mo maximum",
     "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "L’ancienne adresse cesse aussitôt de fonctionner, y compris sur les QR codes imprimés et dans les liens déjà partagés. Personne d’autre ne peut la prendre pendant 90 jours ; vous pouvez donc y revenir jusque-là.",
-    "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "Cette adresse appartenait à la page de quelqu’un d’autre et reste bloquée jusqu’au :date. Choisissez-en une autre.",
+    "This address was in use before and is on hold until :date. Choose another one.": "Cette adresse a déjà servi et reste bloquée jusqu’au :date. Choisissez-en une autre.",
     "Time zone of the hours": "Fuseau horaire des heures",
     "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Ces heures ont toujours été appliquées dans le fuseau affiché ici. Si vous pensiez à votre heure locale, choisissez votre fuseau.",
     "Use digits and one decimal separator, for example 12.50.": "Utilisez des chiffres et un séparateur décimal, par exemple 12.50.",

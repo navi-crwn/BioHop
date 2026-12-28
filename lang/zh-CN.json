@@ -974,7 +974,7 @@
     "You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.": "你今天创建的短链接已达到 LinkHop 的上限。请明天再试;在此期间长网址仍可使用。",
     "Your own recording, up to :size MB": "你自己的录音,最大 :size MB",
     "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "旧地址会立即失效,已印刷的二维码和已分享的链接也一样。90 天内其他人无法使用该地址,在此之前你可以改回来。",
-    "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "此地址曾属于他人的页面,在 :date 之前无法使用。请选择其他地址。",
+    "This address was in use before and is on hold until :date. Choose another one.": "此地址曾被使用过，在 :date 之前无法使用。请选择其他地址。",
     "Time zone of the hours": "时间所用的时区",
     "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "这些时间一直按此处显示的时区运行。如果你指的是当地时间,请选择你的时区。",
     "Use digits and one decimal separator, for example 12.50.": "请使用数字和一个小数点，例如 12.50。",

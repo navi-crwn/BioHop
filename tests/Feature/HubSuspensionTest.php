@@ -55,8 +55,10 @@ test('the hub suspends, with who and why', function () {
     $this->artisan('abuse:scan', ['--full' => true])->assertSuccessful();
     Http::assertSent(fn ($r) => $r['sub'] === (string) $user->id && str_contains($r['reason'], 'abuse scan') && str_contains($r['source'], 'biohop'));
     expect($user->fresh()->isSuspended())->toBeTrue()
-        ->and(BioPage::where('user_id', $user->id)->sole()->is_published)->toBeFalse()
+        // not found while the account is suspended, and still published for when it is restored
+        ->and(BioPage::where('user_id', $user->id)->sole()->is_published)->toBeTrue()
         ->and(DB::table('bio_pending_suspensions')->count())->toBe(0);
+    $this->get('/b/abuser'.$user->id)->assertNotFound();
 });
 
 test('with an older hub or no hub the scan suspends as before and asks again later', function (?int $status) {

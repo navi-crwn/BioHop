@@ -34,7 +34,7 @@ class BioPage extends Model
     /** The address before the current save, so a renamed page leaves the edge cache under both. */
     public ?string $slugBeforeSave = null;
 
-    /** Set before delete() when an administrator or the abuse scan removes the page: its address is not kept for the owner. */
+    /** Set before delete() when an administrator or the abuse scan removes the page: its address is closed to everybody. */
     public bool $removedByModeration = false;
 
     /** The columns that never hold null, with the defaults of the database (a switch that is emptied is off). */
@@ -47,6 +47,12 @@ class BioPage extends Model
         'is_adult_content' => false, 'password_enabled' => false, 'is_public' => false, 'show_in_directory' => false, 'hide_branding' => false,
         'privacy_mode' => false, 'auto_utm' => false,
     ];
+
+    /** Who may take an address of this page back: its owner, but nobody while a moderator has the page switched off. */
+    private function slugHeldFor(): ?int
+    {
+        return AbuseFlag::locks('bio_page', $this->id) ? null : $this->user_id;
+    }
 
     protected static function booted(): void
     {
@@ -78,7 +84,7 @@ class BioPage extends Model
         static::saved(function (BioPage $page) {
             if ($page->wasRecentlyCreated || $page->wasChanged(['slug', 'user_id'])) {
                 if ($page->slugBeforeSave !== null && $page->slugBeforeSave !== $page->slug) {
-                    SlugHold::release($page->slugBeforeSave, $page->user_id);
+                    SlugHold::release($page->slugBeforeSave, $page->slugHeldFor());
                     AbuseReport::followPage($page->slugBeforeSave, $page->slug);
                 }
                 SlugHold::claim($page->slug, $page->user_id);
@@ -86,7 +92,7 @@ class BioPage extends Model
         });
         static::deleted(function (BioPage $page) {
             EdgeCache::purgeSlugs($page->slug);
-            $page->removedByModeration ? SlugHold::forget($page->slug) : SlugHold::release($page->slug, $page->user_id);
+            SlugHold::release($page->slug, $page->removedByModeration ? null : $page->slugHeldFor());
         });
     }
 
