@@ -22,6 +22,7 @@ use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
 use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\SvgSanitizer;
+use Hop\Bio\Support\UploadLimits;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\UrlGuard;
 use Illuminate\Http\Request;
@@ -166,9 +167,9 @@ class BioPageController extends Controller
             'palette' => 'nullable|integer|min:0|max:'.(count(self::WIZARD_PALETTES) - 1),
             'theme' => ['nullable', 'string', Rule::in(self::WIZARD_THEMES)],
             'avatar_shape' => 'nullable|in:circle,rounded,square',
-            'avatar' => 'nullable|image|max:8192',
+            'avatar' => 'nullable|image|max:'.UploadLimits::kb('avatar'),
             'content_warning' => 'nullable|in:none,sensitive,adult',
-        ]);
+        ], UploadLimits::messages('avatar', 'avatar'));
         $this->assertSafeContent($validated);
         $safety = app(UrlSafety::class);
         $brands = config('brands.platforms', []);
@@ -289,7 +290,14 @@ class BioPageController extends Controller
         }
         $order = 0;
         $skipped = 0;
-        $make = function (array $link, string $type) use ($bioPage, $safety, $brands, &$order, &$skipped) {
+        $tooMany = 0;
+        $maxBlocks = BioLimits::maxBlocks();
+        $make = function (array $link, string $type) use ($bioPage, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
+            if ($order >= $maxBlocks) {
+                $tooMany++;
+
+                return;
+            }
             if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url']))) {
                 $skipped++;
 
@@ -316,6 +324,9 @@ class BioPageController extends Controller
         $message = __('Imported :links blocks and :socials social icons from linktr.ee/:name. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
         if ($skipped) {
             $message .= ' '.__(':count links were left out because their addresses are blocked here.', ['count' => $skipped]);
+        }
+        if ($tooMany) {
+            $message .= ' '.__(':count links were left out because a page can have at most :max blocks.', ['count' => $tooMany, 'max' => $maxBlocks]);
         }
 
         return redirect()->route('bio.edit', $bioPage)->with('success', $message)->with('bio_indexing_notice', true);
@@ -626,7 +637,7 @@ class BioPageController extends Controller
             'google_analytics_id' => 'nullable|string|max:50',
             'facebook_pixel_id' => 'nullable|string|max:50',
             'tiktok_pixel_id' => ['nullable', 'regex:/^[A-Z0-9]{20,30}$/'],
-            'avatar' => 'nullable|image|max:8192',
+            'avatar' => 'nullable|image|max:'.UploadLimits::kb('avatar'),
             'avatar_url' => 'nullable|string|max:255',
             'password_enabled' => 'nullable|boolean',
             'password' => 'nullable|string|max:50',
@@ -634,7 +645,7 @@ class BioPageController extends Controller
             'qr_settings' => 'nullable|array',
             'hover_effect' => CssValue::keyword(30),
             'background_animation' => CssValue::keyword(30),
-        ]);
+        ], UploadLimits::messages('avatar', 'avatar'));
         if (($validated['avatar_shape'] ?? null) === 'rounded-sm') {
             $validated['avatar_shape'] = 'rounded';
         }
@@ -652,7 +663,7 @@ class BioPageController extends Controller
             && ! (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($validated['avatar_url']))) {
             unset($validated['avatar_url']);
         }
-        $oldFiles = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->cover_image, $bioPage->og_image, $bioPage->favicon, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
+        $oldFiles = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->background_value, $bioPage->cover_image, $bioPage->og_image, $bioPage->favicon, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
         if ($request->hasFile('avatar')) {
             $validated['avatar_url'] = ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar');
         }
@@ -849,13 +860,17 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        // Slugs are alphanumeric only (max 20), so no "-copy" suffix.
-        // Trim the base so the suffix always fits; truncating the suffix instead
-        // repeated the same slug forever for long slugs.
+        // The base is trimmed so the suffix always fits in 20 characters; cutting the suffix instead repeated the same
+        // address forever for long ones. A short base gets a longer number, so the copy meets the minimum length too.
         $counter = 1;
+        $min = BioLimits::slugMin(auth()->user());
         do {
             $suffix = 'copy'.($counter > 1 ? $counter : '');
             $newSlug = substr($bioPage->slug, 0, 20 - strlen($suffix)).$suffix;
+            if (strlen($newSlug) < $min) {
+                $base = $bioPage->slug.'copy';
+                $newSlug = $base.str_pad((string) $counter, $min - strlen($base), '0', STR_PAD_LEFT);
+            }
             $counter++;
         } while (BioPage::where('slug', $newSlug)->exists());
         $newBioPage = $bioPage->replicate(['view_count']);
@@ -878,9 +893,7 @@ class BioPageController extends Controller
     public function uploadImage(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate([
-            'image' => 'required|image|max:10240', // 10 MB: it is shrunk to WebP before it is stored
-        ]);
+        $request->validate(['image' => 'required|image|max:'.UploadLimits::kb('image')], UploadLimits::messages('image', 'image'));
         try {
             $favicon = $request->input('format') === 'png';
             $path = ImageOptimizer::store($request->file('image'), 'bio-images', $favicon ? 128 : null, 'image', $favicon ? 'png' : 'webp');
@@ -901,15 +914,15 @@ class BioPageController extends Controller
         }
     }
 
-    /** Audio clips (mp3, m4a, ogg, wav; 12 MB) and PDF files (15 MB) for the audio and pdf blocks. */
+    /** Audio clips (mp3, m4a, ogg, wav) and PDF files (sizes: UploadLimits) for the audio and pdf blocks. */
     public function uploadMedia(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate(['file' => ['required', 'file', 'max:15360', 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,application/pdf']]);
+        $request->validate(['file' => ['required', 'file', 'max:'.UploadLimits::kb('pdf'), 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,application/pdf']], UploadLimits::messages('file', 'pdf'));
         $file = $request->file('file');
         $isPdf = $file->getMimeType() === 'application/pdf';
-        if (! $isPdf && $file->getSize() > 12 * 1024 * 1024) {
-            throw ValidationException::withMessages(['file' => 'Audio clips can be up to 12 MB.']);
+        if (! $isPdf && $file->getSize() > UploadLimits::kb('audio') * 1024) {
+            throw ValidationException::withMessages(['file' => UploadLimits::message('audio')]);
         }
         $ext = $isPdf ? 'pdf' : (['audio/mpeg' => 'mp3', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'audio/ogg' => 'ogg', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav'][$file->getMimeType()] ?? 'mp3');
         $path = ($isPdf ? 'bio-files/' : 'bio-audio/').Str::random(40).'.'.$ext;
@@ -924,9 +937,7 @@ class BioPageController extends Controller
     public function uploadAvatar(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate([
-            'avatar' => 'required|image|max:8192', // 8 MB: it is shrunk to WebP before it is stored
-        ]);
+        $request->validate(['avatar' => 'required|image|max:'.UploadLimits::kb('avatar')], UploadLimits::messages('avatar', 'avatar'));
         try {
             $oldAvatar = $bioPage->avatar_url;
             $path = ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar');
@@ -990,7 +1001,8 @@ class BioPageController extends Controller
 
             return $path;
         }
-        $request->validate([$field => 'required|image|max:'.($directory === 'avatars' ? 8192 : 4096)]);
+        $kind = ['avatars' => 'avatar', 'bio-thumbnails' => 'thumbnail', 'bio-icons' => 'icon', 'qr-logos' => 'logo'][$directory];
+        $request->validate([$field => 'required|image|max:'.UploadLimits::kb($kind)], UploadLimits::messages($field, $kind));
 
         // the QR logo is read back by the QR generator as it is; everything else is shrunk (WebP, right size)
         if ($directory === 'qr-logos') {

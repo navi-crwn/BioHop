@@ -36,7 +36,9 @@ final class BioIndexability
     /** Enabled blocks that count towards the bar, as a count query for withCount(). */
     public static function countableBlocks(): \Closure
     {
-        return fn ($q) => $q->active()->whereNotIn('type', [...BioLink::RETIRED_TYPES, ...self::DECORATION_TYPES]);
+        return fn ($q) => $q->active()->whereNotIn('type', [...BioLink::RETIRED_TYPES, ...self::DECORATION_TYPES])
+            // a link without an address is not drawn (BioLink::isDeadButton), so it is no block to count
+            ->where(fn ($w) => $w->where('type', '!=', 'link')->orWhere(fn ($u) => $u->whereNotNull('url')->where('url', '!=', '')));
     }
 
     /** Ids of bio pages with a finding of the abuse scan that an admin has not dismissed. */

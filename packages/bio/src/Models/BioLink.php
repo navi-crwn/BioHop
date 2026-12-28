@@ -8,6 +8,7 @@ use Hop\Bio\Support\FeedReader;
 use Hop\Bio\Support\PayBlock;
 use Hop\Safety\DeepLink;
 use Hop\Safety\DeepLinks;
+use Hop\Safety\SafeContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -265,9 +266,31 @@ class BioLink extends Model
     {
         $s = $this->settings ?? [];
         $pick = preg_match('/ios|ipados/i', $os) ? ($s['ios'] ?? null) : (preg_match('/android/i', $os) ? ($s['android'] ?? null) : null);
-        $url = trim((string) ($pick ?: ($s['web'] ?? $this->url ?: ($s['ios'] ?? $s['android'] ?? ''))));
+        // The first one that is an address: an empty field never hides one that is filled in.
+        foreach ([$pick, $s['web'] ?? null, $this->url, $s['ios'] ?? null, $s['android'] ?? null] as $url) {
+            $url = is_string($url) ? trim($url) : '';
+            if (preg_match('#^https?://#i', $url)) {
+                return $url;
+            }
+        }
 
-        return preg_match('#^https?://#i', $url) ? $url : null;
+        return null;
+    }
+
+    /** Block types drawn as one big button. */
+    public const BUTTON_TYPES = ['link', 'app'];
+
+    /**
+     * A button without an address: pressing it does nothing. The public page and the preview leave it out, and it cannot be
+     * made any more (BioLinkController). A block stored that way before stays in the editor, where it can get its address.
+     */
+    public function isDeadButton(): bool
+    {
+        return match ($this->type) {
+            'link' => SafeContent::url($this->url) === '#',
+            'app' => $this->appTarget('') === null,
+            default => false,
+        };
     }
 
     /**

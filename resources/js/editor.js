@@ -5,6 +5,7 @@ import { payCheck, emptyPay } from './pay-shared.js';
 import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFailure } from './drop-move.js';
 import { addOnce, removeById, postToPreview } from './editor-safe.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
+import { isDeadButton } from './block-address.js';
 import PAY_FORMATS from '../pay/formats.json';
 import { loadOpenCollections, saveOpenCollections, withCollection } from './open-collections.js';
 
@@ -21,11 +22,16 @@ const csrf = () => document.head.querySelector('meta[name="csrf-token"]')?.conte
 // say so before the upload, in the member's language. Icons and the QR logo take SVG and do not use this.
 const isSvg = (file) => !!file && (file.type === 'image/svg+xml' || /\.svgz?$/i.test(file.name || ''));
 const RASTER_ONLY = () => (CONFIG.uploads || {}).rasterOnly || 'SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.';
-// A picture over the server's limit, said before the upload in the member's language.
-const tooBig = (mb) => String((CONFIG.uploads || {}).tooBig || 'Pictures can be up to :size MB.').replace(':size', mb);
+// A file over the server's limit (Hop\Bio\Support\UploadLimits, the same numbers), said before the upload in the member's
+// language: tooBig(file, 'icon') is the sentence to show, or '' when the size is fine.
+const tooBig = (file, kind) => {
+    const up = CONFIG.uploads || {}, max = (up.max || {})[kind];
+    return max && file.size > max ? (up.tooBig || {})[kind] || up.tooLarge || 'The file is too large.' : '';
+};
 // The reason an upload was refused (422 names the field), not only "Upload failed".
-const uploadError = (data, field, status) => data?.errors?.[field]?.[0] || data?.message
-    || (status === 413 ? (CONFIG.uploads || {}).tooLarge || 'The file is too large.' : (CONFIG.uploads || {}).failed || 'Upload failed');
+// 413 comes from PHP or the web server in front of it, so its text is not ours.
+const uploadError = (data, field, status) => data?.errors?.[field]?.[0]
+    || (status === 413 ? (CONFIG.uploads || {}).tooLarge || 'The file is too large.' : data?.message || (CONFIG.uploads || {}).failed || 'Upload failed');
 // The screen-reader line after a block or social icon moved, in the member's language (CONFIG.reorder.moved).
 const movedTo = (name, position, total) => String((CONFIG.reorder || {}).moved || ':name moved to position :position of :total')
     .replace(/:(name|position|total)/g, (m, k) => ({ name, position, total })[k]);
@@ -237,10 +243,7 @@ window.bioEditorV2 = function() {
         get isBlockValid() {
             if (!this.editingBlock) return false;
             if (this.editingBlock._urlError) return false;
-            if (this.editingBlock.type === 'link') {
-                return !!(this.editingBlock.url && String(this.editingBlock.url).trim());
-            }
-            return true;
+            return !isDeadButton(this.editingBlock);
         },
         init() {
             // Expose bioPage to window for child components (like qrGenerator)
@@ -1032,8 +1035,6 @@ window.bioEditorV2 = function() {
                 } else if (response.status === 422) {
                     this.editingBlock._urlError = data.message || 'This URL is not allowed.';
                     this.showNotification(this.editingBlock._urlError, 'error');
-                } else if (response.status === 429) {
-                    this.showNotification('Too many links created. Please wait a moment.', 'error');
                 } else {
                     this.showNotification(data.message || 'The shortener could not make a short link right now. Your original URL was kept.', 'info');
                 }
@@ -1110,6 +1111,10 @@ window.bioEditorV2 = function() {
                     this.showNotification(`URL doesn't match ${brandName}. Please enter a valid ${brandName} URL.`, 'error');
                     return;
                 }
+            }
+            if (this.editingBlock.type === 'app' && isDeadButton(this.editingBlock)) {
+                this.showNotification((CONFIG.ui || {}).needsAddress || 'Add an address first. A button without one opens nothing.', 'error');
+                return;
             }
             if (this.editingBlock.type === 'youtube') {
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
@@ -1270,9 +1275,8 @@ window.bioEditorV2 = function() {
         async uploadAvatar(event) {
             const file = event.target.files[0];
             if (!file) return;
-            // The server takes up to 8 MB and shrinks it (uploadAvatar)
-            if (file.size > 8 * 1024 * 1024) {
-                this.showNotification(tooBig(8), 'error');
+            if (tooBig(file, 'avatar')) {
+                this.showNotification(tooBig(file, 'avatar'), 'error');
                 event.target.value = '';
                 return;
             }
@@ -1457,17 +1461,19 @@ window.bioEditorV2 = function() {
         uploadBlockMedia(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const kind = this.editingBlock?.type === 'pdf' ? 'pdf' : 'audio';
+            if (tooBig(file, kind)) { this.showNotification(tooBig(file, kind), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('file', file);
             formData.append('_token', csrf());
             fetch(bioEditorUrl('/upload-media'), { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData })
-            .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
-            .then(({ ok, data }) => {
+            .then(async res => ({ ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) }))
+            .then(({ ok, status, data }) => {
                 if (ok && data.url) {
                     this.editingBlock.content = data.url;
                     this.showNotification('Uploaded!', 'success');
                 } else {
-                    throw new Error(data.errors?.file?.[0] || data.message || 'Upload failed');
+                    throw new Error(uploadError(data, 'file', status));
                 }
             })
             .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
@@ -1478,7 +1484,7 @@ window.bioEditorV2 = function() {
             const files = Array.from(event.target.files || []).slice(0, 10 - (this.editingBlock.settings?.images || []).length);
             event.target.value = '';
             files.forEach(file => {
-                if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); return; }
+                if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); return; }
                 const formData = new FormData();
                 formData.append('image', file);
                 formData.append('_token', csrf());
@@ -1497,6 +1503,8 @@ window.bioEditorV2 = function() {
         setCarouselCaption(i, value) {
             this.setProductSetting('images', (this.editingBlock.settings?.images || []).map((img, k) => k === i ? Object.assign({}, img, { caption: value }) : img));
         },
+        // A button without an address is not on the page: the list says so.
+        isDeadButton,
         // 'scheduled' before publish_at, 'expired' after expire_at, null when live (same rule as the server).
         scheduleState(block) {
             const now = Date.now();
@@ -1525,7 +1533,7 @@ window.bioEditorV2 = function() {
         uploadPageImage(field, event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1551,7 +1559,7 @@ window.bioEditorV2 = function() {
         uploadCoverImage(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1571,7 +1579,7 @@ window.bioEditorV2 = function() {
         uploadBackgroundImage(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1786,6 +1794,41 @@ window.bioEditorV2 = function() {
             if (saved.bioPage?.slug && saved.bioPage.slug !== window.bioEditorSlug) {
                 window.bioEditorSlug = saved.bioPage.slug;
                 this.previewUrl = bioEditorUrl('/preview');
+            }
+        },
+        // Settings > Page address. It has its own button instead of the autosave: a half typed address must never be saved.
+        // Answers what went wrong, or '' when the page has its new address.
+        async renamePage(slug, event) {
+            const words = CONFIG.rename || {};
+            slug = String(slug || '').trim().toLowerCase();
+            if (slug === '' || slug === window.bioEditorSlug) return '';
+            if (!(await confirmDialog({ ...say('renamePage', { slug }), anchor: event?.currentTarget }))) return '';
+            if (this._saveInFlight) return words.wait || 'Please wait for the current save, then try again.';
+            this._saveInFlight = true;
+            try {
+                const response = await fetch(bioEditorUrl(''), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+                    body: JSON.stringify({ slug, base_updated_at: this._baseUpdatedAt }),
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) return data.errors?.slug?.[0] || data.message || words.failed || 'The address could not be changed. Try again.';
+                const old = window.bioEditorSlug, saved = data.bioPage?.slug || slug;
+                this.noteRevision(data.bioPage?.updated_at);
+                window.bioEditorSlug = saved;
+                this._pageSnap.slug = JSON.stringify(saved); // the server already has it
+                this.bioPage.slug = saved;
+                this.previewUrl = bioEditorUrl('/preview');
+                this.pages = this.pages.map(pg => (pg.slug === old ? { ...pg, slug: saved } : pg));
+                history.replaceState(history.state, '', bioEditorUrl('/edit') + location.search);
+                this.showNotification(words.done || 'The page has its new address.', 'success');
+                return '';
+            } catch (e) {
+                return words.failed || 'The address could not be changed. Try again.';
+            } finally {
+                this._saveInFlight = false;
+                this.checkForChanges();
+                this.scheduleAutosave();
             }
         },
         async saveBlocks() {
@@ -2261,8 +2304,9 @@ window.bioEditorV2 = function() {
                 this.showNotification(isSvg(file) ? RASTER_ONLY() : 'Please select an image file', 'error');
                 return;
             }
-            if (file.size > 10 * 1024 * 1024) {
-                this.showNotification(tooBig(10), 'error');
+            if (tooBig(file, 'image')) {
+                this.showNotification(tooBig(file, 'image'), 'error');
+                event.target.value = '';
                 return;
             }
             const formData = new FormData();
@@ -2293,7 +2337,7 @@ window.bioEditorV2 = function() {
         async uploadImageBlock(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             this.saving = true;
             const formData = new FormData();
             formData.append('image', file);
@@ -2527,8 +2571,8 @@ window.bioEditorV2 = function() {
         async uploadCustomIcon(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (file.size > 1024 * 1024) {
-                this.showNotification('Icon must be less than 1MB', 'error');
+            if (tooBig(file, 'icon')) {
+                this.showNotification(tooBig(file, 'icon'), 'error');
                 event.target.value = '';
                 return;
             }
@@ -2543,7 +2587,7 @@ window.bioEditorV2 = function() {
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || !data.success || !data.icon_url) {
                     // 422 carries the reason (for example an SVG with scripts); show it instead of a generic failure
-                    throw new Error(data.errors?.icon?.[0] || data.message || (response.status === 413 ? 'The file is too large.' : 'Upload failed'));
+                    throw new Error(uploadError(data, 'icon', response.status));
                 }
                 const targetBlock = this.iconPickerBlock || this.editingBlock;
                 if (targetBlock) {

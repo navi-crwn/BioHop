@@ -995,7 +995,7 @@
         </template>
         <!-- Link Blocks -->
         <div class="blocks-container" :class="'shape-' + (design.buttonShape || 'rounded-sm') + ' shadow-' + (design.buttonShadow || 'md')" x-ref="blocksContainer">
-            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b))" :key="block.id">
+            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b) && (b.is_new || !isDeadButton(b)))" :key="block.id">
                 <div>
                     <!-- Link Block -->
                     <template x-if="['link', 'app'].includes(block.type)">

@@ -16,10 +16,10 @@
                 <section x-show="step === 1" class="bw-step">
                     <h1 class="bw-title">{{ __('Pick your address') }}</h1>
                     <p class="bw-lead">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => $slugMin]) }}</p>
-                    <label class="bw-field hop-field-box"><span class="bw-prefix">{{ public_host() }}/b/</span><input type="text" x-model="slug" @input.debounce.400ms="checkSlug()" minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your address') }}"></label>
+                    <label class="bw-field hop-field-box"><span class="bw-prefix">{{ public_host() }}/b/</span><input type="text" x-model="slug" @input="slugTyped()" @input.debounce.400ms="checkSlug()" :aria-invalid="String(available === false)" aria-describedby="bw-slug-problem" minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your address') }}"></label>
                     <p class="bw-hint" x-show="checking">{{ __('Checking…') }}</p>
                     <p class="bw-hint ok" x-show="!checking && available === true" x-cloak>✓ {{ __('Available') }}</p>
-                    <p class="bw-hint bad" x-show="!checking && available === false" x-cloak x-text="'✗ ' + (slugMessage || '{{ __('Already taken') }}')"></p>
+                    <p class="bw-hint bad" id="bw-slug-problem" aria-live="polite" x-show="!checking && available === false" x-cloak x-text="'✗ ' + (slugMessage || @js(__('Already taken')))"></p>
                     <p class="bw-hint"><a href="{{ route('bio.import') }}">{{ __('Coming from Linktree? Import your page.') }}</a></p>
                 </section>
                 {{-- 2 goal --}}
@@ -133,6 +133,7 @@
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
     ]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @push('scripts')
+    @include('bio::partials.slug-rule')
     <script nonce="{{ Vite::cspNonce() }}">
     function bioWizard() {
         const C = JSON.parse(document.getElementById('bio-wizard-config').textContent);
@@ -145,7 +146,7 @@
             init() {
                 try {
                     const s = JSON.parse(sessionStorage.getItem('bio-wizard') || 'null');
-                    if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) this.checkSlug(); }
+                    if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) { if (bioSlug.problem(this.slug)) this.step = 1; this.checkSlug(); } }
                 } catch (e) {}
                 this.$watch(() => JSON.stringify(this.saved.map(k => this[k])), () => {
                     try { sessionStorage.setItem('bio-wizard', JSON.stringify(Object.fromEntries(this.saved.map(k => [k, this[k]])))); } catch (e) {}
@@ -158,19 +159,31 @@
                 if (this.step === 4) this.links = ['', '', ''];
                 this.step++;
             },
+            // What the address lacks is said while it is typed; "is it free?" is asked once the typing stops. Until the answer
+            // is in, the old answer does not count.
+            slugTyped() {
+                const problem = bioSlug.problem(this.slug);
+                this.slugTurn++;
+                this.available = problem ? false : null;
+                this.slugMessage = problem;
+                this.checking = !problem && this.slug.trim() !== '';
+            },
+            slugTurn: 0,
             async checkSlug() {
-                const s = this.slug.trim().toLowerCase();
-                if (s.length < 3) { this.available = null; return; }
-                this.checking = true;
-                try { const r = await fetch(C.checkUrl + '?slug=' + encodeURIComponent(s), { headers: { Accept: 'application/json' } }); const d = await r.json(); this.available = !!d.available; this.slugMessage = d.message || ''; }
-                catch (e) { this.available = null; }
-                finally { this.checking = false; }
+                const turn = ++this.slugTurn;
+                this.checking = !bioSlug.problem(this.slug) && this.slug.trim() !== '';
+                const answer = await bioSlug.check(this.slug);
+                if (turn !== this.slugTurn) return; // typed on meanwhile
+                this.available = answer.available;
+                this.slugMessage = answer.message;
+                this.checking = false;
             },
             togglePlatform(id) { if (this.picked[id] !== undefined) { delete this.picked[id]; this.picked = { ...this.picked }; } else if (Object.keys(this.picked).length < this.maxSocials) { this.picked = { ...this.picked, [id]: '' }; } },
-            pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
-            blocker() { return this.step === 1 ? '{{ __('Choose a free address to continue.') }}' : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
+            pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } if (f.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['avatar'] }}) { e.target.value = ''; this.error = @js(\Hop\Bio\Support\UploadLimits::message('avatar')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
+            blocker() { return this.step === 1 ? (this.slugMessage || @js(__('Choose a free address to continue.'))) : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
             canContinue() {
-                if (this.step === 1) return this.slug.trim().length >= 3 && this.available !== false;
+                // no answer from the server (available is null) does not hold anybody up: it checks again when the page is made
+                if (this.step === 1) return this.slug.trim() !== '' && !this.checking && this.available !== false;
                 if (this.step === 5) return this.title.trim().length > 0;
                 return true;
             },
@@ -204,7 +217,8 @@
                 if (this.avatarFile) fd.append('avatar', this.avatarFile);
                 try {
                     const r = await fetch(C.submitUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
-                    const d = await r.json();
+                    const d = await r.json().catch(() => ({})); // a refusal by the web server (413) is a page, not JSON
+                    if (r.status === 413) { this.error = @js(__('The file is too large.')); this.busy = false; return; }
                     if (!r.ok) { this.error = d.message || Object.values(d.errors || {}).flat().join(' '); this.busy = false; return; }
                     try { sessionStorage.removeItem('bio-wizard'); } catch (e) {}
                     window.location.href = d.redirect;

@@ -117,6 +117,8 @@ class PublicBioController extends Controller
                 return view('bio::age-verify', compact('bioPage'));
             }
         }
+        // A button without an address is not drawn, and it does not count as a block or keep a collection open.
+        $bioPage->setRelation('links', $bioPage->links->reject(fn (BioLink $link) => $link->isDeadButton())->values());
         $embed = (bool) $request->attributes->get('hop.embed');
         // An anonymous visit to a plain page may be served from the edge for a minute. The visit is then counted by a
         // beacon from the page (view()), because the server does not see the visitors a cache answers.

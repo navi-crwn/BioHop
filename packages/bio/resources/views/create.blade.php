@@ -41,19 +41,20 @@
                                         minlength="{{ \App\Support\BioLimits::slugMin(auth()->user()) }}"
                                         maxlength="20"
                                         x-model="slug"
-                                        @input.debounce.500ms="checkSlug()"
+                                        @input="slugTyped()" @input.debounce.400ms="checkSlug()"
+                                        :aria-invalid="String(available === false)" aria-describedby="slug-problem"
                                         class="input flex-1"
                                     >
                                 </div>
-                                <p class="mt-1 text-xs text-muted">Only letters and numbers ({{ \App\Support\BioLimits::slugMin(auth()->user()) }}-20 characters)</p>
+                                <p class="mt-1 text-xs text-muted">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => \App\Support\BioLimits::slugMin(auth()->user())]) }}</p>
                                 <div class="mt-2 text-sm" x-show="checking">
-                                    <span class="text-muted">Checking availability…</span>
+                                    <span class="text-muted">{{ __('Checking…') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === true" x-cloak>
-                                    <span class="text-emerald-600 dark:text-emerald-400">✓ Available!</span>
+                                    <span class="text-emerald-600 dark:text-emerald-400">✓ {{ __('Available') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === false" x-cloak>
-                                    <span class="text-rose-500" x-text="'✗ ' + (message || 'Already taken')">✗ Already taken</span>
+                                    <span class="text-rose-500" id="slug-problem" aria-live="polite" x-text="'✗ ' + (message || @js(__('Already taken')))"></span>
                                 </div>
                                 @error('slug')
                                     <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
@@ -309,31 +310,32 @@
             </div>
         </div>
     </div>
+    @include('bio::partials.slug-rule')
     <script nonce="{{ Vite::cspNonce() }}">
         function slugChecker() {
             return {
-                slug: '',
+                slug: @js(old('slug', '')), // a refused form comes back with the address that was typed
                 checking: false,
                 available: null,
                 message: '',
-                checkSlug() {
-                    if (this.slug.length < {{ \App\Support\BioLimits::slugMin(auth()->user()) }}) {
-                        this.available = null;
-                        return;
-                    }
-                    this.checking = true;
-                    fetch(`/bio/check-slug?slug=${this.slug}`)
-                        .then(response => response.json())
-                        .then(data => {
-                            this.available = data.available;
-                            this.message = data.message || '';
-                            this.checking = false;
-                            if (data.available) {
-                                window.dispatchEvent(new CustomEvent('slug-available', { 
-                                    detail: { slug: this.slug } 
-                                }));
-                            }
-                        });
+                turn: 0,
+                // What the address lacks is said while it is typed; "is it free?" once the typing stops.
+                slugTyped() {
+                    const problem = bioSlug.problem(this.slug);
+                    this.turn++;
+                    this.available = problem ? false : null;
+                    this.message = problem;
+                    this.checking = !problem && this.slug.trim() !== '';
+                },
+                async checkSlug() {
+                    const turn = ++this.turn, slug = bioSlug.clean(this.slug);
+                    this.checking = !bioSlug.problem(slug) && slug !== '';
+                    const answer = await bioSlug.check(slug);
+                    if (turn !== this.turn) return; // typed on meanwhile
+                    this.available = answer.available;
+                    this.message = answer.message;
+                    this.checking = false;
+                    if (answer.available) window.dispatchEvent(new CustomEvent('slug-available', { detail: { slug } }));
                 }
             };
         }
@@ -385,10 +387,11 @@
                 uploadLogo(event) {
                     const file = event.target.files[0];
                     if (!file) return;
-                    if (file.size > 1024 * 1024) {
+                    if (file.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['logo'] }}) {
                         const notification = document.createElement('div');
                         notification.className = 'fixed top-4 right-4 z-50 rounded-lg bg-red-600 p-4 text-white shadow-2xl';
-                        notification.innerHTML = '<p class="font-medium">⚠ File size must be less than 1MB</p>';
+                        notification.setAttribute('role', 'alert');
+                        notification.textContent = @js(\Hop\Bio\Support\UploadLimits::message('logo'));
                         document.body.appendChild(notification);
                         setTimeout(() => notification.remove(), 3000);
                         return;

@@ -22,11 +22,12 @@
         'indexingNotice' => (bool) session('bio_indexing_notice'),
         // The editor's confirm dialogs (resources/js/dialogs.js): titles and messages in the member's language.
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
-        'blockText' => ['music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
+        'blockText' => ['audio' => [__('Audio clip'), __('Your own recording, up to :size MB', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])], 'music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
         // The receive-payment block: the module's own format list with its forms (resources/pay/formats.json), and the words for them.
         'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages()],
         'dialogs' => [
             'deletePage' => ['title' => __('Delete this page?'), 'message' => __('The page, its blocks and its click counts are deleted for good. This cannot be undone.')],
+            'renamePage' => ['title' => __('Change the address to :slug?'), 'message' => __('The old address stops working right away, also on printed QR codes and in links you already shared. Somebody else can take it.'), 'ok' => __('Change address')],
             'deleteBlock' => ['title' => __('Delete this block?'), 'message' => __('Its click count is deleted with it. Archive keeps the clicks and can be undone.')],
             'deleteBlocks' => ['title' => __('Delete :count blocks?'), 'message' => __('Their click counts are deleted with them. Archive keeps the clicks and can be undone.'), 'ok' => __('Delete :count blocks')],
             'deleteArchived' => ['title' => __('Delete this archived block for good?'), 'message' => __('Its click count is deleted with it. This cannot be undone.')],
@@ -36,7 +37,7 @@
         'pages' => auth()->user()->bioPages()->orderBy('title')->get(['slug', 'title'])->map(fn ($p) => ['slug' => $p->slug, 'title' => $p->title])->values(),
         'familyHosts' => \App\Bio\FamilyUrls::hosts(),
         // Said before uploading an SVG where only pictures are taken (profile picture, images, cover, background, favicon).
-        'uploads' => ['rasterOnly' => __('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.'), 'tooLarge' => __('The file is too large.'), 'failed' => __('Upload failed'), 'imageFailed' => __('Failed to upload image: :reason'), 'tooBig' => __('Pictures can be up to :size MB.')],
+        'uploads' => ['rasterOnly' => __('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.'), 'tooLarge' => __('The file is too large.'), 'failed' => __('Upload failed'), 'imageFailed' => __('Failed to upload image: :reason'), 'max' => $uploadMax = \Hop\Bio\Support\UploadLimits::bytes(), 'tooBig' => collect($uploadMax)->map(fn ($bytes, $kind) => \Hop\Bio\Support\UploadLimits::message($kind))->all()],
         // Drag and drop of blocks and social icons: a refused drop, an expired session, a block that no longer exists,
         // a new order that could not be saved, and the screen-reader line after a move (:name, :position, :total).
         'reorder' => [
@@ -50,10 +51,12 @@
         // Words of the block form's sections and its checks, and of the Settings sections.
         'ui' => [
             'tabContent' => __('Content'), 'tabLook' => __('Look'), 'tabSchedule' => __('Schedule'), 'tabAdvanced' => __('Advanced'), 'blockTabs' => __('Block sections'),
+            'needsAddress' => __('Add an address first. A button without one opens nothing.'),
             'scheduleOrder' => __('The end time must be after the time it goes live.'),
             'musicRequired' => __('Music URL is required'), 'musicInvalid' => __('Please enter a Spotify, SoundCloud, Apple Music or YouTube Music URL'),
             'setSearch' => __('Search & sharing'), 'setPrivacy' => __('Privacy'), 'setTools' => __('Tools'), 'setSafety' => __('Versions'),
         ],
+        'rename' => ['done' => __('The page has its new address.'), 'failed' => __('The address could not be changed. Try again.'), 'wait' => __('Please wait for the current save, then try again.')],
         // The link picker (LinkHop): what to say when the list cannot be loaded.
         'linkhop' => ['failed' => __('LinkHop is not reachable right now. You can still paste any URL.')],
         // "Choose from PixelHop" (BIO_PIXELHOP_PICKER): the proxy route and the words the dialog needs; null = uploads only.
@@ -71,6 +74,7 @@
         ] : null,
     ];
 @endphp
+@include('bio::partials.slug-rule')
 <script type="application/json" id="bio-editor-config">{!! json_encode($editorConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 <div class="bio-editor" :class="{ 'preview-open': previewOpen }" x-data="window.bioEditorV2()" @keydown.escape.window="previewOpen = false" @keydown.window="if ((($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k')) { $event.preventDefault(); paletteOpen ? closePalette() : openPalette(); }">
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" x-text="announcement"></div>
@@ -233,7 +237,7 @@
                         <input aria-label="Upload custom icon" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml,.svg" @change="uploadCustomIcon($event)" 
                                class="flex-1 text-sm editor-text-muted file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-medium hover:file:bg-blue-700">
                     </div>
-                    <p class="text-xs editor-text-muted mt-1">PNG, JPG, or SVG. Max 1MB.</p>
+                    <p class="text-xs editor-text-muted mt-1">{{ __('PNG, JPG or SVG, up to :size MB.', ['size' => \Hop\Bio\Support\UploadLimits::mb('icon')]) }}</p>
                     @if (\Hop\Bio\Support\PixelHopMedia::enabled())
                     <button type="button" x-show="pixelhopAvailable()" @click="openPixelHop('icon')" class="btn btn-secondary w-full text-sm py-2 mt-2">{{ __('Choose from PixelHop') }}</button>
                     @endif
@@ -739,7 +743,7 @@
                             <div class="space-y-3">
                                 <input aria-label="Upload file" type="file" class="hidden" x-ref="mediaInput" :accept="editingBlock.type === 'audio' ? 'audio/mpeg,audio/mp4,audio/ogg,audio/wav,.mp3,.m4a,.ogg,.wav' : 'application/pdf,.pdf'" @change="uploadBlockMedia($event)">
                                 <button type="button" class="btn btn-secondary text-sm py-2 w-full" @click="$refs.mediaInput.click()" x-text="editingBlock.content ? 'Replace file' : (editingBlock.type === 'audio' ? 'Upload audio clip' : 'Upload PDF')"></button>
-                                <p class="text-xs editor-text-muted" x-text="editingBlock.type === 'audio' ? 'MP3, M4A, OGG or WAV, up to 12 MB. It never plays by itself.' : 'A PDF up to 15 MB (menu, price list, catalogue). It opens in a new tab.'"></p>
+                                <p class="text-xs editor-text-muted" x-text="editingBlock.type === 'audio' ? @js(__('MP3, M4A, OGG or WAV, up to :size MB. It never plays by itself.', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])) : @js(__('A PDF up to :size MB (menu, price list, catalogue). It opens in a new tab.', ['size' => \Hop\Bio\Support\UploadLimits::mb('pdf')]))"></p>
                                 <audio controls preload="none" class="w-full" :src="editingBlock.content" x-show="editingBlock.type === 'audio' && editingBlock.content"></audio>
                                 <p class="text-xs" x-show="editingBlock.type === 'pdf' && editingBlock.content"><a :href="editingBlock.content" target="_blank" rel="noopener" class="underline">Open the uploaded PDF</a></p>
                             </div>

@@ -88,9 +88,6 @@ class BioLinkController extends Controller
         }
     }
 
-    /**
-     * Block changes count as a page change, so another editor tab sees a conflict (L2).
-     */
     /** A carousel picture: an upload here, an https picture address, or one of the member's own PixelHop pictures. */
     private static function carouselImageRule(): array
     {
@@ -98,6 +95,24 @@ class BioLinkController extends Controller
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
     }
 
+    /**
+     * A link or app button needs an address, or it is a dead button on the page. The editor makes a block only when its form
+     * is complete, so this stops other callers. A block that already had none (made before this check) can still be switched
+     * off, renamed or moved; what is refused is making one, and taking the address away.
+     */
+    private function assertOpensSomewhere(array $data, ?BioLink $link): void
+    {
+        $after = (new BioLink)->forceFill([
+            'type' => $data['type'] ?? $link?->type,
+            'url' => array_key_exists('url', $data) ? $data['url'] : $link?->url,
+            'settings' => array_key_exists('settings', $data) ? $data['settings'] : $link?->settings,
+        ]);
+        if ($after->isDeadButton() && ! $link?->isDeadButton()) {
+            throw ValidationException::withMessages([$after->type === 'app' ? 'settings.web' : 'url' => __('Add an address first. A button without one opens nothing.')]);
+        }
+    }
+
+    /** Block changes count as a page change, so another editor tab sees a conflict (L2). */
     private function touchPage(BioPage $bioPage): string
     {
         $bioPage->touch();
@@ -288,6 +303,7 @@ class BioLinkController extends Controller
         }
         $validated = $this->normalizePay($validated, null);
         $this->assertSafe($validated);
+        $this->assertOpensSomewhere($validated, null);
         $this->assertOwnMedia($validated);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
         $maxOrder = $bioPage->links()->max('order') ?? 0;
@@ -437,6 +453,7 @@ class BioLinkController extends Controller
         ]);
         $validated = $this->normalizePay($validated, $bioLink);
         $this->assertSafe($validated);
+        $this->assertOpensSomewhere($validated, $bioLink);
         $this->assertOwnMedia($validated, $bioLink);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
         if (! empty($validated['is_active']) && ! $bioLink->is_active && AbuseFlag::locks('bio_link', $bioLink->id)) {

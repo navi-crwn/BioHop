@@ -5,6 +5,25 @@
             <button type="button" role="tab" :id="'settings-tab-' + s[0]" :aria-selected="String(group === s[0])" :tabindex="group === s[0] ? 0 : -1" :class="{ 'is-active': group === s[0] }" @click="select(s[0])" x-text="label(s[0])"></button>
         </template>
     </nav>
+<!-- Page address: its own button, never the autosave -->
+<div data-settings-section="search" x-show="group === 'search'" x-cloak class="editor-card" x-data="{ slug: bioPage.slug, problem: '', busy: false,
+    get changed() { return bioSlug.clean(this.slug) !== '' && bioSlug.clean(this.slug) !== bioPage.slug; },
+    typed() { this.problem = this.changed ? bioSlug.problem(this.slug) : ''; },
+    async check(value) { if (!this.changed || this.problem) return; const a = await bioSlug.check(value, bioPage.slug); if (a.available === false && value === this.slug) this.problem = a.message; },
+    async save(event) { this.busy = true; this.problem = await renamePage(this.slug, event); if (!this.problem && !this.changed) this.slug = bioPage.slug; this.busy = false; } }">
+    <div class="editor-card-header">
+        <h3 class="editor-card-title">{{ __('Page address') }}</h3>
+    </div>
+    <div class="form-group">
+        <label for="bfsettin-slug" class="form-label">{{ public_host() }}/b/</label>
+        <div class="flex flex-wrap items-center gap-2">
+            <input id="bfsettin-slug" type="text" x-model="slug" @input="typed()" @input.debounce.400ms="check($event.target.value)" @keydown.enter.prevent="changed && !problem && save($event)" class="form-input min-w-0 flex-1" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" :aria-invalid="String(problem !== '')" aria-describedby="bfsettin-slug-hint bfsettin-slug-problem">
+            <button type="button" class="btn-soft btn-sm" :disabled="busy || !changed || problem !== ''" @click="save($event)">{{ __('Change address') }}</button>
+        </div>
+        <p id="bfsettin-slug-problem" class="be-field-error" aria-live="polite" x-show="problem" x-cloak x-text="problem"></p>
+        <p id="bfsettin-slug-hint" class="text-xs editor-text-muted mt-1">{{ __('The old address stops working as soon as you change it.') }}</p>
+    </div>
+</div>
 <!-- SEO Settings with Google Preview -->
 <div data-settings-section="search" x-show="group === 'search'" x-cloak class="editor-card">
     <div class="editor-card-header">

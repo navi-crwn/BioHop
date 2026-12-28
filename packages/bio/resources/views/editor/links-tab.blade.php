@@ -78,7 +78,7 @@
                                 </template>
                                 <template x-if="item.type !== 'collection'">
                                     <div class="text-xs editor-text-muted truncate">
-                                        <span x-show="collectionOf(idx)" class="be-in-collection">in <b x-text="collectionOf(idx) ? getBlockDisplayTitle(collectionOf(idx)) : ''"></b> · </span><span x-text="item.url || item.type"></span>
+                                        <span x-show="collectionOf(idx)" class="be-in-collection">in <b x-text="collectionOf(idx) ? getBlockDisplayTitle(collectionOf(idx)) : ''"></b> · </span><span x-text="isDeadButton(item) ? @js(__('No address yet, so it is not on your page')) : (item.url || item.type)" :class="{ 'text-amber-700 dark:text-amber-300': isDeadButton(item) }"></span>
                                     </div>
                                 </template>
                             </div>
