@@ -12,7 +12,7 @@
         'bioPage' => \Illuminate\Support\Arr::except($bioPage->toArray(), ['links']),
         'blocks' => $bioPage->links->whereNull('archived_at')->sortBy('order')->values()->each(fn ($l) => in_array($l->type, ['product', 'goal'], true) ? $l->setAttribute('content_version', $l->contentVersion()) : null),
         'archived' => $bioPage->links->whereNotNull('archived_at')->sortByDesc('archived_at')->values(),
-        'platforms' => config('brands.platforms', []),
+        'platforms' => \Hop\Bio\Support\Brands::platforms(),
         'themes' => \Hop\Bio\Support\BioThemes::picker(),
         'defaults' => config('bio-themes.defaults'),
         'previewUrl' => route('bio.preview', $bioPage),

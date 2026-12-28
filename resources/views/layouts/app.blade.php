@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ trim(($pageTitle ?? '') ?: config('app.name').' - One link in bio for everything you do') }}</title>
+        <title>{{ trim(($pageTitle ?? '') ?: config('app.name').' - '.__('One link in bio for everything you do')) }}</title>
         <meta name="description" content="Build and manage your link-in-bio pages, blocks and analytics in BioHop.">
         <link rel="icon" href="{{ route('brand.favicon') }}" type="image/svg+xml">
         {{-- Signed-in screens (dashboard, editor, settings) stay out of search; robots.txt also keeps crawlers away. --}}

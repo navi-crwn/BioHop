@@ -75,7 +75,7 @@ const BLOCK_CATALOG = [
         ['countdown', tr('Countdown'), tr('Time left to a launch or sale'), '#0891b2', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'timer event launch'],
         ['vcard', tr('Contact card'), tr('A button that saves you to contacts'), '#0d9488', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', 'add', 'vcard phone address book'],
         ['map', tr('Location'), tr('A map with an address'), '#0d9488', 'M17.7 16.7L13.4 20.9a2 2 0 01-2.8 0l-4.2-4.2a8 8 0 1111.3 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z', 'add', 'address place'],
-        ['faq', 'FAQ', tr('Questions that open to answers'), '#6366f1', 'M8.2 9a3 3 0 115.8 1c-.7 1-2 1.3-2 2.5M12 17h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'questions answers help'],
+        ['faq', tr('FAQ'), tr('Questions that open to answers'), '#6366f1', 'M8.2 9a3 3 0 115.8 1c-.7 1-2 1.3-2 2.5M12 17h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'questions answers help'],
     ]],
 ];
 // Names and hints the server translated (CONFIG.blockText: type => [name, hint]) replace the English ones.
@@ -935,7 +935,7 @@ window.bioEditorV2 = function() {
                 'html': tr('Custom HTML'),
                 'countdown': tr('Countdown timer'),
                 'map': tr('Location'),
-                'faq': 'FAQ',
+                'faq': tr('FAQ'),
                 'product': tr('Product'),
                 'collection': tr('Collection'),
                 'app': tr('Get the app'),
