@@ -411,13 +411,14 @@ class BioLink extends Model
     }
 
     /**
-     * A fingerprint of what the block holds, without the click count and the update time (a click moves both).
+     * A fingerprint of what the block holds, without the click count and the update time (a click moves both) and without
+     * its place in the list, which is saved on its own.
      * A page that edits the block sends the one it was shown, and the block is refused when it no longer matches.
      */
     public function contentVersion(): string
     {
         // only the table's own content columns: a count added by withCount() or a loaded relation must not change it
-        return sha1(json_encode(Arr::except(Arr::only($this->getAttributes(), array_merge(['id'], $this->getFillable())), ['click_count'])));
+        return sha1(json_encode(Arr::except(Arr::only($this->getAttributes(), array_merge(['id'], $this->getFillable())), ['click_count', 'order'])));
     }
 
     public function scopeNotArchived($query)

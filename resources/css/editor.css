@@ -209,9 +209,12 @@
 }
 
 /* save problems: shown where you are working, with a way to retry */
-.bio-editor .be-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 18px 0; padding: 10px 14px; border-radius: 12px; font-size: 13px; color: #991b1b; background: rgb(239 68 68 / .1); border: 1px solid rgb(239 68 68 / .3); }
+.bio-editor .be-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 18px 16px; padding: 10px 14px; border-radius: 12px; font-size: 13px; color: #991b1b; background: rgb(239 68 68 / .1); border: 1px solid rgb(239 68 68 / .3); }
 .dark .bio-editor .be-error { color: #fecaca; }
 .bio-editor .be-error button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 600; }
+/* a question with two answers: it stays in sight, also far down the list */
+.bio-editor .be-error:has(.be-error-choice) { flex-wrap: wrap; position: sticky; top: var(--editor-top); z-index: 21; background: linear-gradient(rgb(239 68 68 / .1) 0 0), var(--editor-panel-bg); }
+.bio-editor .be-error-choice { display: flex; flex-wrap: wrap; gap: 8px; }
 .bio-editor .be-field-error { margin-top: 4px; font-size: 12px; color: #dc2626; }
 .dark .bio-editor .be-field-error { color: #fca5a5; }
 /* why a moderator switched a block or page off; it wraps, also in the narrow block list */

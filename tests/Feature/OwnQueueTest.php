@@ -27,7 +27,7 @@ test('jobs go to the queue of this app, and its worker leaves the others alone',
     expect(DB::table('jobs')->orderBy('id')->pluck('queue')->all())->toBe(['default', 'biohop'])
         ->and((include config_path('queue.php'))['connections']['redis']['queue'])->toBe('biohop');
 
-    $this->artisan('queue:work', ['--stop-when-empty' => true])->assertSuccessful();
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--memory' => 2048])->assertSuccessful();
     expect(DB::table('jobs')->get(['id', 'attempts'])->map(fn ($j) => (array) $j)->all())->toBe([['id' => $theirs, 'attempts' => 0]])
         ->and(cache('queue:heartbeat'))->not->toBeNull()->and(DB::table('failed_jobs')->count())->toBe(0);
 });

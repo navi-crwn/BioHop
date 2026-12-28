@@ -1693,5 +1693,15 @@
     "Video player": "Player de vídeo",
     "Too many requests in a short time. Try again in :seconds seconds.": "Muitas solicitações em pouco tempo. Tente de novo em :seconds segundos.",
     "Custom CSS is too long. Keep it under :max KB.": "O CSS personalizado é longo demais. Mantenha abaixo de :max KB.",
-    "Choose a date between 1970 and 2037.": "Escolha uma data entre 1970 e 2037."
+    "Choose a date between 1970 and 2037.": "Escolha uma data entre 1970 e 2037.",
+    "“:name” was deleted in another tab, so it is gone here too.": "“:name” foi excluído em outra aba, então também saiu daqui.",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "“:name” foi arquivado em outra aba. Você o encontra entre os blocos arquivados.",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "“:name” também foi alterado em outra aba. Qual versão você quer manter?",
+    "The one here": "A daqui",
+    "The one from the other tab": "A da outra aba",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "Sem conexão. Suas alterações continuam nesta aba e serão salvas assim que a conexão voltar.",
+    "No connection. Check your internet connection and try again.": "Sem conexão. Verifique sua conexão com a internet e tente de novo.",
+    "The block was closed before the upload was done. Open it and upload the file again.": "O bloco foi fechado antes do fim do envio. Abra-o e envie o arquivo de novo.",
+    "This block no longer exists. It was deleted.": "Este bloco não existe mais. Ele foi excluído.",
+    "This page no longer exists. It was deleted.": "Esta página não existe mais. Ela foi excluída."
 }

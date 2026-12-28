@@ -1693,5 +1693,15 @@
     "Video player": "動画プレーヤー",
     "Too many requests in a short time. Try again in :seconds seconds.": "短時間にリクエストが多すぎます。:seconds秒後にもう一度お試しください。",
     "Custom CSS is too long. Keep it under :max KB.": "カスタムCSSが長すぎます。:max KB未満にしてください。",
-    "Choose a date between 1970 and 2037.": "1970年から2037年までの日付を選んでください。"
+    "Choose a date between 1970 and 2037.": "1970年から2037年までの日付を選んでください。",
+    "“:name” was deleted in another tab, so it is gone here too.": "「:name」は別のタブで削除されたため、ここからも消えました。",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "「:name」は別のタブでアーカイブされました。アーカイブ済みのブロックにあります。",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "「:name」は別のタブでも変更されました。どちらの内容を残しますか？",
+    "The one here": "このタブの内容",
+    "The one from the other tab": "別のタブの内容",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "接続できません。変更はこのタブに残っており、接続が戻るとすぐに保存されます。",
+    "No connection. Check your internet connection and try again.": "接続できません。インターネット接続を確認して、もう一度お試しください。",
+    "The block was closed before the upload was done. Open it and upload the file again.": "アップロードが終わる前にブロックが閉じられました。ブロックを開いて、もう一度ファイルをアップロードしてください。",
+    "This block no longer exists. It was deleted.": "このブロックはもうありません。削除されました。",
+    "This page no longer exists. It was deleted.": "このページはもうありません。削除されました。"
 }

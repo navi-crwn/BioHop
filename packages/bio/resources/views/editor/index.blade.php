@@ -10,7 +10,7 @@
 @php
     $editorConfig = [
         'bioPage' => \Illuminate\Support\Arr::except($bioPage->toArray(), ['links']),
-        'blocks' => $bioPage->links->whereNull('archived_at')->sortBy('order')->values()->each(fn ($l) => in_array($l->type, ['product', 'goal'], true) ? $l->setAttribute('content_version', $l->contentVersion()) : null),
+        'blocks' => $bioPage->links->whereNull('archived_at')->sortBy('order')->values()->each(fn ($l) => $l->setAttribute('content_version', $l->contentVersion())),
         'archived' => $bioPage->links->whereNotNull('archived_at')->sortByDesc('archived_at')->values(),
         'platforms' => \Hop\Bio\Support\Brands::platforms(),
         'themes' => \Hop\Bio\Support\BioThemes::picker(),
@@ -140,6 +140,16 @@
                 <div class="min-w-0"><strong>{{ __('Couldn’t save.') }}</strong> <span x-text="saveError"></span></div>
                 <button type="button" @click="_autoBlocked = false; saveBioPage()" :disabled="saving">{{ __('Try again') }}</button>
             </div>
+            {{-- The same block was changed in another tab: which of the two stays is the member's choice. --}}
+            <template x-for="c in conflicts" :key="c.id">
+                <div class="be-error" role="alert">
+                    <div class="min-w-0" x-text="$tr('“:name” was also changed in another tab. Which version do you want to keep?', { name: c.title })"></div>
+                    <div class="be-error-choice">
+                        <button type="button" @click="resolveConflict(c, true)" :disabled="saving">{{ __('The one here') }}</button>
+                        <button type="button" @click="resolveConflict(c, false)" :disabled="saving">{{ __('The one from the other tab') }}</button>
+                    </div>
+                </div>
+            </template>
             <div class="editor-tabs" role="tablist" aria-label="{{ __('Editor sections') }}" @keydown.arrow-right.prevent="cycleTab(1)" @keydown.arrow-left.prevent="cycleTab(-1)" @keydown.home.prevent="cycleTab(0, true)" @keydown.end.prevent="cycleTab(4, true)">
             <button type="button" @click="activeTab = 'profile'; $el.scrollIntoView({ inline: 'nearest', block: 'nearest' })" :class="{ 'active': activeTab === 'profile' }" class="editor-tab" role="tab" id="editor-tab-profile" aria-controls="editor-panel-profile" :aria-selected="activeTab === 'profile'" :tabindex="activeTab === 'profile' ? 0 : -1">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>

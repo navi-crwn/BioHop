@@ -1693,5 +1693,15 @@
     "Video player": "Видеоплеер",
     "Too many requests in a short time. Try again in :seconds seconds.": "Слишком много запросов за короткое время. Повторите через :seconds с.",
     "Custom CSS is too long. Keep it under :max KB.": "Свой CSS слишком длинный. Он должен быть меньше :max КБ.",
-    "Choose a date between 1970 and 2037.": "Выберите дату между 1970 и 2037 годом."
+    "Choose a date between 1970 and 2037.": "Выберите дату между 1970 и 2037 годом.",
+    "“:name” was deleted in another tab, so it is gone here too.": "Блок «:name» удалён в другой вкладке, поэтому здесь его тоже больше нет.",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "Блок «:name» перенесён в архив в другой вкладке. Он находится среди архивных блоков.",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "Блок «:name» изменён и в другой вкладке. Какую версию оставить?",
+    "The one here": "Эту",
+    "The one from the other tab": "Из другой вкладки",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "Нет соединения. Изменения остаются в этой вкладке и сохранятся, как только соединение восстановится.",
+    "No connection. Check your internet connection and try again.": "Нет соединения. Проверьте подключение к интернету и попробуйте ещё раз.",
+    "The block was closed before the upload was done. Open it and upload the file again.": "Блок закрыт до окончания загрузки. Откройте его и загрузите файл ещё раз.",
+    "This block no longer exists. It was deleted.": "Этого блока больше нет. Он удалён.",
+    "This page no longer exists. It was deleted.": "Этой страницы больше нет. Она удалена."
 }

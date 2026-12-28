@@ -20,6 +20,7 @@ use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioThemes;
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\Brands;
+use Hop\Bio\Support\EditorTab;
 use Hop\Bio\Support\ImageOptimizer;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
@@ -621,13 +622,8 @@ class BioPageController extends Controller
     {
         $this->authorize('update', $bioPage);
         // Two editor tabs: the later save must not silently overwrite the earlier one (L2).
-        $base = $request->input('base_updated_at');
-        if (is_string($base) && $base !== '' && $bioPage->updated_at
-            && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
-            return response()->json([
-                'message' => __('This page was changed in another tab or window. Reload the editor to get the latest version.'),
-                'conflict' => true,
-            ], 409);
+        if (! EditorTab::isCurrent($request, $bioPage, $request->input('base_updated_at'))) {
+            return EditorTab::pageConflict();
         }
         BioRevisions::maybeSnapshot($bioPage);
         if ($request->has('slug')) {
@@ -787,6 +783,7 @@ class BioPageController extends Controller
             Cache::forget('bio-stateless:'.strtolower($forgetSlug));
         }
         BioUploads::deleteUnused($oldFiles);
+        EditorTab::wrote($request, $bioPage);
         // Return JSON for AJAX requests
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
@@ -998,6 +995,7 @@ class BioPageController extends Controller
             $oldAvatar = $bioPage->avatar_url;
             $path = UploadLedger::add($bioPage->user_id, ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar'), 'avatar');
             $bioPage->update(['avatar_url' => $path]);
+            EditorTab::wrote($request, $bioPage);
             BioUploads::deleteIfUnused($oldAvatar);
 
             return response()->json([
@@ -1105,6 +1103,7 @@ class BioPageController extends Controller
             $qrSettings = $bioPage->qr_settings ?? [];
             $qrSettings['logo_url'] = '/storage/'.$path;
             $bioPage->update(['qr_settings' => $qrSettings]);
+            EditorTab::wrote($request, $bioPage);
             BioUploads::deleteIfUnused($oldLogo);
 
             return response()->json([
