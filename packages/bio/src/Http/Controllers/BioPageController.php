@@ -23,6 +23,7 @@ use Hop\Bio\Support\Brands;
 use Hop\Bio\Support\ImageOptimizer;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
+use Hop\Bio\Support\PictureData;
 use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\StorableDate;
@@ -468,7 +469,7 @@ class BioPageController extends Controller
 
     private function handleQrImage($settings, int $userId)
     {
-        if (isset($settings['image']) && str_starts_with($settings['image'], 'data:image')) {
+        if (is_string($settings['image'] ?? null) && str_starts_with($settings['image'], 'data:image')) {
             $base64Image = $settings['image'];
             if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
                 $data = substr($base64Image, strpos($base64Image, ',') + 1);
@@ -476,10 +477,11 @@ class BioPageController extends Controller
                 $data = base64_decode($data, true);
                 $size = $data === false ? false : @getimagesizefromstring($data);
                 ImageOptimizer::assertFits($size, 'qr_settings.image');
-                // Only store real images up to 1 MB.
-                if (in_array($extension, ['jpg', 'jpeg', 'gif', 'png']) && $data !== false && strlen($data) <= 1048576 && $size) {
+                // Only store real images up to 1 MB, without what they say about place and camera.
+                $clean = in_array($extension, ['jpg', 'jpeg', 'gif', 'png', 'webp']) && $data !== false && strlen($data) <= 1048576 && $size ? PictureData::strip($data) : null;
+                if ($clean !== null) {
                     $filename = 'qr-logos/'.uniqid().'.'.$extension;
-                    Storage::disk('public')->put($filename, $data);
+                    Storage::disk('public')->put($filename, $clean);
                     UploadLedger::add($userId, $filename, 'qr_settings.image');
                     $settings['image'] = '/storage/'.$filename;
                 }
@@ -1082,11 +1084,11 @@ class BioPageController extends Controller
         $kind = ['avatars' => 'avatar', 'bio-thumbnails' => 'thumbnail', 'bio-icons' => 'icon', 'qr-logos' => 'logo'][$directory];
         $request->validate([$field => 'required|image|max:'.UploadLimits::kb($kind)], UploadLimits::messages($field, $kind));
 
-        // the QR logo is read back by the QR generator as it is; everything else is shrunk (WebP, right size)
+        // the QR logo keeps its format and size for the QR generator; everything else is shrunk (WebP, right size)
         if ($directory === 'qr-logos') {
             ImageOptimizer::assertFits(@getimagesize($request->file($field)->getRealPath()), $field);
 
-            return $request->file($field)->store($directory, 'public');
+            return ImageOptimizer::storeAsSent($request->file($field), $directory) ?? ImageOptimizer::store($request->file($field), $directory, null, $field);
         }
 
         return ImageOptimizer::store($request->file($field), $directory, null, $field);
