@@ -15,6 +15,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Forms, every language.** The message under a field you still have to fix is now in your language and calls the field what the page calls it, for example "Page address" instead of "slug". This covers new pages, imports, reports, the forms on your page and what the editor refuses to save. These messages were in English in all nine languages.
+- **A file that is too large.** An upload larger than the server takes now says so in your language, in the editor and on other forms. Before, it was an English error.
 - **Visitor addresses.** The IP address of a visitor no longer goes to a location service on the internet. The country comes from Cloudflare or from a file on the server. Whoever runs BioHop can switch single services on by name; all are off. The setting GEOIP_WEB_PROVIDERS is gone.
 - **Editor, link rules.** Hours used to run in UTC while the text said "your time zone". Rules you already have keep running in UTC, the editor says so, and you can pick your own zone.
 - **Editor, short links.** When LinkHop asks to wait, the editor says so and tells you when to try again. The key BioHop uses for LinkHop does not count toward your ten API keys, and BioHop makes a new one if you revoke it.
@@ -28,6 +30,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Forms on your page.** What a visitor still has to fix is shown in the text colour of the block. It was pale pink, which nobody could read on a light block.
 - **Tracking on a page.** Google Analytics also counts visitors from Europe who allowed it. The page's own security rules blocked Google's regional addresses.
 - **Editor, saving.** An emptied colour or option goes back to its default, and a date far in the future or a very long custom CSS is refused with a message. These saves used to fail with a server error.
 - **Statistics.** Clicks from portable media players are counted.

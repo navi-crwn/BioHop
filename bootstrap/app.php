@@ -71,4 +71,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->withInput($request->except(['_token', 'password']))
                 ->with('session_expired', 'Your session expired. Please try again.');
         });
+        // A body over post_max_size. The editor shows this reason next to the upload; Laravel's own is English.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 413 || ! $request->expectsJson()) {
+                return null;
+            }
+            app()->setLocale(SetLocale::fromRequest($request));
+
+            return response()->json(['message' => __('The file is too large.')], 413);
+        });
     })->create();
