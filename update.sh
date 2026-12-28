@@ -105,14 +105,15 @@ set_env() {
 # get_env FILE KEY: the value, without the quotes and escapes set_env adds.
 get_env() {
   [ -f "$1" ] || return 0   # no file yet: no value, and no silent end under "set -e"
-  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | head -1)"
+  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n 1p)"
   case "$raw" in \"*\") raw="${raw#\"}"; raw="${raw%\"}"; raw="$(printf '%s' "$raw" | sed 's/\\\([\\"$]\)/\1/g')" ;; esac
   printf '%s\n' "$raw"
 }
 
+# In a pipe the last command reads to the end (no grep -q, no head): under pipefail a reader that stops early makes the whole line fail.
 port_free() {
   if have lsof; then ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
-  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN
+  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep LISTEN >/dev/null
   else ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi
 }
 free_port() { local p="$1"; while ! port_free "$p"; do p=$((p + 1)); done; echo "$p"; }
@@ -181,7 +182,7 @@ BEFORE_SHA="$(git rev-parse HEAD)"
 LOCAL_CHANGES=0
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   if [ "$FORCE" = 0 ]; then
-    git status --short --untracked-files=no | head -10
+    git status --short --untracked-files=no | sed -n 1,10p
     die "You changed files here (listed above). Commit or stash them, or run ./update.sh --force."
   fi
   LOCAL_CHANGES=1
@@ -195,7 +196,7 @@ backup_sqlite() {
   local src="$1" dest="$2" out
   case "$dest" in *\'*|*\"*) BACKUP_WHY="the folder name has a quote in it"; return 1 ;; esac
   if have sqlite3 && ( umask 077; sqlite3 "$src" ".timeout 10000" ".backup \"$dest\"" ) 2>/dev/null; then
-    out="$(sqlite3 "$dest" 'PRAGMA integrity_check;' 2>/dev/null | head -1)"
+    out="$(sqlite3 "$dest" 'PRAGMA integrity_check;' 2>/dev/null | sed -n 1p)"
     [ "$out" = ok ] && return 0
     rm -f "$dest"; BACKUP_WHY="the copy failed its integrity check"; return 1
   fi
@@ -372,7 +373,7 @@ ok "BioHop updated: $BEFORE → $AFTER"
 if [ "$(get_env .env APP_ENV)" = production ] && [ "$(get_env .env TURNSTILE_ENABLED)" != false ] && [ -z "$(get_env .env TURNSTILE_SECRET_KEY)" ]; then
   warn "Nobody can send the report form or the sign-up forms on your pages: the check against bots (Cloudflare Turnstile) has no keys. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without it. Then run: $(q "$PHP_BIN") artisan optimize"
 fi
-PORT_NOW="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' start.sh 2>/dev/null | head -1)" || PORT_NOW=''
+PORT_NOW="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' start.sh 2>/dev/null | sed -n 1p)" || PORT_NOW=''
 if [ "$DRY" = 0 ] && [ -n "$PORT_NOW" ] && ! port_free "$PORT_NOW"; then
   warn "The BioHop from before the update still runs on port $PORT_NOW. Restart it now, so that the queue worker and the scheduler are the new version too."
 fi
