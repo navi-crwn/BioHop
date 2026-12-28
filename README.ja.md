@@ -139,7 +139,7 @@ cp .env.example .env && php artisan key:generate
 | `HOP_APP` | ハブでのこのアプリの slug: `biohop` |
 | `HOP_SSO_SECRET` または `HOP_SSO_SECRET_BIOHOP` | ハブと共有する SSO シークレット。32 文字以上 |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | `hop/auth` による静かなアカウント再確認（既定で有効、300 秒）。ホームページ、情報ページ、サインインが必要な各ページが、このセッションのアカウントがハブでもサインイン中かどうかをハブに確かめます。`HOP_RECHECK=false` で無効になります。公開バイオページでは行いません |
-| `LINKHOP_URL` | 「shorten this URL」用の LinkHop（`LINKHOP_ENABLED=false` で無効） |
+| `LINKHOP_URL` | 「shorten this URL」用の LinkHop。同じハブの LinkHop なら設定は不要です。BioHop がそのハブのアプリを自分で見つけます |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | データベース設定。`DB_MIGRATIONS_TABLE=migrations_bio` にすると、このアプリのマイグレーションログがハブのものと分かれます |
 | `TRUSTED_PROXIES` | プロキシの背後で動かすときの `cloudflare`、`*`、またはプロキシアドレスの一覧 |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | アカウントごとのページ数（3）、ページごとのブロック数（100）、メンバーが取得できる最短のアドレス（5） |

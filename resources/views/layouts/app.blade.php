@@ -28,12 +28,12 @@
                 $isAdmin = $user->isAdmin();
                 $sectionTitle = trim(\Illuminate\Support\Str::after($pageTitle ?? '', ' - ')) ?: 'BioHop';
             @endphp
-            <div x-data="{ nav: false }" @keydown.escape.window="nav = false" class="lg:pl-68">
+            <div x-data="{ nav: false }" x-init="$watch('nav', open => $nextTick(() => (open ? $refs.navClose : $refs.navOpen).focus({ preventScroll: true })))" @keydown.escape.window="nav = false" class="lg:pl-68">
                 {{-- Sidebar: floating glass panel on desktop, drawer on mobile --}}
                 <div x-show="nav" x-cloak x-transition.opacity @click="nav = false" class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs lg:hidden"></div>
-                {{-- Closed by default in the markup itself: with the class set only by Alpine, the drawer covered a phone's screen until the script started. --}}
-                <aside class="fixed inset-y-0 left-0 z-50 w-68 p-3 -translate-x-full transition-transform duration-300 ease-out lg:translate-x-0"
-                       :class="nav ? 'translate-x-0!' : ''"
+                {{-- Closed on phones from the first paint, and out of reach of the Tab key: Alpine takes the two classes off when the menu opens. --}}
+                <aside class="fixed inset-y-0 left-0 z-50 w-68 p-3 -translate-x-full max-lg:invisible transition-[translate,visibility] duration-300 ease-out lg:translate-x-0"
+                       :class="{ '-translate-x-full max-lg:invisible': ! nav }"
                        @click="if ($event.target.closest('a')) nav = false">
                     <div class="glass flex h-full flex-col rounded-3xl">
                         <div class="flex h-16 items-center justify-between px-5">
@@ -43,7 +43,7 @@
                                     <span class="chip-blue">{{ __('Admin') }}</span>
                                 @endif
                             </a>
-                            <button type="button" class="icon-btn lg:hidden" @click="nav = false" aria-label="{{ __('Close menu') }}">
+                            <button type="button" class="icon-btn lg:hidden" x-ref="navClose" @click="nav = false" aria-label="{{ __('Close menu') }}">
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
                             </button>
                         </div>
@@ -83,7 +83,7 @@
                 {{-- Top bar --}}
                 <header class="app-topbar sticky top-0 z-30 px-3 pt-3 sm:px-5">
                     <div class="glass glass-bar flex h-14 items-center gap-2 rounded-2xl px-2 sm:px-3">
-                        <button type="button" class="icon-btn lg:hidden" @click="nav = true" aria-label="{{ __('Open menu') }}">
+                        <button type="button" class="icon-btn lg:hidden" x-ref="navOpen" @click="nav = true" aria-label="{{ __('Open menu') }}">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
                         </button>
                         <p class="truncate pl-1 text-sm font-semibold text-ink">{{ $sectionTitle }}</p>

@@ -10,17 +10,21 @@ use App\Http\Middleware\SetLocale;
 use App\Services\GeoIpService;
 use App\Services\UserAgentService;
 use App\Support\ClientNetwork;
+use App\Support\FamilyApps;
 use Hop\Auth\HopEvents;
 use Hop\Bio\Contracts\GeoLookup;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Contracts\UserAgentParser;
 use Hop\Bio\Http\Controllers\BioShortlinkController;
+use Hop\Bio\Http\Controllers\PublicBioController;
 use Hop\Bio\Models\BioLink;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -53,6 +57,12 @@ class AppServiceProvider extends ServiceProvider
                 default => array_map('trim', explode(',', $proxies)),
             });
         }
+        // Self-hosted: the other apps of this install, for every page that lists them. Not for somebody who only visits a bio page.
+        Event::listen(function (RouteMatched $event): void {
+            if (! str_starts_with($event->route->getActionName(), PublicBioController::class)) {
+                FamilyApps::load();
+            }
+        });
         // Account events from the hub (POST /hop/events and /api/hop/events). hop/auth already ends the sessions and rotates
         // the remember token on session.revoked and account.deleted; this is what BioHop adds. A suspension needs nothing
         // more: CheckSuspended signs the account out on its next request (account.status has no handler here).

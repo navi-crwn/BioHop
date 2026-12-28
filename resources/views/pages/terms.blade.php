@@ -17,5 +17,5 @@
     <p>{{ __('Some page names are reserved for the HOP family, for safety and for well-known brands. We may take back a name used to mislead.') }}</p>
     <h2>{{ __('No warranty') }}</h2>
     <p>{{ __('BioHop is free and provided as is.') }}</p>
-    <p>{!! __('The full terms for every HOP app are at <a href="https://hel.ink/terms">hel.ink/terms</a>. For questions, contact <!--email_off--><a href="mailto:support@hel.ink">support@hel.ink</a><!--/email_off-->.') !!}</p>
+    <p>{!! with_support_address(__('The full terms for every HOP app are at <a href="https://hel.ink/terms">hel.ink/terms</a>. For questions, contact <!--email_off--><a href="mailto:support@hel.ink">support@hel.ink</a><!--/email_off-->.')) !!}</p>
 </x-info-page>

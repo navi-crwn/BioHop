@@ -3,6 +3,7 @@
 namespace App\Bio;
 
 use Hop\Bio\Exceptions\ShortlinkBusy;
+use Hop\Ui\Apps;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -27,9 +28,10 @@ class LinkHopClient
         return rtrim((string) config('hop.apps.linkhop.url'), '/');
     }
 
+    /** A copy on somebody's own server never asks link.hel.ink: the key it would send belongs to its own members. */
     public function enabled(): bool
     {
-        return $this->baseUrl() !== '' && (bool) config('hop.apps.linkhop.enabled', true);
+        return Apps::installed('linkhop');
     }
 
     /**

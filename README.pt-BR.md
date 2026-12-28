@@ -139,7 +139,7 @@ Abra o `.env` antes de migrar. O `.env.example` explica cada chave citada aqui. 
 | `HOP_APP` | O slug deste app no hub: `biohop` |
 | `HOP_SSO_SECRET` ou `HOP_SSO_SECRET_BIOHOP` | O segredo de SSO compartilhado com o hub, com 32 caracteres ou mais |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | A verificação silenciosa da conta do `hop/auth` (ligada por padrão, 300 segundos): a página inicial, as páginas de informação e cada página com login confirmam com o hub que a conta desta sessão ainda é a que está conectada lá. `HOP_RECHECK=false` a desliga; páginas bio públicas nunca a fazem |
-| `LINKHOP_URL` | Seu LinkHop, para "shorten this URL" (`LINKHOP_ENABLED=false` desliga) |
+| `LINKHOP_URL` | Seu LinkHop, para "shorten this URL". Se o LinkHop usa o mesmo hub, deixe como está: o BioHop encontra sozinho os apps desse hub |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Configurações do banco de dados. `DB_MIGRATIONS_TABLE=migrations_bio` mantém o registro de migrações deste app separado do registro do hub |
 | `TRUSTED_PROXIES` | `cloudflare`, `*` ou uma lista de endereços de proxy, quando você roda atrás de um proxy |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Páginas por conta (3), blocos por página (100) e o menor endereço que um membro pode reivindicar (5) |

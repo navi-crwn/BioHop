@@ -1385,12 +1385,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/navi-crwn/hop-safety.git",
-                "reference": "962dffb1a0cdc91d01fa8d269f8f81a42460e036"
+                "reference": "d579a09a085c018bc91faa692480ffc5d3982eb2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/navi-crwn/hop-safety/zipball/962dffb1a0cdc91d01fa8d269f8f81a42460e036",
-                "reference": "962dffb1a0cdc91d01fa8d269f8f81a42460e036",
+                "url": "https://api.github.com/repos/navi-crwn/hop-safety/zipball/d579a09a085c018bc91faa692480ffc5d3982eb2",
+                "reference": "d579a09a085c018bc91faa692480ffc5d3982eb2",
                 "shasum": ""
             },
             "require": {
@@ -1416,7 +1416,7 @@
                 "MIT"
             ],
             "description": "HOP shared package: safety.",
-            "time": "2026-11-11T18:47:44+00:00"
+            "time": "2026-12-28T11:54:17+00:00"
         },
         {
             "name": "hop/ui",

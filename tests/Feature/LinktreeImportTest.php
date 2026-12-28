@@ -56,7 +56,7 @@ test('a public Linktree page becomes a draft page with links, a header, a collec
         ->and($blocks[4]->thumbnail_url)->toBeNull()
         ->and($blocks[5]->brand)->toBe('youtube');
     expect(collect($page->social_links)->pluck('platform')->all())->toBe(['instagram', 'x', 'email']);
-    expect(session('success'))->toContain('7 blocks')->toContain('3 social icons');
+    expect(session('success'))->toContain('Blocks: 7, social icons: 3');
     // an imported page is a new page too: out of search until the owner says otherwise, and the notice follows
     expect($page->allow_indexing)->toBeFalse()->and(session('bio_indexing_notice'))->toBeTrue();
 });

@@ -2,6 +2,7 @@
 
 namespace App\Bio;
 
+use Hop\Ui\Apps;
 use Hop\Ui\Assets;
 
 /**
@@ -15,7 +16,8 @@ final class FamilyUrls
     public static function hosts(): array
     {
         $hosts = ['hel.ink'];
-        foreach (Assets::family() as $app) {
+        // Apps::all(): the apps of this install, on a server of your own.
+        foreach ([...Assets::family(), ...Apps::all()] as $app) {
             foreach ([$app['url'] ?? null, $app['account_url'] ?? null] as $url) {
                 if ($url && ($host = parse_url((string) $url, PHP_URL_HOST))) {
                     $hosts[] = strtolower($host);
