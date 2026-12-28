@@ -68,7 +68,7 @@
     <div>
         <section class="glass overflow-hidden rounded-2xl">
             <h2 class="section-title px-4 pb-2 pt-4">{{ __('Recent clicks') }}</h2>
-            <ul class="divide-glass max-h-96 overflow-y-auto">
+            <ul class="divide-glass focus-inside max-h-96 overflow-y-auto" tabindex="0" aria-label="{{ __('Recent clicks') }}">
                 @forelse ($stats['recentClicks'] as $click)
                     <li class="px-4 py-2">
                         <p class="truncate text-sm text-ink">{{ $click->bioLink->icon ?? '' }} {{ $click->bioLink ? ($click->bioLink->title ?: $click->bioLink->typeName()) : __('Removed link') }}</p>

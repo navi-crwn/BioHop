@@ -10,7 +10,7 @@
         <div>
             <label for="linktree" class="form-label">{{ __('Your Linktree address') }}</label>
             <input id="linktree" name="linktree" type="text" value="{{ old('linktree') }}" required autocomplete="off" placeholder="linktr.ee/yourname" class="input">
-            @error('linktree')<p class="mt-1 text-sm text-rose-500">{{ $message }}</p>@enderror
+            @error('linktree')<p class="mt-1 text-sm text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
         </div>
         {{-- x-init: somebody may type before the script has loaded, or come back with a refused address --}}
         <div x-init="$nextTick(() => problem = bioSlug.problem($refs.slug.value))" x-data="{ problem: '', async check(value) { const a = await bioSlug.check(value); if (a.available === false && value === this.$refs.slug.value) this.problem = a.message; } }">
@@ -19,9 +19,9 @@
                 <span class="text-sm text-muted whitespace-nowrap">{{ public_host() }}/b/</span>
                 <input id="slug" name="slug" type="text" @input="problem = bioSlug.problem($event.target.value)" @input.debounce.400ms="check($event.target.value)" x-ref="slug" aria-describedby="slug-problem" value="{{ old('slug') }}" required minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" class="input">
             </div>
-            <p id="slug-problem" class="mt-1 text-sm text-rose-500" aria-live="polite" x-show="problem" x-cloak x-text="problem"></p>
+            <p id="slug-problem" class="mt-1 text-sm text-rose-700 dark:text-rose-400" aria-live="polite" x-show="problem" x-cloak x-text="problem"></p>
             <p class="mt-1 text-xs text-muted">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => $slugMin]) }}</p>
-            @error('slug')<p class="mt-1 text-sm text-rose-500">{{ $message }}</p>@enderror
+            @error('slug')<p class="mt-1 text-sm text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
         </div>
         <ul class="list-disc space-y-1 pl-5 text-xs text-muted">
             <li>{{ __('Only the public page is read; nothing is signed in to and nothing is changed on Linktree.') }}</li>

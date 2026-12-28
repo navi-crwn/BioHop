@@ -13,7 +13,7 @@
     <!-- Block catalogue (same list as the command palette) -->
     <template x-for="g in blockGroups()" :key="g.title">
         <div>
-            <h4 class="text-xs font-medium mb-2" style="color: var(--editor-text-muted);" x-text="g.title"></h4>
+            <h3 class="text-xs font-medium mb-2" style="color: var(--editor-text-muted);" x-text="g.title"></h3>
             <div class="grid grid-cols-2 gap-2">
                 <template x-for="item in g.items" :key="item[0]">
                     <button type="button" @click="runCatalogItem(item)" class="block-modal-btn bento-card">
@@ -27,7 +27,7 @@
     <p class="text-sm text-center py-2" style="color: var(--editor-text-muted);" x-show="blockSearch && !blockGroups().length">{!! __('No block matches “:search”. Platform links are below.', ['search' => '<span x-text="blockSearch"></span>']) !!}</p>
     <!-- Brand Link Templates -->
     <div>
-        <h4 class="text-sm font-medium mb-3" style="color: var(--editor-text-muted);">{{ __('Platform links') }}</h4>
+        <h3 class="text-sm font-medium mb-3" style="color: var(--editor-text-muted);">{{ __('Platform links') }}</h3>
         <!-- Category Filter -->
         <div class="flex flex-wrap gap-2 mb-3">
             <button @click="blockCategoryFilter = 'all'" 
@@ -57,7 +57,7 @@
                 data-tile class="block-modal-btn p-3 rounded-lg hover:border-blue-500 hover:shadow-md transition-all group"
             >
                 <div class="w-10 h-10 rounded-lg flex items-center justify-center mx-auto mb-1" style="background-color: {{ $brand['color'] ?? '#6b7280' }}">
-                    <img src="/images/brands/{{ $brand['icon'] ?? $brandId . '.svg' }}" class="w-6 h-6" style="filter: brightness(0) invert(1);" alt="{{ $brand['name'] ?? $brandId }}" data-fallback="hide">
+                    <img src="/images/brands/{{ $brand['icon'] ?? $brandId . '.svg' }}" class="w-6 h-6" style="filter: brightness(0) invert(1);" alt="" data-fallback="hide">
                 </div>
                 <p class="text-xs text-center font-medium truncate" style="color: var(--editor-text-muted);">{{ $brand['name'] ?? ucfirst($brandId) }}</p>
             </button>

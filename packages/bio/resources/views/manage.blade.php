@@ -66,7 +66,7 @@
                                     <div class="manage-act">
                                         <button type="submit" class="btn-primary btn-sm" :disabled="!dirty || busy">{{ __('Save') }}</button>
                                     </div>
-                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : (state ? 'text-rose-600 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
+                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : (state ? 'text-rose-700 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
                                     <p class="manage-msg text-xs" x-show="state === 'conflict'" x-cloak><button type="button" class="underline" data-reload>{{ __('Reload the page') }}</button></p>
                                 </form>
                             @endforeach
@@ -100,7 +100,7 @@
                                     <div class="manage-act">
                                         <button type="submit" class="btn-primary btn-sm" :disabled="!dirty || busy">{{ __('Save') }}</button>
                                     </div>
-                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : (state ? 'text-rose-600 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
+                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : (state ? 'text-rose-700 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
                                     <p class="manage-msg text-xs" x-show="state === 'conflict'" x-cloak><button type="button" class="underline" data-reload>{{ __('Reload the page') }}</button></p>
                                 </form>
                             @endforeach

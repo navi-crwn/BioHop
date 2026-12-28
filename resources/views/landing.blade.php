@@ -48,7 +48,7 @@
                     <canvas data-hop-hero="biohop" data-morph="cycle" tabindex="0" aria-label="{{ __('The BioHop logo assembles, then becomes the page') }}"></canvas></figure>
                 <div class="bio-phone" data-fit="360">
                     <div class="bio-screen">
-                        <div class="bio-static" @if ($live) aria-hidden="true" @endif><x-official-profile :interactive="false" /></div>
+                        <div class="bio-static" @if ($live) aria-hidden="true" inert @endif><x-official-profile :interactive="false" /></div>
                         @if ($live)<iframe class="bio-live" src="{{ $live }}" title="{{ __('Interactive HEL.ink profile') }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>@endif
                     </div>
                 </div>

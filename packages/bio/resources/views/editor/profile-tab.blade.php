@@ -5,7 +5,7 @@
         <!-- Profile Card -->
         <div class="editor-card">
             <div class="editor-card-header">
-                <h3 class="editor-card-title">{{ __('Profile') }}</h3>
+                <h2 class="editor-card-title">{{ __('Profile') }}</h2>
             </div>
         <div class="p-4">
             <!-- Avatar Row with responsive layout -->
@@ -180,7 +180,7 @@
                     <svg class="w-5 h-5 editor-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h2M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
                     </svg>
-                    <h3 class="editor-card-title">{{ __('QR code') }}</h3>
+                    <h2 class="editor-card-title">{{ __('QR code') }}</h2>
                 </div>
                 <svg class="w-5 h-5 editor-text-muted transition-transform" :class="{ 'rotate-180': showQR }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -205,7 +205,7 @@
                                 <label for="bfprofil-3" class="form-label text-xs">{{ __('Dot style') }}</label>
                                 <div class="relative">
                                     <select id="bfprofil-3" x-model="dotStyle" @change="updateQR(); saveSettings()" 
-                                            class="w-full form-input text-xs appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                            class="w-full form-input text-xs appearance-none cursor-pointer">
                                         <option value="dots">◉ {{ __('Dots') }}</option>
                                         <option value="rounded">● {{ __('Rounded') }}</option>
                                         <option value="classy">◆ {{ __('Classy') }}</option>
@@ -222,7 +222,7 @@
                                 <label for="bfprofil-4" class="form-label text-xs">{{ __('Corner frame') }}</label>
                                 <div class="relative">
                                     <select id="bfprofil-4" x-model="cornerSquareStyle" @change="updateQR(); saveSettings()" 
-                                            class="w-full form-input text-xs appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                            class="w-full form-input text-xs appearance-none cursor-pointer">
                                         <option value="dot">● {{ __('Dot') }}</option>
                                         <option value="extra-rounded">⬤ {{ __('Rounded') }}</option>
                                         <option value="square">▢ {{ __('Square') }}</option>
@@ -237,7 +237,7 @@
                                 <label for="bfprofil-5" class="form-label text-xs">{{ __('Corner dot') }}</label>
                                 <div class="relative">
                                     <select id="bfprofil-5" x-model="cornerDotStyle" @change="updateQR(); saveSettings()" 
-                                            class="w-full form-input text-xs appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                            class="w-full form-input text-xs appearance-none cursor-pointer">
                                         <option value="dot">● {{ __('Dot') }}</option>
                                         <option value="square">▢ {{ __('Square') }}</option>
                                     </select>

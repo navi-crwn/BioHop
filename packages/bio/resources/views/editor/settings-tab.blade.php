@@ -12,7 +12,7 @@
     async check(value) { if (!this.changed || this.problem) return; const a = await bioSlug.check(value, bioPage.slug); if (a.available === false && value === this.slug) this.problem = a.message; },
     async save(event) { this.busy = true; this.problem = await renamePage(this.slug, event); if (!this.problem && !this.changed) this.slug = bioPage.slug; this.busy = false; } }">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Page address') }}</h3>
+        <h2 class="editor-card-title">{{ __('Page address') }}</h2>
     </div>
     <div class="form-group">
         <label for="bfsettin-slug" class="form-label">{{ public_host() }}/b/</label>
@@ -27,7 +27,7 @@
 <!-- SEO Settings with Google Preview -->
 <div data-settings-section="search" x-show="group === 'search'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Search engines') }}</h3>
+        <h2 class="editor-card-title">{{ __('Search engines') }}</h2>
     </div>
     <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
         <div class="space-y-4 min-w-0">
@@ -74,8 +74,8 @@
             <p class="text-xs editor-text-muted mb-3 uppercase tracking-wide font-medium">{{ __('Preview in Google') }}</p>
             <div class="space-y-1">
                 <p class="text-sm text-blue-700 dark:text-blue-400 truncate" x-text="'{{ public_url('b') }}/' + bioPage.slug"></p>
-                <h4 class="text-lg text-blue-800 dark:text-blue-300 font-medium truncate hover:underline cursor-pointer" 
-                    x-text="(bioPage.seo_title || bioPage.title || $tr('Your page title')) + ' | BioHop'"></h4>
+                <p class="text-lg text-blue-800 dark:text-blue-300 font-medium truncate hover:underline cursor-pointer" 
+                    x-text="(bioPage.seo_title || bioPage.title || $tr('Your page title')) + ' | BioHop'"></p>
                 <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-2" 
                    x-text="bioPage.seo_description || bioPage.bio || $tr('Your page description appears here, under the title, in search results.')"></p>
             </div>
@@ -85,7 +85,7 @@
 <!-- Sharing: picture and favicon -->
 <div data-settings-section="search" x-show="group === 'search'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Sharing') }}</h3>
+        <h2 class="editor-card-title">{{ __('Sharing') }}</h2>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
@@ -119,7 +119,7 @@
 <!-- {{ __('Privacy and visibility') }} -->
 <div data-settings-section="privacy" x-show="group === 'privacy'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Privacy and visibility') }}</h3>
+        <h2 class="editor-card-title">{{ __('Privacy and visibility') }}</h2>
     </div>
     <div class="space-y-4">
         <div class="flex items-center justify-between">
@@ -265,7 +265,7 @@
 <!-- Analytics -->
 <div data-settings-section="tools" x-show="group === 'tools'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Analytics') }}</h3>
+        <h2 class="editor-card-title">{{ __('Analytics') }}</h2>
     </div>
     <div class="space-y-4">
         <div class="form-group">
@@ -298,7 +298,7 @@
         async post(path, okMsg) { this.busy = true; this.msg = ''; try { const r = await fetch(bioEditorUrl('/webhook' + path), { method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrf(), 'Accept': 'application/json' } }); this.msg = r.ok ? okMsg : $tr('Save the address first (it must be https).'); } catch (e) { this.msg = $tr('Something went wrong'); } this.busy = false; await this.load(); } }"
      x-init="$watch('activeTab', t => { if (t === 'settings') load(); }); if (activeTab === 'settings') load();">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Webhook') }}</h3>
+        <h2 class="editor-card-title">{{ __('Webhook') }}</h2>
     </div>
     <p class="text-xs editor-text-muted mb-3">{{ __('Send each new entry of your sign-up forms to an address of yours (Zapier, Make, n8n, your own server) as soon as it arrives. It is signed so you can check it came from BioHop. Entries contain what visitors typed, so only send them to a service you trust.') }}</p>
     <div class="form-group">
@@ -336,7 +336,7 @@
         async save() { this.busy = true; await fetch(bioEditorUrl('/revisions'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.head.querySelector('meta[name=csrf-token]')?.content || '', 'Accept': 'application/json' }, body: JSON.stringify({ label: this.label }) }); this.label = ''; this.busy = false; await this.load(); },
         async restore(v, anchor) { if (!(await hopDialog.confirm({ title: @js(__('Bring back this version?')), message: @js(__('The version from :when replaces the page. Your page as it is now is saved as a version first, so you can undo this.')).replace(':when', this.when(v.created_at)), ok: @js(__('Restore')), anchor }))) return; this.busy = true; const r = await fetch(bioEditorUrl('/revisions/' + v.id + '/restore'), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.head.querySelector('meta[name=csrf-token]')?.content || '', 'Accept': 'application/json' } }); if (r.ok) { window.location.reload(); } else { this.busy = false; hopDialog.alert({ title: @js(__('Could not restore this version.')), message: @js(__('Nothing was changed. Try again in a moment.')) }); } } }" x-init="$watch('activeTab', t => { if (t === 'settings' && !loaded) load(); }); if (activeTab === 'settings') load();">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Versions') }}</h3>
+        <h2 class="editor-card-title">{{ __('Versions') }}</h2>
     </div>
     <p class="text-xs editor-text-muted mb-3">{{ __('BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.') }}</p>
     <div class="flex gap-2 mb-3">
@@ -356,7 +356,7 @@
 <!-- Floating button -->
 <div data-settings-section="tools" x-show="group === 'tools'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Floating button') }}</h3>
+        <h2 class="editor-card-title">{{ __('Floating button') }}</h2>
     </div>
     <p class="text-xs editor-text-muted mb-3">{{ __('One button that stays in the corner while visitors scroll: chat with you on WhatsApp, or open any address.') }}</p>
     <div class="flex gap-2 mb-3" role="radiogroup" aria-label="{{ __('Floating button') }}">
@@ -378,7 +378,7 @@
 <!-- Footer line -->
 <div data-settings-section="tools" x-show="group === 'tools'" x-cloak class="editor-card">
     <div class="editor-card-header">
-        <h3 class="editor-card-title">{{ __('Footer') }}</h3>
+        <h2 class="editor-card-title">{{ __('Footer') }}</h2>
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
         <div class="form-group">
@@ -395,7 +395,7 @@
 <!-- Danger Zone -->
 <div data-settings-section="safety" x-show="group === 'safety'" x-cloak class="editor-card border-red-200 dark:border-red-900">
     <div class="editor-card-header">
-        <h3 class="editor-card-title text-red-600">{{ __('Delete this page') }}</h3>
+        <h2 class="editor-card-title text-red-600">{{ __('Delete this page') }}</h2>
     </div>
     <div class="space-y-4">
         <div class="flex items-center justify-between p-4 bg-red-50 dark:bg-red-900/20 rounded-lg">

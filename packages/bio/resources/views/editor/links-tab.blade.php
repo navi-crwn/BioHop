@@ -5,7 +5,7 @@
         <!-- Your Blocks (2/3 width) -->
         <div class="lg:col-span-2 editor-card">
             <div class="editor-card-header">
-                <h3 class="editor-card-title">{{ __('Your blocks') }}</h3>
+                <h2 class="editor-card-title">{{ __('Your blocks') }}</h2>
                 <span class="text-xs editor-text-muted" x-text="$tr('blocks: :count', { count: blocks.length })"></span>
             </div>
             <div class="p-4">
@@ -159,7 +159,7 @@
         <!-- Quick Add (1/3 width) -->
         <div class="lg:col-span-1 editor-card h-fit sticky top-4">
             <div class="editor-card-header">
-                <h3 class="editor-card-title">{{ __('Quick add') }}</h3>
+                <h2 class="editor-card-title">{{ __('Quick add') }}</h2>
             </div>
             <div class="p-3">
                 <div class="grid grid-cols-2 gap-2">

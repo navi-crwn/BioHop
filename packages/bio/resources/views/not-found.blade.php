@@ -8,7 +8,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-linear-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center p-4">
-    <div class="w-full max-w-lg text-center">
+    <main class="w-full max-w-lg text-center">
         <div class="mb-8 relative">
             <div class="w-32 h-32 mx-auto bg-indigo-500/20 rounded-full flex items-center justify-center relative">
                 <svg class="w-16 h-16 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -58,6 +58,6 @@
         <div class="mt-8">
             <p class="text-slate-400 text-sm mt-2">{{ __('Powered by BioHop') }}</p>
         </div>
-    </div>
+    </main>
 </body>
 </html>

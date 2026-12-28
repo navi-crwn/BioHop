@@ -11,7 +11,7 @@
         <div x-show="notification.show" x-transition 
              x-cloak
              class="glass-strong fixed right-4 top-24 z-50 rounded-xl px-4 py-3 text-sm"
-             :class="notification.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+             :class="notification.type === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
             <div class="flex items-center gap-2">
                 <svg x-show="notification.type === 'success'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 <svg x-show="notification.type === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -27,7 +27,7 @@
                         <div class="space-y-4">
                             <div>
                                 <label for="slug" class="label">
-                                    {{ __('Choose your address') }} <span class="text-rose-500">*</span>
+                                    {{ __('Choose your address') }} <span class="text-rose-700 dark:text-rose-400">*</span>
                                 </label>
                                 <div class="flex items-center gap-2">
                                     <span class="shrink-0 text-sm text-muted">{{ public_host() }}/b/</span>
@@ -52,18 +52,18 @@
                                     <span class="text-muted">{{ __('Checking…') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === true" x-cloak>
-                                    <span class="text-emerald-600 dark:text-emerald-400">✓ {{ __('Available') }}</span>
+                                    <span class="text-emerald-700 dark:text-emerald-400">✓ {{ __('Available') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === false" x-cloak>
-                                    <span class="text-rose-500" id="slug-problem" aria-live="polite" x-text="'✗ ' + (message || @js(__('Already taken')))"></span>
+                                    <span class="text-rose-700 dark:text-rose-400" id="slug-problem" aria-live="polite" x-text="'✗ ' + (message || @js(__('Already taken')))"></span>
                                 </div>
                                 @error('slug')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
                                 <label for="title" class="label">
-                                    {{ __('Page title') }} <span class="text-rose-500">*</span>
+                                    {{ __('Page title') }} <span class="text-rose-700 dark:text-rose-400">*</span>
                                 </label>
                                 <input 
                                     type="text" 
@@ -76,7 +76,7 @@
                                     class="input"
                                 >
                                 @error('title')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
@@ -93,7 +93,7 @@
                                 >{{ old('bio') }}</textarea>
                                 <p class="mt-1 text-xs text-muted">{{ __('At most 155 characters') }}</p>
                                 @error('bio')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                         </div>
@@ -106,8 +106,8 @@
                             </select>
                             <label class="label" for="warning_reason">{{ __('Reason (optional)') }}</label>
                             <input class="input" id="warning_reason" name="warning_reason" maxlength="255" value="{{ old('warning_reason') }}">
-                            @error('content_warning')<p class="text-xs text-rose-500">{{ $message }}</p>@enderror
-                            @error('warning_reason')<p class="text-xs text-rose-500">{{ $message }}</p>@enderror
+                            @error('content_warning')<p class="text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
+                            @error('warning_reason')<p class="text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
                         </fieldset>
                         <div class="mt-6 flex justify-end gap-2">
                             <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">{{ __('Cancel') }}</a>
