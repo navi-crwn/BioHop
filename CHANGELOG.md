@@ -4,6 +4,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-29 - A calmer editor, readable themes, and cleaner photos
+
 ### Added
 
 - **Editor, Profile.** A profile picture can be removed, not only replaced.
