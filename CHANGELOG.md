@@ -32,7 +32,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Goal bar.** The preview shows units such as "pcs" the way the page does, and no longer as a currency.
 - **My pages.** The greeting follows the clock of your device.
 - **Pictures and files.** A picture that a page still uses is never deleted, wherever it is used. Saving a page could delete its QR code logo or a carousel picture, also when a copy of the page used the same file.
-- **Sign-up forms.** After sending the form, the visitor sees your thank-you message, or what needs to be corrected. Both could get lost on hel.ink.
+- **Sign-up forms.** After sending the form, the visitor sees the thank-you message, or what needs to be corrected. Both could get lost on hel.ink.
 - **Pages with a password or content warning.** A click on a block opens it right away. Before, the visitor saw the password or the warning a second time.
 - **Editor, Privacy.** Password protection switches on once you type a password, and the editor says so until then. It could be on without a password while the page stayed open to everybody.
 - **Share window.** "Save QR" works again.
