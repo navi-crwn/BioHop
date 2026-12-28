@@ -109,6 +109,7 @@ return [
     'Essentials',
     'Example: :example',
     'Expired',
+    'FAQ',
     'Failed to upload image: :reason',
     'Fast',
     'Filled: :fields. Check them before you save.',

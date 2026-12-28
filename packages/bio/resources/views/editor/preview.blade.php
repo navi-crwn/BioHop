@@ -1242,7 +1242,7 @@
                     <!-- FAQ Block -->
                     <template x-if="block.type === 'faq'">
                         <div class="faq-block">
-                            <div class="block-title-header" x-text="block.title || 'FAQ'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('FAQ')" x-show="block.title"></div>
                             <div class="faq-items">
                                 <template x-for="(item, idx) in (block.faq_items || [])" :key="idx">
                                     <div class="faq-item" x-data="{ open: false }">

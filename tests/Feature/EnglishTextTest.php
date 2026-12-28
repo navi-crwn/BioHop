@@ -1,6 +1,7 @@
 <?php
 
 use Hop\Bio\Models\BioLink;
+use Hop\Bio\Support\Brands;
 use Hop\Bio\Support\ScriptWords;
 use Hop\Bio\Support\Webhooks;
 use Tests\Support\EnglishText;
@@ -131,6 +132,14 @@ test('a script gets its sentences in the language of the page', function () {
     expect(view('bio::partials.script-words')->render())->toContain('id="script-words"');
     app()->setLocale('en');
     expect(trim(view('bio::partials.script-words')->render()))->toBe('');
+});
+
+test('ordinary words among the platforms are translated, brands keep their name', function () {
+    app()->setLocale('ja');
+    $platforms = Brands::platforms();
+    expect($platforms['website']['name'])->toBe(catalogue('ja')['Website'])->not->toBe('Website')
+        ->and($platforms['medium']['name'])->toBe('Medium')->and($platforms['shop']['name'])->toBe('Shop')
+        ->and(array_keys($platforms))->toBe(array_keys(config('brands.platforms')));
 });
 
 test('the reason a webhook delivery failed is read in the language of the page', function () {

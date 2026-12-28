@@ -50,7 +50,7 @@
                 class="btn btn-sm">{{ __('Messaging') }}</button>
         </div>
         <div class="grid grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-2">
-            @foreach(config('brands.platforms', []) as $brandId => $brand)
+            @foreach(\Hop\Bio\Support\Brands::platforms() as $brandId => $brand)
             <button 
                 @click="addBrandBlock('{{ $brandId }}')"
                 x-show="(blockCategoryFilter === 'all' || '{{ $brand['category'] ?? 'generic' }}' === blockCategoryFilter) && (blockSearch === '' || '{{ strtolower($brand['name'] ?? $brandId) }}'.includes(blockSearch.toLowerCase()) || '{{ $brandId }}'.includes(blockSearch.toLowerCase()))"

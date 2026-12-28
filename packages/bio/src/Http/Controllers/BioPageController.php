@@ -19,6 +19,7 @@ use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioThemes;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\Brands;
 use Hop\Bio\Support\ImageOptimizer;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
@@ -146,7 +147,7 @@ class BioPageController extends Controller
         }
 
         return view('bio::create-wizard', [
-            'platforms' => collect(config('brands.platforms', []))->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
+            'platforms' => collect(Brands::platforms())->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
             'palettes' => self::WIZARD_PALETTES,
             'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'text', 'bio', 'link_bg', 'link_text']))])->filter()->all(),
             'slugMin' => BioLimits::slugMin(auth()->user()),
@@ -193,7 +194,7 @@ class BioPageController extends Controller
         ], UploadLimits::messages('avatar', 'avatar'));
         $this->assertSafeContent($validated);
         $safety = app(UrlSafety::class);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         $socials = [];
         foreach ($validated['platforms'] ?? [] as $i => $social) {
             $platform = $social['platform'];
@@ -307,7 +308,7 @@ class BioPageController extends Controller
             return back()->withInput()->withErrors(['linktree' => $e->getMessage()]);
         }
         $safety = app(UrlSafety::class);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         $socials = [];
         foreach ($page['socials'] as $social) {
             $url = SocialUrlHelper::buildUrl($social['platform'], $social['value']);
@@ -600,7 +601,7 @@ class BioPageController extends Controller
         $bioPage->load(['links' => function ($query) {
             $query->orderBy('order')->orderBy('id')->withCount('leads');
         }]);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
 
         // Use the new editor view
         return view('bio::editor.index', compact('bioPage', 'brands') + ['moderation' => Moderation::forOwner($bioPage)]);

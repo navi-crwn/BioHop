@@ -86,7 +86,7 @@ class LinktreeImport
             }
         }
         $socials = [];
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         foreach (self::items($props['socialLinks'] ?? null) as $social) {
             $type = strtolower(self::scalar($social['type'] ?? ''));
             $platform = self::SOCIALS[$type] ?? str_replace('_', '-', $type);
