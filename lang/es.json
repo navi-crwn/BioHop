@@ -935,10 +935,13 @@
     "PNG, JPG or SVG, up to :size MB.": "PNG, JPG o SVG, hasta :size MB.",
     "The address could not be changed. Try again.": "No se ha podido cambiar la dirección. Inténtalo de nuevo.",
     "The old address stops working as soon as you change it.": "La dirección anterior deja de funcionar en cuanto la cambias.",
-    "The old address stops working right away, also on printed QR codes and in links you already shared. Somebody else can take it.": "La dirección anterior deja de funcionar enseguida, también en los códigos QR impresos y en los enlaces que ya has compartido. Otra persona puede quedársela.",
     "The page has its new address.": "La página ya tiene su nueva dirección.",
     "This file can be up to :size MB.": "Este archivo puede pesar hasta :size MB.",
     "Too many short link requests at once. Try again :when; the long address works in the meantime.": "Demasiadas solicitudes de enlaces cortos a la vez. Vuelve a intentarlo :when; mientras tanto, la dirección larga funciona.",
     "You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.": "Has creado todos los enlaces cortos que LinkHop permite por hoy. Vuelve a intentarlo mañana; mientras tanto, la dirección larga funciona.",
-    "Your own recording, up to :size MB": "Tu propia grabación, hasta :size MB"
+    "Your own recording, up to :size MB": "Tu propia grabación, hasta :size MB",
+    "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "La dirección anterior deja de funcionar enseguida, también en los códigos QR impresos y en los enlaces que ya has compartido. Nadie más puede usarla durante 90 días, así que hasta entonces puedes volver a ella.",
+    "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "Esta dirección era de la página de otra persona y está reservada hasta el :date. Elige otra.",
+    "Time zone of the hours": "Zona horaria de las horas",
+    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Estas horas siempre se han aplicado en la zona horaria que se muestra aquí. Si te referías a tu hora, elige tu zona horaria."
 }

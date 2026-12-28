@@ -19,6 +19,7 @@ use Hop\Bio\Models\BioClick;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\SlugHold;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -324,6 +325,7 @@ class HopBioController extends Controller
                     break;
                 case 'delete':
                     $files = BioUploads::ofPage($p);
+                    $p->removedByModeration = true;
                     $p->delete();
                     BioUploads::deleteUnused($files);
                     $this->recordAudit($audit + ['params' => ['slug' => $p->slug, 'title' => $p->title]]);
@@ -751,7 +753,7 @@ class HopBioController extends Controller
 
     /**
      * Everything BioHop keeps of an account: its pages with their blocks and files, its key for LinkHop and its hidden
-     * reminder cards. Works after the users row is gone too (none of it needs the user), and a repeat finds nothing.
+     * reminder cards; of its addresses only the name is kept, for the hold (SlugHold). Works after the users row is gone too (none of it needs the user), and a repeat finds nothing.
      *
      * @param  array<int, string>  $explicitUploads
      * @return array{bio_pages: int}
@@ -769,6 +771,7 @@ class HopBioController extends Controller
             }
             app(LinkHopShortlinks::class)->forget($userId);
             Reminders::forget($userId);
+            SlugHold::releaseAccount($userId);
         }
         BioUploads::deleteUnused(array_unique(array_filter($files)));
 

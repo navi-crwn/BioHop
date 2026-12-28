@@ -257,6 +257,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -410,6 +411,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',

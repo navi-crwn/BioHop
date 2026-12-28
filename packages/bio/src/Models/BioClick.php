@@ -29,10 +29,10 @@ class BioClick extends Model
 
     protected $hidden = ['ip_address'];
 
-    /** Stored as a keyed hash only; see VisitorHash. */
+    /** Stored as a keyed hash that is different every day; see VisitorHash::daily(). Rows from before that keep theirs until they expire (30 days). */
     protected function ipAddress(): Attribute
     {
-        return Attribute::set(fn (?string $value) => VisitorHash::make($value));
+        return Attribute::set(fn (?string $value) => VisitorHash::daily($value));
     }
 
     public function bioLink(): BelongsTo

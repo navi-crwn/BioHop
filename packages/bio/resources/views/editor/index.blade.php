@@ -19,6 +19,7 @@
         'publicBase' => public_url('b'),
         'socialMax' => \Hop\Bio\Models\BioPage::SOCIAL_MAX,
         // Set for one request by the pages that create a page: the editor then opens with the "not on Google yet" notice.
+        'rulesZone' => $bioPage->user?->timezone ?: config('app.timezone'), // what hours without a stored zone run in (BioLink::rulesTimezone)
         'indexingNotice' => (bool) session('bio_indexing_notice'),
         // The editor's confirm dialogs (resources/js/dialogs.js): titles and messages in the member's language.
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
@@ -27,7 +28,7 @@
         'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages()],
         'dialogs' => [
             'deletePage' => ['title' => __('Delete this page?'), 'message' => __('The page, its blocks and its click counts are deleted for good. This cannot be undone.')],
-            'renamePage' => ['title' => __('Change the address to :slug?'), 'message' => __('The old address stops working right away, also on printed QR codes and in links you already shared. Somebody else can take it.'), 'ok' => __('Change address')],
+            'renamePage' => ['title' => __('Change the address to :slug?'), 'message' => __('The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.'), 'ok' => __('Change address')],
             'deleteBlock' => ['title' => __('Delete this block?'), 'message' => __('Its click count is deleted with it. Archive keeps the clicks and can be undone.')],
             'deleteBlocks' => ['title' => __('Delete :count blocks?'), 'message' => __('Their click counts are deleted with them. Archive keeps the clicks and can be undone.'), 'ok' => __('Delete :count blocks')],
             'deleteArchived' => ['title' => __('Delete this archived block for good?'), 'message' => __('Its click count is deleted with it. This cannot be undone.')],
@@ -1098,7 +1099,7 @@
                                     </div>
                                     <button type="button" class="btn btn-secondary text-xs py-1 px-2" @click="addRule()" x-show="(editingBlock.settings?.rules || []).length < 10">+ Add rule</button>
                                 </div>
-                                <p class="text-[10px] editor-text-muted" x-show="!(editingBlock.settings?.rules || []).length">Rules are checked top to bottom, the first that fits wins; everyone else goes to the address above. Match by country, phone or computer, iPhone or Android, and the hours of the day (your time zone).</p>
+                                <p class="text-[10px] editor-text-muted" x-show="!(editingBlock.settings?.rules || []).length">Rules are checked top to bottom, the first that fits wins; everyone else goes to the address above. Match by country, phone or computer, iPhone or Android, and the hours of the day.</p>
                                 <template x-for="(r, i) in (editingBlock.settings?.rules || [])" :key="i">
                                     <div class="be-rule">
                                         <input type="text" maxlength="60" :value="r.country ?? ''" @input="setRule(i, 'country', $event.target.value)" class="form-input text-xs" placeholder="Countries: ID, SG" :aria-label="'Rule ' + (i + 1) + ' countries'">
@@ -1109,6 +1110,13 @@
                                         <button type="button" class="icon-btn" @click="removeRule(i)" :aria-label="'Remove rule ' + (i + 1)"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
                                     </div>
                                 </template>
+                                <div x-show="ruleHours()" x-cloak>
+                                    <label for="bfindex-tz" class="form-label text-xs mb-1">{{ __('Time zone of the hours') }}</label>
+                                    <select id="bfindex-tz" class="form-input text-xs" @change="setProductSetting('rules_timezone', $event.target.value)" aria-describedby="bfindex-tz-old">
+                                        <template x-for="z in ruleZones()" :key="z"><option :value="z" :selected="z === ruleZone()" x-text="z.replaceAll('_', ' ')"></option></template>
+                                    </select>
+                                    <p id="bfindex-tz-old" class="text-[10px] editor-text-muted mt-1" x-show="!editingBlock.settings?.rules_timezone">{{ __('These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.') }}</p>
+                                </div>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'link'">

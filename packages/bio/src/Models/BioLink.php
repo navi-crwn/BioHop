@@ -2,6 +2,7 @@
 
 namespace Hop\Bio\Models;
 
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\FeedReader;
@@ -214,6 +215,21 @@ class BioLink extends Model
         }
 
         return $out;
+    }
+
+    /**
+     * The zone the hours in the rules are read in: the one stored with the link. Rules from before it was stored keep
+     * running in the zone they always ran in (the account's, which nothing ever set, so UTC).
+     */
+    public function rulesTimezone(?User $owner = null): string
+    {
+        foreach ([$this->settings['rules_timezone'] ?? null, $owner?->timezone] as $zone) {
+            if (is_string($zone) && in_array($zone, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true)) {
+                return $zone;
+            }
+        }
+
+        return (string) config('app.timezone');
     }
 
     /**

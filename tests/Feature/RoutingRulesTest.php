@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 
@@ -66,4 +67,40 @@ test('rules are validated and checked for safety when saved', function () {
         $this->putJson("/bio/{$page->slug}/links/{$link->id}", ['settings' => ['rules' => [$rule]]])->assertStatus(422);
     }
     $this->putJson("/bio/{$page->slug}/links/{$link->id}", ['settings' => ['rules' => array_fill(0, 11, ['url' => 'https://ok.example/'])]])->assertStatus(422);
+});
+
+/** The address a visitor at $utc is sent to. */
+function hoursTarget(BioLink $link, string $utc): string
+{
+    test()->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+
+    return (string) test()->get(route('bio.public.click', $link->public_id))->headers->get('Location');
+}
+
+test('hours are read in the zone stored with the link, also when the clocks change', function () {
+    [, , $link] = routedLink([['from' => 9, 'to' => 17, 'url' => 'https://open.example/']]);
+    $zone = fn (string $name) => $link->forceFill(['settings' => ['rules_timezone' => $name] + $link->settings])->save();
+
+    $zone('Asia/Jakarta');
+    expect(hoursTarget($link, '2026-06-01 02:30'))->toBe('https://open.example/') // 09:30 in Jakarta
+        ->and(hoursTarget($link, '2026-06-01 11:00'))->toBe('https://default.example/'); // 18:00
+    $zone('Europe/Berlin'); // the clocks go forward on 28 March 2027
+    expect(hoursTarget($link, '2027-03-27 07:30'))->toBe('https://default.example/') // 08:30
+        ->and(hoursTarget($link, '2027-03-29 07:30'))->toBe('https://open.example/'); // 09:30
+});
+
+test('rules from before the zone was stored keep their hours, and the editor says which zone that is', function () {
+    [$user, $page, $link] = routedLink([['from' => 9, 'to' => 17, 'url' => 'https://open.example/']]);
+    $user->forceFill(['timezone' => null])->save();
+    expect(hoursTarget($link, '2026-06-01 09:30'))->toBe('https://open.example/')
+        ->and(hoursTarget($link, '2026-06-01 02:30'))->toBe('https://default.example/');
+    $this->actingAs($user)->get("/bio/{$page->slug}/edit")->assertOk()->assertSee('"rulesZone":"UTC"', false)->assertSee('Time zone of the hours')->assertDontSee('hours of the day (your time zone)');
+
+    // saved by an editor tab from before: nothing shifts either
+    $this->putJson("/bio/{$page->slug}/links/{$link->id}", ['settings' => ['rules' => [['from' => 9, 'to' => 17, 'url' => 'https://open.example/']]]])->assertOk();
+    expect($link->fresh()->rulesTimezone($user->fresh()))->toBe('UTC');
+    foreach (['Asia/Jakarta' => 200, 'Asia/Calcutta' => 200, 'Mars/Base' => 422] as $zone => $status) {
+        $this->putJson("/bio/{$page->slug}/links/{$link->id}", ['settings' => ['rules_timezone' => $zone, 'rules' => []]])->assertStatus($status);
+    }
+    expect($link->fresh()->rulesTimezone())->toBe('Asia/Calcutta');
 });

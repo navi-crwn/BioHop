@@ -1,6 +1,7 @@
 // The bio editor (Alpine component). Loaded as a module only on the editor page and cached by the browser;
 // the page's data comes in as JSON from <script id="bio-editor-config"> instead of being printed into the page.
 import { confirmDialog } from './dialogs';
+import { browserZone, hasHours, zoneList, zoneOf, zoneToStore } from './rule-zone';
 import { payCheck, emptyPay } from './pay-shared.js';
 import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFailure } from './drop-move.js';
 import { addOnce, removeById, postToPreview } from './editor-safe.js';
@@ -1445,8 +1446,15 @@ window.bioEditorV2 = function() {
             this.setProductSetting('rules', (this.editingBlock.settings?.rules || []).filter((_, k) => k !== i));
         },
         setRule(i, key, value) {
-            this.setProductSetting('rules', (this.editingBlock.settings?.rules || []).map((r, k) => k === i ? Object.assign({}, r, { [key]: value }) : r));
+            const before = this.editingBlock.settings || {};
+            this.setProductSetting('rules', (before.rules || []).map((r, k) => k === i ? Object.assign({}, r, { [key]: value }) : r));
+            const zone = zoneToStore(before, this.editingBlock.settings);
+            if (zone) this.setProductSetting('rules_timezone', zone);
         },
+        // The zone the hours are read in (rule-zone.js)
+        ruleHours() { return hasHours(this.editingBlock?.settings); },
+        ruleZone() { return zoneOf(this.editingBlock?.settings, CONFIG.rulesZone); },
+        ruleZones() { return zoneList(this.ruleZone(), browserZone()); },
         // FAQ block: a list of question/answer pairs, edited as plain copies like the WhatsApp numbers.
         addFaqItem() {
             this.editingBlock.faq_items = [...(this.editingBlock.faq_items || []), { question: '', answer: '' }];

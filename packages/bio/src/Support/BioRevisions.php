@@ -37,9 +37,12 @@ class BioRevisions
             'blocks_count' => count($blocks),
             'snapshot' => json_encode(['page' => $page->only(self::PAGE_FIELDS), 'blocks' => $blocks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $old = $page->revisions()->orderByDesc('id')->skip(self::KEEP)->take(500)->pluck('id');
+        $old = $page->revisions()->orderByDesc('id')->skip(self::KEEP)->take(500)->get(['id', 'snapshot']);
         if ($old->isNotEmpty()) {
-            BioRevision::whereIn('id', $old)->delete();
+            BioRevision::whereIn('id', $old->pluck('id'))->delete();
+            // Pictures only these versions still named go with them, once a restore around this has really been written.
+            $files = $old->flatMap(fn (BioRevision $r) => BioUploads::ofRevision($r))->unique()->all();
+            DB::afterCommit(fn () => BioUploads::deleteUnused($files));
         }
 
         return $revision;

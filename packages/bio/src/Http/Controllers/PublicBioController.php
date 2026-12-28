@@ -196,13 +196,7 @@ class PublicBioController extends Controller
         }
         // Rules on a link (country, device, system, hours) can send this visitor somewhere else; the first match wins.
         if ($bioLink->type === 'link' && $bioLink->routingRules() !== []) {
-            $zone = $bioPage->user?->timezone ?: config('app.timezone');
-            try {
-                $now = now($zone);
-            } catch (\Throwable) {
-                $now = now();
-            }
-            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), $now);
+            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), now($bioLink->rulesTimezone($bioPage->user)));
             if ($routed && SafeContent::url($routed) !== '#') {
                 $target = SafeContent::url($routed);
             }
@@ -417,7 +411,7 @@ class PublicBioController extends Controller
             'name' => isset($fields['name']) ? ($data['name'] ?? null) : null,
             'email' => isset($fields['email']) ? ($data['email'] ?? null) : null,
             'phone' => isset($fields['phone']) ? ($data['phone'] ?? null) : null,
-            'ip_hash' => VisitorHash::make($request->ip()),
+            'ip_hash' => VisitorHash::daily($request->ip()),
         ]);
         Webhooks::leadCreated($bioLink, $lead);
 

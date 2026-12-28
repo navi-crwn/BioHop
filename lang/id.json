@@ -935,10 +935,13 @@
     "PNG, JPG or SVG, up to :size MB.": "PNG, JPG, atau SVG, maksimal :size MB.",
     "The address could not be changed. Try again.": "Alamat tidak bisa diganti. Coba lagi.",
     "The old address stops working as soon as you change it.": "Alamat lama langsung berhenti berfungsi begitu kamu menggantinya.",
-    "The old address stops working right away, also on printed QR codes and in links you already shared. Somebody else can take it.": "Alamat lama langsung berhenti berfungsi, termasuk di kode QR yang sudah dicetak dan link yang sudah kamu bagikan. Orang lain bisa memakainya.",
     "The page has its new address.": "Halaman sudah memakai alamat baru.",
     "This file can be up to :size MB.": "Ukuran berkas ini maksimal :size MB.",
     "Too many short link requests at once. Try again :when; the long address works in the meantime.": "Terlalu banyak permintaan link pendek sekaligus. Coba lagi :when; sementara itu alamat panjangnya tetap bisa dipakai.",
     "You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.": "Jumlah link pendekmu hari ini sudah mencapai batas LinkHop. Coba lagi besok; sementara itu alamat panjangnya tetap bisa dipakai.",
-    "Your own recording, up to :size MB": "Rekamanmu sendiri, maksimal :size MB"
+    "Your own recording, up to :size MB": "Rekamanmu sendiri, maksimal :size MB",
+    "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "Alamat lama langsung berhenti berfungsi, termasuk di kode QR yang sudah dicetak dan link yang sudah kamu bagikan. Selama 90 hari orang lain tidak bisa memakainya, jadi sampai saat itu kamu masih bisa kembali.",
+    "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "Alamat ini pernah dipakai halaman orang lain dan ditahan sampai :date. Pilih alamat lain.",
+    "Time zone of the hours": "Zona waktu untuk jam",
+    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Jam ini selama ini berjalan menurut zona waktu yang tampil di sini. Kalau maksudmu waktu setempat, pilih zona waktumu."
 }

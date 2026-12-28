@@ -21,12 +21,14 @@ use Hop\Bio\Support\ImageOptimizer;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
 use Hop\Bio\Support\PixelHopMedia;
+use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\SvgSanitizer;
 use Hop\Bio\Support\UploadLimits;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\UrlGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -221,25 +223,43 @@ class BioPageController extends Controller
         // The picture is stored before the page exists: a picture refused here (too many pixels) must not leave
         // a page without it behind, holding the address and one of the member's pages.
         $avatar = $request->hasFile('avatar') ? $this->storeImageOrSvg($request, 'avatar', 'avatars') : null;
-        $bioPage = auth()->user()->bioPages()->create([
-            'slug' => $validated['slug'],
-            'title' => $validated['title'],
-            'bio' => $validated['bio'] ?? null,
-            'content_warning' => $validated['content_warning'] ?? 'none',
-            'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
-            ...$colours,
-            'social_links' => $socials,
-            'button_shape' => 'pill',
-            'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
-            'avatar_url' => $avatar,
-        ]);
-        foreach ($links as $i => $link) {
-            $bioPage->links()->create(['type' => 'link', 'title' => $link['title'], 'url' => $link['url'], 'brand' => $link['brand'], 'order' => $i, 'is_active' => true]);
-        }
+        $bioPage = self::wholePage($avatar, function () use ($validated, $colours, $socials, $avatar, $links) {
+            $bioPage = auth()->user()->bioPages()->create([
+                'slug' => $validated['slug'],
+                'title' => $validated['title'],
+                'bio' => $validated['bio'] ?? null,
+                'content_warning' => $validated['content_warning'] ?? 'none',
+                'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
+                ...$colours,
+                'social_links' => $socials,
+                'button_shape' => 'pill',
+                'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
+                'avatar_url' => $avatar,
+            ]);
+            foreach ($links as $i => $link) {
+                $bioPage->links()->create(['type' => 'link', 'title' => $link['title'], 'url' => $link['url'], 'brand' => $link['brand'], 'order' => $i, 'is_active' => true]);
+            }
+
+            return $bioPage;
+        });
 
         session()->flash('bio_indexing_notice', true);
 
         return response()->json(['success' => true, 'redirect' => route('bio.edit', $bioPage), 'url' => public_url('b/'.$bioPage->slug)]);
+    }
+
+    /**
+     * A page together with its blocks, or nothing: a request that breaks off halfway must not leave an empty page that
+     * holds the address and one of the member's pages. The picture stored for it goes too.
+     */
+    private static function wholePage(?string $picture, \Closure $make): BioPage
+    {
+        try {
+            return DB::transaction($make);
+        } catch (\Throwable $e) {
+            BioUploads::deleteIfUnused($picture);
+            throw $e;
+        }
     }
 
     public function importForm()
@@ -276,50 +296,54 @@ class BioPageController extends Controller
                 $socials[] = ['platform' => $social['platform'], 'value' => $social['value'], 'enabled' => true];
             }
         }
-        $bioPage = auth()->user()->bioPages()->create([
-            'slug' => $validated['slug'],
-            'title' => NoteKeys::scrub($page['title']),
-            'bio' => $page['bio'] === null ? null : NoteKeys::scrub($page['bio']),
-            'theme' => 'default',
-            'social_links' => $socials,
-            'is_published' => false,
-            'content_warning' => 'none',
-        ]);
-        if ($picture = LinktreeImport::storePicture($page['picture'])) {
-            $bioPage->update(['avatar_url' => $picture]);
-        }
+        // Downloaded first: this can take seconds, and a request cut off there must not leave half a page.
+        $picture = LinktreeImport::storePicture($page['picture']);
         $order = 0;
         $skipped = 0;
         $tooMany = 0;
         $maxBlocks = BioLimits::maxBlocks();
-        $make = function (array $link, string $type) use ($bioPage, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
-            if ($order >= $maxBlocks) {
-                $tooMany++;
-
-                return;
-            }
-            if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url']))) {
-                $skipped++;
-
-                return;
-            }
-            $bioPage->links()->create([
-                'type' => $type,
-                'title' => Str::limit(NoteKeys::scrub($link['title'] ?: ($link['url'] ? self::hostTitle($link['url']) : '')), 100, ''),
-                'url' => $link['url'],
-                'brand' => $link['url'] ? self::brandForUrl($link['url'], $brands) : null,
-                'thumbnail_url' => $link['thumbnail'] ?? null,
-                'order' => $order++,
-                'is_active' => true,
-                'settings' => $type === 'collection' ? ['layout' => 'stack'] : null,
+        $bioPage = self::wholePage($picture, function () use ($validated, $page, $socials, $picture, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
+            $bioPage = auth()->user()->bioPages()->create([
+                'slug' => $validated['slug'],
+                'title' => NoteKeys::scrub($page['title']),
+                'bio' => $page['bio'] === null ? null : NoteKeys::scrub($page['bio']),
+                'theme' => 'default',
+                'social_links' => $socials,
+                'is_published' => false,
+                'content_warning' => 'none',
+                ...($picture ? ['avatar_url' => $picture] : []),
             ]);
-        };
-        foreach ($page['links'] as $link) {
-            $make($link, $link['type']);
-            foreach ($link['children'] as $child) {
-                $make($child + ['children' => []], 'link');
+            $make = function (array $link, string $type) use ($bioPage, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
+                if ($order >= $maxBlocks) {
+                    $tooMany++;
+
+                    return;
+                }
+                if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url']))) {
+                    $skipped++;
+
+                    return;
+                }
+                $bioPage->links()->create([
+                    'type' => $type,
+                    'title' => Str::limit(NoteKeys::scrub($link['title'] ?: ($link['url'] ? self::hostTitle($link['url']) : '')), 100, ''),
+                    'url' => $link['url'],
+                    'brand' => $link['url'] ? self::brandForUrl($link['url'], $brands) : null,
+                    'thumbnail_url' => $link['thumbnail'] ?? null,
+                    'order' => $order++,
+                    'is_active' => true,
+                    'settings' => $type === 'collection' ? ['layout' => 'stack'] : null,
+                ]);
+            };
+            foreach ($page['links'] as $link) {
+                $make($link, $link['type']);
+                foreach ($link['children'] as $child) {
+                    $make($child + ['children' => []], 'link');
+                }
             }
-        }
+
+            return $bioPage;
+        });
         $count = $bioPage->links()->count();
         $message = __('Imported :links blocks and :socials social icons from linktr.ee/:name. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
         if ($skipped) {
@@ -407,6 +431,7 @@ class BioPageController extends Controller
             fn ($attribute, $value, $fail) => $value !== $current?->slug && strlen((string) $value) < $min
                 ? $fail(__('Use at least :min letters or numbers.', ['min' => $min])) : null,
             Rule::unique('bio_pages', 'slug')->ignore($current?->id),
+            SlugHold::rule(auth()->id(), $current?->slug),
             // Reserved words are refused for new slugs; an existing slug is left alone.
             ReservedSlugs::rule($current?->slug),
         ];
@@ -872,7 +897,7 @@ class BioPageController extends Controller
                 $newSlug = $base.str_pad((string) $counter, $min - strlen($base), '0', STR_PAD_LEFT);
             }
             $counter++;
-        } while (BioPage::where('slug', $newSlug)->exists());
+        } while (BioPage::where('slug', $newSlug)->exists() || SlugHold::until($newSlug, auth()->id()));
         $newBioPage = $bioPage->replicate(['view_count']);
         $newBioPage->slug = $newSlug;
         $newBioPage->title = $bioPage->title.' (Copy)';
