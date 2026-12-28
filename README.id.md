@@ -139,7 +139,7 @@ Buka `.env` sebelum kamu melakukan migrasi. `.env.example` menjelaskan setiap ku
 | `HOP_APP` | Slug aplikasi ini di hub: `biohop` |
 | `HOP_SSO_SECRET` atau `HOP_SSO_SECRET_BIOHOP` | Rahasia SSO yang dibagi dengan hub, 32 karakter atau lebih |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | Pemeriksaan ulang akun secara diam-diam dari `hop/auth` (aktif secara bawaan, 300 detik): beranda, halaman info, dan setiap halaman yang memerlukan login memastikan ke hub bahwa akun di sesi ini masih akun yang masuk di sana. `HOP_RECHECK=false` mematikannya; halaman bio publik tidak pernah melakukannya |
-| `LINKHOP_URL` | LinkHop milikmu, untuk "shorten this URL" (`LINKHOP_ENABLED=false` mematikannya) |
+| `LINKHOP_URL` | LinkHop milikmu, untuk "shorten this URL". Kalau LinkHop memakai hub yang sama, biarkan saja: BioHop menemukan sendiri aplikasi di hub itu |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Pengaturan basis data. `DB_MIGRATIONS_TABLE=migrations_bio` menjaga log migrasi aplikasi ini terpisah dari log hub |
 | `TRUSTED_PROXIES` | `cloudflare`, `*`, atau daftar alamat proxy, bila kamu berjalan di belakang proxy |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Halaman per akun (3), blok per halaman (100), dan alamat terpendek yang dapat diklaim anggota (5) |

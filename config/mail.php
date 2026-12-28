@@ -115,4 +115,11 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Where visitors write to (contact, privacy, terms). Only hel.ink's own servers use the mailbox at hel.ink; on any other
+    // server it is the sender address, so nobody's visitors are sent to somebody else.
+    'addresses' => [
+        'support' => env('SUPPORT_EMAIL') ?: (preg_match('~^https?://(?:[^/:]+\.)?hel\.ink(?:[:/]|$)~i', (string) env('APP_URL'))
+            ? 'support@hel.ink' : env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+    ],
+
 ];

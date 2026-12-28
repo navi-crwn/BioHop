@@ -16,6 +16,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Safety check.** Addresses of multicast networks and of IPv6 ranges that are not part of the public internet are refused.
 - **Installing BioHop.** TURNSTILE_ENABLED=false runs the public forms without the robot check; the limits per hour stay. A public server that has no keys and did not switch the check off says so on the form instead of refusing every message without a reason. The installer sets this for you.
 - **Page not found**: the search box is gone; it led to a list that has no search.
 - **Copied pages**: the mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
@@ -38,6 +39,11 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Counts.** In Brazilian Portuguese the word after a number is plural where it should be, and the messages after an import from Linktree also fit a single link.
+- **Menu on a phone.** The closed menu is out of reach of the Tab key. When it opens, the keyboard goes into it, and back to the menu button when it closes.
+- **Installing BioHop.** start.sh stops with a message when a BioHop from before still answers, so there is never a second worker and scheduler. The installer no longer takes a hub with many commands for one that is too old.
+- **Your own server: contact.** The contact, privacy and terms pages show your own support address (SUPPORT_EMAIL, or else the sender address) and not the one of hel.ink.
+- **Your own server: the other apps.** NoteHop, FileHop, PayHop, LinkHop and PixelHop show up in the app switcher once they are installed next to BioHop, Imperium shows up for admins, and "Shorten this URL" uses the LinkHop of your server. Before, the installer switched them off. Signing out also goes past the added apps.
 - **Signing out.** A page you had begun in the setup steps no longer appears for the next person who signs in on the same tab, and the list of names from a sign-up form is no longer kept by the browser after you download it.
 - **Installing and removing BioHop.** Commands the scripts print for copying also work when the folder has a space in its name. The scripts say so when a BioHop from before still runs. Removing everything leaves your own files in the backups folder, uploads on another disk and a database that lies in the BioHop folder, and says that they stay.
 - **Share this page.** The e-mail button writes spaces in the subject as spaces, not as plus signs.

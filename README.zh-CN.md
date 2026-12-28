@@ -139,7 +139,7 @@ cp .env.example .env && php artisan key:generate
 | `HOP_APP` | 本应用在枢纽中的标识：`biohop` |
 | `HOP_SSO_SECRET` 或 `HOP_SSO_SECRET_BIOHOP` | 与枢纽共享的 SSO 密钥，32 个字符或更长 |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | `hop/auth` 的静默账号复查（默认开启，300 秒）：首页、信息页和每个登录后的页面都会向枢纽确认，本会话的账号仍是在那里登录的账号。`HOP_RECHECK=false` 可关闭；公开 bio 页面从不进行复查 |
-| `LINKHOP_URL` | 你的 LinkHop，用于“shorten this URL”（`LINKHOP_ENABLED=false` 可关闭） |
+| `LINKHOP_URL` | 你的 LinkHop，用于“shorten this URL”。如果 LinkHop 用的是同一个 hub，就不用改：BioHop 会自己找到该 hub 的应用 |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | 数据库设置。`DB_MIGRATIONS_TABLE=migrations_bio` 让本应用的迁移记录与枢纽的分开 |
 | `TRUSTED_PROXIES` | 在代理之后运行时，填 `cloudflare`、`*` 或代理地址列表 |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | 每个账号的页面数（3）、每个页面的区块数（100），以及成员可占用的最短地址（5） |

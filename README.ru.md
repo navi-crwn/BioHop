@@ -139,7 +139,7 @@ cp .env.example .env && php artisan key:generate
 | `HOP_APP` | Слаг этого приложения в хабе: `biohop` |
 | `HOP_SSO_SECRET` или `HOP_SSO_SECRET_BIOHOP` | Секрет SSO, общий с хабом, 32 символа или больше |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | Незаметная повторная проверка аккаунта из `hop/auth` (включена по умолчанию, 300 секунд): главная, информационные страницы и каждая страница со входом уточняют у хаба, что аккаунт этой сессии там всё ещё в сети. `HOP_RECHECK=false` отключает её; публичные bio-страницы её никогда не делают |
-| `LINKHOP_URL` | Ваш LinkHop для «shorten this URL» (`LINKHOP_ENABLED=false` отключает) |
+| `LINKHOP_URL` | Ваш LinkHop для «shorten this URL». Если LinkHop работает с тем же хабом, менять ничего не нужно: BioHop сам находит приложения этого хаба |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Настройки базы данных. `DB_MIGRATIONS_TABLE=migrations_bio` хранит журнал миграций этого приложения отдельно от журнала хаба |
 | `TRUSTED_PROXIES` | `cloudflare`, `*` или список адресов прокси, если вы работаете за прокси |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Страниц на аккаунт (3), блоков на страницу (100) и самый короткий адрес, который может занять участник (5) |

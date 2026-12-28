@@ -399,12 +399,12 @@ class BioPageController extends Controller
             return $bioPage;
         });
         $count = $bioPage->links()->count();
-        $message = __('Imported :links blocks and :socials social icons from linktr.ee/:name. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
+        $message = __('Imported from linktr.ee/:name. Blocks: :links, social icons: :socials. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
         if ($skipped) {
-            $message .= ' '.__(':count links were left out because their addresses are blocked here.', ['count' => $skipped]);
+            $message .= ' '.trans_choice(':count link was left out because its address is blocked here.|:count links were left out because their addresses are blocked here.', $skipped, ['count' => $skipped]);
         }
         if ($tooMany) {
-            $message .= ' '.__(':count links were left out because a page can have at most :max blocks.', ['count' => $tooMany, 'max' => $maxBlocks]);
+            $message .= ' '.trans_choice(':count link was left out because a page can have at most :max blocks.|:count links were left out because a page can have at most :max blocks.', $tooMany, ['count' => $tooMany, 'max' => $maxBlocks]);
         }
 
         return redirect()->route('bio.edit', $bioPage)->with('success', $message)->with('bio_indexing_notice', true);

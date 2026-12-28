@@ -42,7 +42,11 @@ class OptionalSession extends StartSession
     private function statelessVisit(Request $request): bool
     {
         $name = $request->route()?->getName();
-        if (! $request->isMethod('GET') || ! in_array($name, ['bio.public.show', 'bio.public.shop', 'bio.public.manifest', 'bio.public.qr'], true)
+        // The QR picture and the web app file are the same for everybody, whatever is on the page and whoever asks.
+        if ($request->isMethod('GET') && in_array($name, ['bio.public.manifest', 'bio.public.qr'], true)) {
+            return true;
+        }
+        if (! $request->isMethod('GET') || ! in_array($name, ['bio.public.show', 'bio.public.shop'], true)
             || $request->hasCookie((string) config('session.cookie')) || self::hasRememberCookie($request)) {
             return false;
         }

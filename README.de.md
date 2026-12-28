@@ -139,7 +139,7 @@ cp .env.example .env && php artisan key:generate
 | `HOP_APP` | Der Kurzname dieser App im Hub: `biohop` |
 | `HOP_SSO_SECRET` oder `HOP_SSO_SECRET_BIOHOP` | Das mit dem Hub geteilte SSO-Secret, 32 oder mehr Zeichen |
 | `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | Die stille Kontoprüfung von `hop/auth` (standardmäßig an, 300 Sekunden): Startseite, Infoseiten und jede Seite mit Anmeldung fragen beim Hub nach, ob das Konto dieser Sitzung dort noch angemeldet ist. `HOP_RECHECK=false` schaltet sie ab; öffentliche Bio-Seiten tun das nie |
-| `LINKHOP_URL` | Dein LinkHop für „shorten this URL“ (`LINKHOP_ENABLED=false` schaltet es ab) |
+| `LINKHOP_URL` | Dein LinkHop für „shorten this URL“. Gehört LinkHop zum selben Hub, brauchst du hier nichts einzutragen: BioHop findet die Apps dieses Hubs selbst |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Datenbankeinstellungen. `DB_MIGRATIONS_TABLE=migrations_bio` hält das Migrationsprotokoll dieser App getrennt von dem des Hubs |
 | `TRUSTED_PROXIES` | `cloudflare`, `*` oder eine Liste von Proxy-Adressen, wenn du hinter einem Proxy läufst |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Seiten pro Konto (3), Blöcke pro Seite (100) und die kürzeste Adresse, die ein Mitglied belegen kann (5) |

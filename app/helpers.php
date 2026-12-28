@@ -23,6 +23,13 @@ if (! function_exists('public_host')) {
         return preg_replace('/^www\./', '', (string) parse_url(public_url(), PHP_URL_HOST));
     }
 }
+if (! function_exists('with_support_address')) {
+    /** A translated text that names support@hel.ink, with this install's own address in it. */
+    function with_support_address(string $html): string
+    {
+        return str_replace('support@hel.ink', e((string) config('mail.addresses.support')), $html);
+    }
+}
 if (! function_exists('bio_asset_origin')) {
     /**
      * Where uploads (/storage) and built or bundled files (/build, /images, /fonts) are served: ASSET_URL, else APP_URL
