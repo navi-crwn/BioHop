@@ -1,5 +1,7 @@
 <?php
 
+use Tests\Support\EnglishText;
+
 // Writes packages/bio/resources/script-words.php: every sentence of a tr('…') in resources/js and of a $tr('…') in the
 // templates, so the page can bring them in the member's language. Run it after adding or changing one:
 //   php scripts/script-words.php
@@ -7,7 +9,7 @@
 
 require __DIR__.'/../vendor/autoload.php';
 
-$words = Tests\Support\EnglishText::allScriptKeys(dirname(__DIR__));
+$words = EnglishText::allScriptKeys(dirname(__DIR__));
 $out = "<?php\n\n// Written by scripts/script-words.php. Do not edit by hand.\n\nreturn [\n";
 foreach ($words as $word) {
     $out .= '    '.var_export($word, true).",\n";

@@ -23,7 +23,7 @@ const csrf = () => document.head.querySelector('meta[name="csrf-token"]')?.conte
 // Profile picture, pictures, cover, background, share picture and favicon are raster only (the server refuses SVG):
 // say so before the upload, in the member's language. Icons and the QR logo take SVG and do not use this.
 const isSvg = (file) => !!file && (file.type === 'image/svg+xml' || /\.svgz?$/i.test(file.name || ''));
-const RASTER_ONLY = () => (CONFIG.uploads || {}).rasterOnly || tr('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.');
+const RASTER_ONLY = () => tr('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.');
 // A file over the server's limit (Hop\Bio\Support\UploadLimits, the same numbers), said before the upload in the member's
 // language: tooBig(file, 'icon') is the sentence to show, or '' when the size is fine.
 const tooBig = (file, kind) => {
@@ -33,7 +33,7 @@ const tooBig = (file, kind) => {
 // The reason an upload was refused (422 names the field), not only "Upload failed".
 // 413 comes from PHP or the web server in front of it, so its text is not ours.
 const uploadError = (data, field, status) => data?.errors?.[field]?.[0]
-    || (status === 413 ? (CONFIG.uploads || {}).tooLarge || tr('The file is too large.') : data?.message || (CONFIG.uploads || {}).failed || tr('Upload failed'));
+    || (status === 413 ? tr('The file is too large.') : data?.message || tr('Upload failed'));
 // The screen-reader line after a block or social icon moved, in the member's language (CONFIG.reorder.moved).
 const movedTo = (name, position, total) => String((CONFIG.reorder || {}).moved || tr(':name moved to position :position of :total'))
     .replace(/:(name|position|total)/g, (m, k) => ({ name, position, total })[k]);
@@ -53,9 +53,9 @@ const BLOCK_CATALOG = [
     [tr('Essentials'), [
         ['link', tr('Link'), tr('A button to any address'), '#2563eb', 'M13.8 10.2a4 4 0 00-5.7 0l-4 4a4 4 0 105.7 5.7l1.1-1.1m-.8-4.9a4 4 0 005.7 0l4-4a4 4 0 00-5.7-5.7l-1.1 1.1', 'add', 'url website button'],
         ['text', tr('Text'), tr('A paragraph with formatting'), '#16a34a', 'M4 6h16M4 12h10M4 18h14', 'quick', 'paragraph note about'],
-        ['header', tr('Header'), tr('A title that splits the page'), '#7c3aed', 'M5 5v14M19 5v14M5 12h14', 'add', 'heading title section'],
+        ['header', tr('Heading'), tr('A title that splits the page'), '#7c3aed', 'M5 5v14M19 5v14M5 12h14', 'add', 'heading title section'],
         ['image', tr('Image'), tr('A picture, tap to enlarge'), '#e11d48', 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'quick', 'photo picture'],
-        ['divider', 'Divider', tr('A line between groups'), '#475569', 'M20 12H4', 'divider', 'line separator'],
+        ['divider', tr('Divider'), tr('A line between groups'), '#475569', 'M20 12H4', 'divider', 'line separator'],
     ]],
     [tr('Media'), [
         ['youtube', 'YouTube', tr('A video that plays on the page'), '#dc2626', 'M14.7 12L10 9v6l4.7-3zM21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'video'],
@@ -900,37 +900,34 @@ window.bioEditorV2 = function() {
         },
         // The name a person knows a block by, for the block editor's header ("Edit YouTube video", not "youtube youtube").
         blockTypeName(type, brand) {
-            const words = CONFIG.blockNames || {};
-            if (brand && this.brands?.[brand]?.name) return (words.brand || tr(':brand link')).replace(':brand', this.brands[brand].name);
-            const name = ({
-                link: tr('link button'), youtube: tr('YouTube video'), video: 'video', spotify: tr('Spotify player'), soundcloud: tr('SoundCloud player'),
-                music: tr('music player'), text: 'text', image: 'picture', header: 'heading', divider: 'divider', spacer: 'space',
-                vcard: tr('contact card'), html: tr('custom HTML'), countdown: 'countdown', map: 'map', faq: tr('questions and answers'),
-                email: tr('email button'), code: tr('code or coupon'), product: 'product', collection: 'collection', app: tr('app download'),
+            if (brand && this.brands?.[brand]?.name) return tr(':brand link', { brand: this.brands[brand].name });
+            return ({
+                link: tr('link button'), youtube: tr('YouTube video'), video: tr('video'), spotify: tr('Spotify player'), soundcloud: tr('SoundCloud player'),
+                music: tr('music player'), text: tr('text'), image: tr('picture'), header: tr('heading'), divider: tr('divider'), spacer: tr('space'),
+                vcard: tr('contact card'), html: tr('custom HTML'), countdown: tr('countdown'), map: tr('map'), faq: tr('questions and answers'),
+                email: tr('email button'), code: tr('code or coupon'), product: tr('product'), collection: tr('collection'), app: tr('app download'),
                 goal: tr('goal bar'), audio: tr('audio file'), carousel: tr('picture carousel'), pdf: tr('PDF file'), form: tr('sign-up form'),
-                rss: tr('latest posts'), poll: 'poll', pay: 'payment', whatsapp: tr('WhatsApp button (retired)'),
-            })[type] || 'block';
-            return words.names?.[name] || name;
+                rss: tr('latest posts'), poll: tr('poll'), pay: tr('payment'), whatsapp: tr('WhatsApp button (retired)'),
+            })[type] || tr('block');
         },
         editTitle(block) {
-            return ((CONFIG.blockNames || {}).edit || tr('Edit :block')).replace(':block', this.blockTypeName(block?.type, block?.brand));
+            return tr('Edit :block', { block: this.blockTypeName(block?.type, block?.brand) });
         },
         collectionEnd(index) {
             const owner = this.collectionOf(index);
-            return owner ? ((CONFIG.blockNames || {}).end || tr('End of :collection')).replace(':collection', this.getBlockDisplayTitle(owner)) : null;
+            return owner ? tr('End of :collection', { collection: this.getBlockDisplayTitle(owner) }) : null;
         },
         // One line under the name: what the block does on the page.
         blockTypeHint(type) {
-            const hint = ({
+            return ({
                 link: tr('A button that opens an address'), youtube: tr('Plays a YouTube video on your page'), video: tr('Plays a YouTube or Vimeo video on your page'),
                 spacer: tr('Empty space between blocks'), divider: tr('A line between blocks; it also ends a collection'),
                 collection: tr('Groups the blocks right below it'), header: tr('A title above a group of blocks'),
             })[type] || '';
-            return (CONFIG.blockNames || {}).hints?.[hint] || hint;
         },
         getDefaultBlockTitle(type) {
             const titles = {
-                'header': tr('Header'),
+                'header': tr('Heading'),
                 'text': tr('Text'),
                 'video': tr('Video'),
                 'music': tr('Music'),
@@ -2172,7 +2169,7 @@ window.bioEditorV2 = function() {
                 return tr('Divider');
             }
             if (block.type === 'header') {
-                return block.title || tr('Header');
+                return block.title || tr('Heading');
             }
             return block.title || block.content || tr('Untitled');
         },
@@ -2377,7 +2374,7 @@ window.bioEditorV2 = function() {
                 }
             } catch(e) {
                 console.error('Upload error:', e);
-                this.showNotification(((CONFIG.uploads || {}).imageFailed || tr('Failed to upload image: :reason')).replace(':reason', e.message || ''), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: e.message || '' }), 'error');
             } finally {
                 this.saving = false;
             }
@@ -2419,7 +2416,7 @@ window.bioEditorV2 = function() {
                 }
             } catch (error) {
                 console.error('Image upload error:', error);
-                this.showNotification(((CONFIG.uploads || {}).imageFailed || tr('Failed to upload image: :reason')).replace(':reason', error.message || ''), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: error.message || '' }), 'error');
             } finally {
                 this.saving = false;
             }

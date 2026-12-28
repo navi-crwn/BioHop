@@ -1104,7 +1104,6 @@
     "Bio color": "Color de la bio",
     "Bio description": "Descripción de la bio",
     "Bio page preview": "Vista previa de la página bio",
-    "BioHop - Link in bio": "BioHop - Link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop guarda una versión antes de cada sesión de edición, y tú puedes guardar una con nombre antes de un cambio grande (una campaña, un rediseño). Al restaurar se recuperan el diseño, el texto y los bloques; la dirección, la publicación, la contraseña, el seguimiento y los recuentos de clics se quedan como están. Los bloques añadidos después de una versión se archivan, no se eliminan. Se conservan las últimas 30.",
     "Black": "Negro",
     "Block title": "Título del bloque",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "Animación de entrada",
     "Entries": "Entradas",
     "Entries deleted": "Entradas eliminadas",
-    "Esc": "Esc",
     "Essentials": "Esenciales",
     "Event starts in": "El evento empieza en",
     "Example: :example": "Ejemplo: :example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "Esta cuenta está suspendida. Contacta con el administrador de HOP en :address.",
     "This address is not a supported player": "Esta dirección no es de un reproductor compatible",
     "This address is not reachable from the internet. Use a public https address.": "No se puede acceder a esta dirección desde internet. Usa una dirección https pública.",
-    "This address is reserved.": "Esta dirección está reservada.",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "Esta imagen animada pesa demasiado (más de 1 MB) para una página que debe cargarse en un móvil. Usa una animación más corta o una imagen fija.",
     "This content is not allowed due to our security policy.": "Este contenido no está permitido por nuestra política de seguridad.",
     "This destination is not allowed due to our security policy.": "Este destino no está permitido por nuestra política de seguridad.",
@@ -1672,5 +1669,6 @@
     "tries: :count": "intentos: :count",
     "votes: :count": "votos: :count",
     "where people can help": "donde la gente puede ayudar",
-    "will try again": "se reintentará"
+    "will try again": "se reintentará",
+    "Heading": "Encabezado"
 }

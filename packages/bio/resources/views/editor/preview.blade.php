@@ -1099,7 +1099,7 @@
                     </template>
                     <!-- Header Block -->
                     <template x-if="block.type === 'header'">
-                        <div class="header-block" x-text="block.title || $tr('Header')"></div>
+                        <div class="header-block" x-text="block.title || $tr('Heading')"></div>
                     </template>
                     <!-- Image Block -->
                     <template x-if="block.type === 'image'">
@@ -1277,6 +1277,7 @@
             <a href="/">{{ __('Powered by BioHop') }}</a>
         </div>
     </div>
+    @include('bio::partials.script-words')
     @vite('resources/js/preview.js')
     <script nonce="{{ Vite::cspNonce() }}">
         // Brand colors from config

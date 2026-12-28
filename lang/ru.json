@@ -1104,7 +1104,6 @@
     "Bio color": "Цвет описания",
     "Bio description": "Описание",
     "Bio page preview": "Предпросмотр bio-страницы",
-    "BioHop - Link in bio": "BioHop - link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop сохраняет версию перед каждым сеансом правки, а перед большим изменением (кампания, новый дизайн) вы можете сохранить свою версию с названием. Восстановление возвращает дизайн, текст и блоки; адрес, публикация, пароль, отслеживание и счётчики кликов остаются как есть. Блоки, добавленные после этой версии, уходят в архив, а не удаляются. Хранятся последние 30 версий.",
     "Black": "Чёрный",
     "Block title": "Заголовок блока",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "Анимация появления",
     "Entries": "Записи",
     "Entries deleted": "Записи удалены",
-    "Esc": "Esc",
     "Essentials": "Основное",
     "Event starts in": "До начала события",
     "Example: :example": "Пример: :example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "Этот аккаунт заблокирован. Напишите администратору HOP: :address.",
     "This address is not a supported player": "Плеер по этому адресу не поддерживается",
     "This address is not reachable from the internet. Use a public https address.": "Этот адрес недоступен из интернета. Укажите публичный адрес https.",
-    "This address is reserved.": "Этот адрес зарезервирован.",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "Это анимированное изображение слишком тяжёлое (больше 1 МБ) для страницы, которую открывают на телефоне. Возьмите анимацию покороче или неподвижное изображение.",
     "This content is not allowed due to our security policy.": "Это содержимое запрещено нашей политикой безопасности.",
     "This destination is not allowed due to our security policy.": "Этот адрес назначения запрещён нашей политикой безопасности.",
@@ -1672,5 +1669,6 @@
     "tries: :count": "попыток: :count",
     "votes: :count": "голосов: :count",
     "where people can help": "где можно помочь",
-    "will try again": "попробуем ещё раз"
+    "will try again": "попробуем ещё раз",
+    "Heading": "Заголовок"
 }

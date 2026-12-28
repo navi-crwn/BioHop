@@ -1104,7 +1104,6 @@
     "Bio color": "简介颜色",
     "Bio description": "简介内容",
     "Bio page preview": "个人主页预览",
-    "BioHop - Link in bio": "BioHop - 链接主页",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop 会在每次编辑前保留一个版本，你也可以在重大改动（如活动或改版）前自己命名保存一个。恢复会还原设计、文字和区块；地址、发布状态、密码、追踪和点击数保持不变。该版本之后添加的区块会被归档，不会删除。最多保留最近 30 个版本。",
     "Black": "黑色",
     "Block title": "区块标题",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "入场动画",
     "Entries": "记录",
     "Entries deleted": "记录已删除",
-    "Esc": "Esc",
     "Essentials": "基础",
     "Event starts in": "距活动开始还有",
     "Example: :example": "示例：:example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "此账号已被停用。请通过 :address 联系 HOP 管理员。",
     "This address is not a supported player": "此地址不是受支持的播放器",
     "This address is not reachable from the internet. Use a public https address.": "无法从互联网访问此地址。请使用公开的 https 地址。",
-    "This address is reserved.": "此地址已被保留。",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "此动态图片过大（超过 1 MB），不适合在手机上加载的页面。请使用更短的动画或静态图片。",
     "This content is not allowed due to our security policy.": "根据我们的安全政策，不允许此内容。",
     "This destination is not allowed due to our security policy.": "根据我们的安全政策，不允许此目标地址。",
@@ -1672,5 +1669,6 @@
     "tries: :count": "尝试次数：:count",
     "votes: :count": "票数：:count",
     "where people can help": "大家可以支持的地址",
-    "will try again": "将重试"
+    "will try again": "将重试",
+    "Heading": "标题"
 }

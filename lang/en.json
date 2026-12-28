@@ -1104,7 +1104,6 @@
     "Bio color": "Bio color",
     "Bio description": "Bio description",
     "Bio page preview": "Bio page preview",
-    "BioHop - Link in bio": "BioHop - Link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.",
     "Black": "Black",
     "Block title": "Block title",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "Entrance animation",
     "Entries": "Entries",
     "Entries deleted": "Entries deleted",
-    "Esc": "Esc",
     "Essentials": "Essentials",
     "Event starts in": "Event starts in",
     "Example: :example": "Example: :example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "This account is suspended. Contact the HOP administrator at :address.",
     "This address is not a supported player": "This address is not a supported player",
     "This address is not reachable from the internet. Use a public https address.": "This address is not reachable from the internet. Use a public https address.",
-    "This address is reserved.": "This address is reserved.",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.",
     "This content is not allowed due to our security policy.": "This content is not allowed due to our security policy.",
     "This destination is not allowed due to our security policy.": "This destination is not allowed due to our security policy.",
@@ -1672,5 +1669,6 @@
     "tries: :count": "tries: :count",
     "votes: :count": "votes: :count",
     "where people can help": "where people can help",
-    "will try again": "will try again"
+    "will try again": "will try again",
+    "Heading": "Heading"
 }

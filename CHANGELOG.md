@@ -44,7 +44,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Editor.** The switches keep their shape on a phone.
 - **Editor, new blocks.** Animations you choose for a new block are kept at the first save.
 - **Payment block.** An amount that cannot be used says exactly why, for example that Solana takes at most 9 decimals, and the editor shows the amount when it is rounded. The rules are the same as in PayHop.
-- **Block editor.** The names of the blocks and their short explanations are in your language.
+- **Editor, wizard and statistics.** Every label, message, dialog and hint is in your language. Many were only in English.
+- **Editor, commands.** "Toggle dark mode" works in every language, not only in English.
 - **Search engines.** A page with a password is no longer listed in the sitemap.
 - **Reports.** A report about a page stays with that page when its address changes.
 - **Limits and bans on IPv6.** Password tries, form entries, abuse reports and bans now count a whole IPv6 connection (its /64). Before, one connection could use a new address for every try. Bans that already exist cover the connection they were made for. Nothing changes for IPv4.
