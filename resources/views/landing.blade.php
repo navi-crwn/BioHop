@@ -1,6 +1,6 @@
 @php($locale = app()->getLocale())
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', $locale) }}" dir="ltr">
+<html lang="{{ str_replace('_', '-', $locale) }}" dir="ltr" @guest data-guest @endguest>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

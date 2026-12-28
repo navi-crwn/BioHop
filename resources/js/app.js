@@ -9,6 +9,7 @@ import './turnstile';
 import './showcase';
 import './lazy-libs';
 import { tr } from './words';
+import { watchSignOut } from './account-data';
 
 Alpine.plugin(collapse);
 Alpine.plugin(modal);
@@ -30,6 +31,7 @@ document.addEventListener('click', (e) => {
 });
 // data-call="fn" buttons call window.fn without inline on* handlers (CSP).
 installInlineActions();
+watchSignOut();
 // Two frames later, so inline scripts in blade templates have run before Alpine starts.
 requestAnimationFrame(() => requestAnimationFrame(() => Alpine.start()));
 

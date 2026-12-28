@@ -38,6 +38,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Signing out.** A page you had begun in the setup steps no longer appears for the next person who signs in on the same tab, and the list of names from a sign-up form is no longer kept by the browser after you download it.
 - **Installing and removing BioHop.** Commands the scripts print for copying also work when the folder has a space in its name. The scripts say so when a BioHop from before still runs. Removing everything leaves your own files in the backups folder, uploads on another disk and a database that lies in the BioHop folder, and says that they stay.
 - **Share this page.** The e-mail button writes spaces in the subject as spaces, not as plus signs.
 - **Self-hosting.** A BioHop on a plain http address in your own network no longer writes https into its links. The installer, the update and the removal change the line of a setting that is in use, not a comment above it that starts with the same word.
