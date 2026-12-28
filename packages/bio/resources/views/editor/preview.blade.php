@@ -15,7 +15,7 @@
             --bg-color: #f8fafc;
             --text-color: #1e293b;
             --bio-color: #64748b;
-            --button-bg: #6366f1;
+            --button-bg: #5f62ec;
             --button-text: #ffffff;
             --button-radius: 12px;
             --button-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -62,7 +62,7 @@
         .profile-section.head-hero .display-name, .profile-section.head-hero .bio-text { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
         .profile-section.head-hero .display-name { font-size: 20px; }
         .profile-section.head-banner { margin-top: -8px; }
-        .profile-section.head-banner .cover { height: 104px; margin: 0 -8px 0; border-radius: 18px 18px 0 0; background: var(--cover, linear-gradient(135deg, var(--button-bg, #6366f1), var(--title-color, #1e293b))); background-size: cover; background-position: center; }
+        .profile-section.head-banner .cover { height: 104px; margin: 0 -8px 0; border-radius: 18px 18px 0 0; background: var(--cover, linear-gradient(135deg, var(--button-bg, #5f62ec), var(--title-color, #1e293b))); background-size: cover; background-position: center; }
         .profile-section.head-banner .avatar-wrapper { margin-top: -36px; position: relative; border: 4px solid rgba(255,255,255,.85); }
         .profile-section.head-cutout .avatar-wrapper { width: 180px; height: 180px; max-width: 78%; border: 0; box-shadow: none; border-radius: 0 !important; margin-bottom: -26px; -webkit-mask-image: radial-gradient(ellipse 72% 86% at 50% 36%, #000 42%, transparent 94%); mask-image: radial-gradient(ellipse 72% 86% at 50% 36%, #000 42%, transparent 94%); }
         .profile-section.head-cutout .display-name { position: relative; font-size: 20px; }
@@ -336,7 +336,7 @@
         }
         /* VCard Block */
         .vcard-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 16px;
             padding: 20px;
             text-align: center;
@@ -346,7 +346,7 @@
             width: 80px;
             height: 80px;
             margin: 0 auto 12px;
-            background: var(--button-bg, #6366f1);
+            background: var(--button-bg, #5f62ec);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -355,7 +355,7 @@
         .vcard-icon {
             width: 40px;
             height: 40px;
-            color: white;
+            color: var(--button-text, #fff);
         }
         .vcard-name {
             font-size: 18px;
@@ -364,7 +364,6 @@
         }
         .vcard-company {
             font-size: 14px;
-            opacity: 0.7;
             margin-bottom: 12px;
         }
         .vcard-details {
@@ -376,7 +375,6 @@
             justify-content: center;
             gap: 6px;
             font-size: 13px;
-            opacity: 0.8;
             margin-bottom: 4px;
         }
         .vcard-item-icon {
@@ -388,7 +386,7 @@
             align-items: center;
             gap: 6px;
             padding: 10px 20px;
-            background: var(--button-bg, #6366f1);
+            background: var(--button-bg, #5f62ec);
             color: var(--button-text, #fff);
             border: none;
             border-radius: 8px;
@@ -407,7 +405,7 @@
         }
         /* HTML Block */
         .html-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 16px;
             margin-bottom: 8px;
@@ -419,20 +417,20 @@
         /* Countdown Block */
         .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
         .divider-space { height: 24px; }
-        .collection-title { margin: 10px 0 2px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
-        .collection-title small { margin-left: 6px; font-weight: 500; opacity: .7; }
+        .collection-title { margin: 10px 0 2px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        .collection-title small { margin-left: 6px; font-weight: 500; }
         .product-block { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--button-radius, 12px); }
         .product-pic { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,.08); }
         .product-pic img { width: 100%; height: 100%; object-fit: cover; }
         .product-body { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
-        .product-body small { opacity: .8; font-size: 11px; }
+        .product-body small { font-size: 11px; }
         .product-row { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 13px; }
         .product-row em { font-style: normal; }
         .product-row span { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.35); color: #fff; }
         .product-row span.product-amount { font-size: inherit; font-weight: inherit; padding: 0; border-radius: 0; background: none; color: inherit; }
-        .product-row s { font-weight: 500; opacity: .6; }
+        .product-row s { font-weight: 500; }
         .product-variants { display: flex; flex-wrap: wrap; gap: 3px; }
-        .product-variants i { font-style: normal; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
+        .product-variants i { font-style: normal; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; }
         .product-variants i.is-out { opacity: .45; text-decoration: line-through; }
         .pv-facade { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 84px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; text-align: left; font-size: 12px; }
         .pv-facade b { display: block; font-size: 13px; }
@@ -447,8 +445,8 @@
         .preview-carousel { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; }
         .preview-carousel img { flex: 0 0 82%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; scroll-snap-align: center; }
         .profile-status { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 99px; font-size: 10px; font-weight: 600; background: rgba(34,197,94,.16); border: 1px solid rgba(34,197,94,.45); }
-        .preview-fab { position: sticky; bottom: 8px; margin-left: auto; width: max-content; display: block; padding: 8px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: #16a34a; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
-        .product-low { font-size: 10px; font-weight: 600; color: #d97706; }
+        .preview-fab { position: sticky; bottom: 8px; margin-left: auto; width: max-content; display: block; padding: 8px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: #15803d; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
+        .product-low { font-size: 10px; font-weight: 700; }
         .countdown-block {
             /* Background is set via inline style from getCountdownBg() */
             border-radius: 16px;
@@ -464,7 +462,6 @@
             font-size: 14px;
             font-weight: 500;
             margin-bottom: 12px;
-            opacity: 0.9;
         }
         .countdown-timer {
             display: flex;
@@ -487,17 +484,15 @@
         .countdown-name {
             font-size: 9px;
             text-transform: uppercase;
-            opacity: 0.8;
             margin-top: 2px;
         }
         .countdown-separator {
             font-size: 18px;
             font-weight: 700;
-            opacity: 0.6;
         }
         /* Map Block */
         .map-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 12px;
             margin-bottom: 8px;
@@ -509,12 +504,11 @@
         }
         .map-address {
             font-size: 13px;
-            opacity: 0.8;
             text-align: center;
         }
         /* FAQ Block */
         .faq-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 16px;
             margin-bottom: 8px;
@@ -525,7 +519,7 @@
             gap: 8px;
         }
         .faq-item {
-            background: rgba(255, 255, 255, 0.5);
+            background: var(--faq-item, rgba(255, 255, 255, 0.5));
             border-radius: 8px;
             overflow: hidden;
         }
@@ -544,7 +538,7 @@
             color: inherit;
         }
         .faq-question.active {
-            background: rgba(99, 102, 241, 0.1);
+            background: var(--faq-open, rgba(99, 102, 241, 0.1));
         }
         .faq-arrow {
             width: 16px;
@@ -556,7 +550,6 @@
             padding: 0 16px 12px;
             font-size: 13px;
             line-height: 1.5;
-            opacity: 0.8;
         }
         /* Block Title Header */
         .block-title-header {
@@ -644,12 +637,16 @@
             text-align: center;
             margin-top: 32px;
             padding-top: 16px;
-            opacity: 0.75;
+            color: var(--bio-color, inherit);
             font-size: 12px;
         }
         .footer a {
             color: inherit;
             text-decoration: none;
+        }
+        /* Same soft shadow as the public page, on themes where no single colour can be read on all of the gradient. */
+        .has-halo .display-name, .has-halo .bio-text, .has-halo .header-block, .has-halo .collection-title, .has-halo .footer {
+            text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 8px var(--halo);
         }
         /* Font Families */
         .font-inter { font-family: 'Inter', system-ui, sans-serif; }
@@ -889,6 +886,7 @@
 <body :class="[
     bodyClasses,
     'font-' + (design.fontFamily || 'inter'),
+    activeTheme && activeTheme.halo ? 'has-halo' : '',
     design.hoverEffect && design.hoverEffect !== 'none' ? 'hover-' + design.hoverEffect : ''
 ]" :style="{
     '--bg-color': design.backgroundColor || '#f8fafc',
@@ -898,6 +896,10 @@
     '--button-bg': getEffectiveButtonBg(),
     '--button-text': getEffectiveButtonText(),
     '--button-radius': buttonRadius,
+    '--soft-box': boxColors().soft,
+    '--faq-item': boxColors().item,
+    '--faq-open': boxColors().open,
+    '--halo': (activeTheme && activeTheme.halo) || 'transparent',
     color: getEffectiveTitleColor(),
     background: getEffectiveBackground()
 }">
@@ -1033,21 +1035,21 @@
                     <!-- Text Block -->
                     <template x-if="block.type === 'text'">
                         <div class="text-block-styled" x-data="{ expanded: false }" @click="expanded = !expanded" :style="{
-                            background: getContentBlockBg(),
-                            borderColor: getContentBlockBorder(),
+                            background: boxColors().bg,
+                            borderColor: boxColors().border,
                             color: isDarkTheme() ? '#f1f5f9' : '#1e293b',
-                            '--text-block-bg': getContentBlockBg()
+                            '--text-block-bg': boxColors().bg
                         }">
                             <div class="text-block-header" :style="{
-                                background: getContentBlockHeaderBg(),
-                                borderColor: getContentBlockBorder()
+                                background: boxColors().header,
+                                borderColor: boxColors().border
                             }">
                                 <div class="text-block-dots">
                                     <span class="dot red"></span>
                                     <span class="dot yellow"></span>
                                     <span class="dot green"></span>
                                 </div>
-                                <span class="text-block-expand" :style="{ color: getEffectiveBioColor() }" x-text="expanded ? '−' : '+'"></span>
+                                <span class="text-block-expand" x-text="expanded ? '−' : '+'"></span>
                             </div>
                             <div class="text-block-content" :class="{ 'truncated': !expanded }" x-html="sanitizeHtml((block.content || $tr('Text content')).replace(/\n/g, '<br>'))"></div>
                         </div>
@@ -1574,18 +1576,17 @@
                     const darkThemes = ['dark', 'minimal-dark', 'galaxy', 'neon', 'cyberpunk', 'aurora', 'midnight', 'matrix'];
                     return darkThemes.includes(this.design.theme);
                 },
-                getContentBlockBg() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.7)';
-                },
-                getContentBlockBorder() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)';
-                },
-                getContentBlockHeaderBg() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.05)' : 'rgba(241, 245, 249, 0.5)';
+                // Same rule as BioThemes::boxes() on the public page: light glass under dark letters, dark glass under light ones.
+                boxColors() {
+                    if (this.isLightColor(this.getEffectiveTitleColor())) {
+                        const dark = this.isDarkTheme(), glass = dark ? 'rgba(255, 255, 255, 0.08)' : (this.activeTheme && this.activeTheme.halo ? this.activeTheme.link_bg : 'rgba(15, 23, 42, 0.45)');
+                        return { bg: glass, border: 'rgba(255, 255, 255, 0.15)', header: 'rgba(255, 255, 255, 0.05)', soft: dark ? 'rgba(0, 0, 0, 0.05)' : glass, item: 'rgba(255, 255, 255, 0.08)', open: 'rgba(255, 255, 255, 0.05)' };
+                    }
+                    return { bg: 'rgba(255, 255, 255, 0.7)', border: 'rgba(0, 0, 0, 0.1)', header: 'rgba(241, 245, 249, 0.5)', soft: 'rgba(0, 0, 0, 0.05)', item: 'rgba(255, 255, 255, 0.5)', open: 'rgba(99, 102, 241, 0.1)' };
                 },
                 getCountdownBg() {
                     const linkBg = this.getEffectiveButtonBg();
-                    return `linear-gradient(135deg, ${linkBg}, ${linkBg}cc)`;
+                    return `linear-gradient(135deg, ${linkBg}, color-mix(in srgb, ${linkBg} 88%, ${this.isLightColor(this.getEffectiveButtonText()) ? 'black' : 'white'}))`;
                 },
                 getInitials(name) {
                     if (!name) return '?';

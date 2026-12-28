@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "No connection. Check your internet connection and try again.",
     "The block was closed before the upload was done. Open it and upload the file again.": "The block was closed before the upload was done. Open it and upload the file again.",
     "This block no longer exists. It was deleted.": "This block no longer exists. It was deleted.",
-    "This page no longer exists. It was deleted.": "This page no longer exists. It was deleted."
+    "This page no longer exists. It was deleted.": "This page no longer exists. It was deleted.",
+    "One account for every HOP app.": "One account for every HOP app.",
+    "Short links, QR codes and click analytics.": "Short links, QR codes and click analytics.",
+    "Image hosting with albums and direct links.": "Image hosting with albums and direct links.",
+    "Encrypted notes you share with a link.": "Encrypted notes you share with a link.",
+    "Convert files in your browser; nothing is uploaded.": "Convert files in your browser; nothing is uploaded.",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "Make a payment QR and split a bill; nothing leaves your browser.",
+    "Remove the profile picture": "Remove the profile picture"
 }

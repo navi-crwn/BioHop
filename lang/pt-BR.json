@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "Sem conexão. Verifique sua conexão com a internet e tente de novo.",
     "The block was closed before the upload was done. Open it and upload the file again.": "O bloco foi fechado antes do fim do envio. Abra-o e envie o arquivo de novo.",
     "This block no longer exists. It was deleted.": "Este bloco não existe mais. Ele foi excluído.",
-    "This page no longer exists. It was deleted.": "Esta página não existe mais. Ela foi excluída."
+    "This page no longer exists. It was deleted.": "Esta página não existe mais. Ela foi excluída.",
+    "One account for every HOP app.": "Uma conta para todos os apps HOP.",
+    "Short links, QR codes and click analytics.": "Links curtos, QR codes e estatísticas de cliques.",
+    "Image hosting with albums and direct links.": "Hospedagem de imagens com álbuns e links diretos.",
+    "Encrypted notes you share with a link.": "Notas criptografadas que você compartilha por link.",
+    "Convert files in your browser; nothing is uploaded.": "Converta arquivos no navegador; nada é enviado.",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "Crie um QR de pagamento e divida uma conta; nada sai do seu navegador.",
+    "Remove the profile picture": "Remover a foto do perfil"
 }

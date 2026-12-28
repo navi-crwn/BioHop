@@ -154,6 +154,7 @@ class BioPageController extends Controller
             'hosts' => array_map(fn ($id) => Brands::platforms()[$id]['name'], self::brandHosts(Brands::platforms())),
             'palettes' => self::WIZARD_PALETTES,
             'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'text', 'bio', 'link_bg', 'link_text']))])->filter()->all(),
+            'looks' => ['none' => BioThemes::plain()] + array_map(fn ($id) => config('bio-themes.presets.'.$id), self::GOAL_THEMES),
             'slugMin' => BioLimits::slugMin(auth()->user()),
             'atLimit' => auth()->user()->bioPages()->count() >= BioLimits::maxPages(),
             'max' => BioLimits::maxPages(),
@@ -162,6 +163,9 @@ class BioPageController extends Controller
 
     /** The themes the wizard's last step offers next to the plain colours; the editor has them all. */
     public const WIZARD_THEMES = ['dark', 'minimal', 'ocean', 'sunset', 'forest', 'galaxy', 'pastel', 'midnight'];
+
+    /** The look a goal starts with, until the member picks colours or a theme. */
+    public const GOAL_THEMES = ['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'];
 
     /** The platforms the wizard offers first; everything else can be added in the editor. */
     public const WIZARD_PLATFORMS = ['instagram', 'whatsapp', 'tiktok', 'youtube', 'website', 'spotify', 'threads', 'facebook', 'x', 'telegram', 'email', 'linkedin'];
@@ -226,7 +230,7 @@ class BioPageController extends Controller
         }
         // A named theme wins over a palette; neither means "theme by goal".
         $palette = ! isset($validated['theme']) && isset($validated['palette']) ? self::WIZARD_PALETTES[(int) $validated['palette']] : null;
-        $goalTheme = ['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'][$validated['goal'] ?? ''] ?? 'default';
+        $goalTheme = self::GOAL_THEMES[$validated['goal'] ?? ''] ?? 'default';
 
         // A palette sets every colour by hand; "Theme by goal" leaves them to the theme (the columns keep
         // their defaults: background_type is NOT NULL, so it must not be set to null).

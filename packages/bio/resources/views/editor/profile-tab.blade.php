@@ -35,6 +35,7 @@
                     @if (\Hop\Bio\Support\PixelHopMedia::enabled())
                     <button type="button" class="btn btn-secondary text-xs py-1.5 px-3" x-show="pixelhopAvailable()" @click="openPixelHop('avatar')">{{ __('Choose from PixelHop') }}</button>
                     @endif
+                    <button type="button" class="btn btn-secondary text-xs py-1.5 px-3" x-show="bioPage.avatar_url" x-cloak @click="bioPage.avatar_url = null" aria-label="{{ __('Remove the profile picture') }}">{{ __('Remove') }}</button>
                     <!-- Avatar Shape buttons - horizontal below avatar -->
                     <p class="text-xs editor-text-muted text-center mt-1" x-show="['hero', 'cutout'].includes(bioPage.header_layout)" x-cloak>{{ __('The shape is not used by this header style.') }}</p>
                     <div class="flex flex-col items-center gap-1 mt-1" x-show="!['hero', 'cutout'].includes(bioPage.header_layout)">

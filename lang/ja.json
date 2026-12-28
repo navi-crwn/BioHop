@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "接続できません。インターネット接続を確認して、もう一度お試しください。",
     "The block was closed before the upload was done. Open it and upload the file again.": "アップロードが終わる前にブロックが閉じられました。ブロックを開いて、もう一度ファイルをアップロードしてください。",
     "This block no longer exists. It was deleted.": "このブロックはもうありません。削除されました。",
-    "This page no longer exists. It was deleted.": "このページはもうありません。削除されました。"
+    "This page no longer exists. It was deleted.": "このページはもうありません。削除されました。",
+    "One account for every HOP app.": "すべてのHOPアプリに、ひとつのアカウント。",
+    "Short links, QR codes and click analytics.": "短縮リンク、QR コード、クリック分析。",
+    "Image hosting with albums and direct links.": "アルバムと直接リンク付きの画像ホスティング。",
+    "Encrypted notes you share with a link.": "リンクで共有する暗号化ノート。",
+    "Convert files in your browser; nothing is uploaded.": "ブラウザでファイルを変換。アップロードはありません。",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "支払い用 QR を作り、割り勘もできます。データはブラウザーの外に出ません。",
+    "Remove the profile picture": "プロフィール写真を削除"
 }

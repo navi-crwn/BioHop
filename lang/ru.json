@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "Нет соединения. Проверьте подключение к интернету и попробуйте ещё раз.",
     "The block was closed before the upload was done. Open it and upload the file again.": "Блок закрыт до окончания загрузки. Откройте его и загрузите файл ещё раз.",
     "This block no longer exists. It was deleted.": "Этого блока больше нет. Он удалён.",
-    "This page no longer exists. It was deleted.": "Этой страницы больше нет. Она удалена."
+    "This page no longer exists. It was deleted.": "Этой страницы больше нет. Она удалена.",
+    "One account for every HOP app.": "Один аккаунт для всех приложений HOP.",
+    "Short links, QR codes and click analytics.": "Короткие ссылки, QR-коды и статистика кликов.",
+    "Image hosting with albums and direct links.": "Хостинг изображений с альбомами и прямыми ссылками.",
+    "Encrypted notes you share with a link.": "Зашифрованные заметки, которыми вы делитесь по ссылке.",
+    "Convert files in your browser; nothing is uploaded.": "Конвертируйте файлы в браузере; ничего не загружается.",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "Создавайте платёжные QR-коды и делите счёт; данные не покидают браузер.",
+    "Remove the profile picture": "Удалить фото профиля"
 }
