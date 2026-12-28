@@ -107,14 +107,15 @@ set_env() {
 # get_env FILE KEY: the value, without the quotes and escapes set_env adds.
 get_env() {
   [ -f "$1" ] || return 0   # no file yet: no value, and no silent end under "set -e"
-  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | head -1)"
+  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n 1p)"
   case "$raw" in \"*\") raw="${raw#\"}"; raw="${raw%\"}"; raw="$(printf '%s' "$raw" | sed 's/\\\([\\"$]\)/\1/g')" ;; esac
   printf '%s\n' "$raw"
 }
 
+# In a pipe the last command reads to the end (no grep -q, no head): under pipefail a reader that stops early makes the whole line fail.
 port_free() {
   if have lsof; then ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
-  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN
+  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep LISTEN >/dev/null
   else ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi
 }
 free_port() { local p="$1"; while ! port_free "$p"; do p=$((p + 1)); done; echo "$p"; }
@@ -255,7 +256,7 @@ hub_register() {
   local here; here="$(pwd)"
   if [ "$DRY" = 1 ]; then say "   (dry run) cd $(q "$HUB_DIR") && $(q "$PHP_BIN" artisan hop:app-add "$HOP_SLUG" --url "$URL" --dir "$here" --port "$PORT") --print-secret"; return 0; fi
   have "$PHP_BIN" || die "PHP ($PHP_BIN) is needed to add $APP to the hub in $HUB_DIR."
-  (cd "$HUB_DIR" && "$PHP_BIN" artisan list --raw 2>/dev/null | grep -q '^hop:app-add ') \
+  (cd "$HUB_DIR" && "$PHP_BIN" artisan list --raw 2>/dev/null | grep '^hop:app-add ' >/dev/null) \
     || die "The hub in $HUB_DIR is too old to add apps by itself. Update it first:  cd $(q "$HUB_DIR") && ./update.sh   (then run this again)"
   local s
   s="$(cd "$HUB_DIR" && "$PHP_BIN" artisan hop:app-add "$HOP_SLUG" --url "$URL" --dir "$here" --port "$PORT" --print-secret)" \
@@ -384,7 +385,7 @@ if have "$PHP_BIN"; then
   if version_ge "$PHPV" "8.3"; then ok "PHP $PHPV"; else need "PHP $PHPV is too old (need 8.3 or newer)" "macOS: brew install php   ·   Debian/Ubuntu: https://deb.sury.org   ·   Windows: use WSL"; fi
   MISSING=''
   MODS="$("$PHP_BIN" -m 2>/dev/null)"
-  for e in mbstring openssl pdo tokenizer xml ctype fileinfo curl dom gd intl; do printf '%s\n' "$MODS" | grep -qi "^$e\$" || MISSING="$MISSING $e"; done
+  for e in mbstring openssl pdo tokenizer xml ctype fileinfo curl dom gd intl; do printf '%s\n' "$MODS" | grep -i "^$e\$" >/dev/null || MISSING="$MISSING $e"; done
   [ -n "$MISSING" ] && need "PHP extensions missing:$MISSING" "Debian/Ubuntu: sudo apt install php-mbstring php-xml php-curl php-gd php-intl php-sqlite3 php-mysql   ·   macOS (brew) has them"
 else
   need "PHP is not installed" "macOS: brew install php   ·   Debian/Ubuntu: sudo apt install php-cli php-mbstring php-xml php-curl php-gd php-intl php-sqlite3"
@@ -408,7 +409,7 @@ case "$DIR" in "~"*) DIR="$HOME${DIR#\~}" ;; esac
 OLD_PORT=''; OLD_URL=''; OLD_NAME=''; OLD_KEY=''
 if [ -f "$DIR/.env" ]; then
   OLD_NAME="$(get_env "$DIR/.env" APP_NAME)"; OLD_URL="$(get_env "$DIR/.env" APP_URL)"; OLD_URL="${OLD_URL%/}"
-  OLD_PORT="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' "$DIR/start.sh" 2>/dev/null | head -1)" || OLD_PORT=''
+  OLD_PORT="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' "$DIR/start.sh" 2>/dev/null | sed -n 1p)" || OLD_PORT=''
   OLD_SECRET="$(get_env "$DIR/.env" HOP_SSO_SECRET)"; [ -n "$OLD_SECRET" ] || OLD_SECRET="$(get_env "$DIR/.env" HOP_SSO_SECRET_BIOHOP)"
   if [ -n "$OLD_SECRET" ] && [ -z "$HUB$HUB_DIR$HUB_URL" ]; then
     HUB=existing; HUB_DIR="$(get_env "$DIR/.env" HOP_HUB_DIR)"
@@ -553,7 +554,6 @@ if [ "$KEEP_ENV" = 0 ] && [ "$DRY" = 0 ]; then
   set_env .env PUBLIC_URL "$URL"
   set_env .env SESSION_COOKIE biohop_session
   [ "$DB" = sqlite ] && set_env .env DB_MIGRATIONS_TABLE migrations_bio
-  set_env .env LINKHOP_ENABLED false; set_env .env PIXELHOP_ENABLED false
   set_env .env BIOHOP_URL "$URL"
 
   if [ "$DB" = sqlite ]; then
@@ -598,7 +598,12 @@ step "Warming caches" "$PHP_BIN" artisan optimize
 [ "$DRY" = 1 ] || cat >start.sh <<START
 #!/usr/bin/env bash
 # Start BioHop: the web server, the queue worker and the scheduler. Stop with Ctrl+C.
-cd "\$(dirname "\$0")"
+cd "\$(dirname "\$0")" || exit 1
+# A copy that still runs would keep answering at the address, next to a second worker and scheduler.
+if (exec 3<>/dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
+  echo "Something already answers on port $PORT, probably a BioHop started earlier. Stop that first (Ctrl+C in its window), then run this again." >&2
+  exit 1
+fi
 # public/.user.ini has the upload limits; PHP-FPM reads it, the built-in server only this way.
 PHP_INI_SCAN_DIR=":\$PWD/public" $(q "$PHP_BIN") artisan serve --host=127.0.0.1 --port=$PORT &
 $(q "$PHP_BIN") artisan queue:work --tries=3 --sleep=3 &

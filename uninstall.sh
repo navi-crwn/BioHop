@@ -105,14 +105,15 @@ set_env() {
 # get_env FILE KEY: the value, without the quotes and escapes set_env adds.
 get_env() {
   [ -f "$1" ] || return 0   # no file yet: no value, and no silent end under "set -e"
-  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | head -1)"
+  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n 1p)"
   case "$raw" in \"*\") raw="${raw#\"}"; raw="${raw%\"}"; raw="$(printf '%s' "$raw" | sed 's/\\\([\\"$]\)/\1/g')" ;; esac
   printf '%s\n' "$raw"
 }
 
+# In a pipe the last command reads to the end (no grep -q, no head): under pipefail a reader that stops early makes the whole line fail.
 port_free() {
   if have lsof; then ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
-  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN
+  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep LISTEN >/dev/null
   else ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi
 }
 free_port() { local p="$1"; while ! port_free "$p"; do p=$((p + 1)); done; echo "$p"; }
@@ -225,10 +226,11 @@ if [ "$PURGE" = 1 ]; then
   for d in storage/app storage/logs storage/framework/sessions storage/framework/cache; do
     [ -d "$d" ] || continue
     if [ -L "$d" ]; then warn "$d is a link to $(readlink "$d"): the files there stay. Remove them yourself."; continue; fi
-    find "$d" -mindepth 1 -type l | while IFS= read -r l; do warn "$l is a link to $(readlink "$l"): the files there stay. Remove them yourself."; done
+    if have mountpoint && mountpoint -q "$d"; then warn "$d is a disk of its own: the files there stay. Remove them yourself."; continue; fi
+    find "$d" -xdev -mindepth 1 -type l | while IFS= read -r l; do warn "$l is a link to $(readlink "$l"): the files there stay. Remove them yourself."; done
     if [ "$DRY" = 1 ]; then say "   (dry run) empty $d"; continue; fi
-    find "$d" -mindepth 1 ! -type d ! -name .gitignore ! -path "$(printf '%s' "${DB_HERE:-/}" | sed 's/[][*?\\]/\\&/g')*" -exec rm -f {} +
-    find "$d" -mindepth 1 -depth -type d -exec rmdir {} + 2>/dev/null || true
+    find "$d" -xdev -mindepth 1 ! -type d ! -name .gitignore ! -path "$(printf '%s' "${DB_HERE:-/}" | sed 's/[][*?\\]/\\&/g')*" -exec rm -f {} +
+    find "$d" -xdev -mindepth 1 -depth -type d -exec rmdir {} + 2>/dev/null || true
     ok "Emptied $d"
   done
 fi
