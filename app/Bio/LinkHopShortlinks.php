@@ -4,13 +4,13 @@ namespace App\Bio;
 
 use App\Models\LinkHopToken;
 use App\Models\User;
+use Hop\Auth\ApiLimits;
 use Hop\Auth\Models\ApiToken;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * The bio package's ShortlinkCreator, backed by LinkHop's API. BioHop makes one
@@ -31,9 +31,6 @@ class LinkHopShortlinks implements ShortlinkCreator
 
     /** What keys made before that column got as rate_limit. A person's key never has it, so it also tells BioHop's old keys apart. */
     private const OLD_RATE_LIMIT = 300;
-
-    /** "No limit of its own": the key follows the limits of the account. */
-    private const RATE_LIMIT = 100;
 
     public function __construct(private readonly LinkHopClient $client) {}
 
@@ -83,10 +80,7 @@ class LinkHopShortlinks implements ShortlinkCreator
                 return $token; // another request made it in the meantime
             }
             $this->forget($userId);
-            $made = ApiToken::generate($userId, self::TOKEN_NAME, self::RATE_LIMIT, null, self::SCOPES);
-            if (self::hasServiceColumn()) {
-                $made['model']->forceFill(['service' => self::SERVICE])->save();
-            }
+            $made = ApiToken::generate($userId, self::TOKEN_NAME, scopes: self::SCOPES, service: self::SERVICE);
             LinkHopToken::create(['user_id' => $userId, 'api_token_id' => $made['model']->id, 'token' => $made['plain_token']]);
 
             return $made['plain_token'];
@@ -108,7 +102,7 @@ class LinkHopShortlinks implements ShortlinkCreator
         }
         $columns = $key->getAttributes();
         $old = array_filter([
-            'rate_limit' => (int) $columns['rate_limit'] === self::OLD_RATE_LIMIT ? self::RATE_LIMIT : null,
+            'rate_limit' => (int) $columns['rate_limit'] === self::OLD_RATE_LIMIT ? ApiLimits::NO_OWN_LIMIT : null,
             'service' => array_key_exists('service', $columns) && $columns['service'] === null ? self::SERVICE : null,
         ]);
         if ($old !== []) {
@@ -128,13 +122,8 @@ class LinkHopShortlinks implements ShortlinkCreator
         ApiToken::where('user_id', $userId)->where(fn (Builder $q) => $q
             ->where(fn (Builder $q) => $q->whereKey($ids)->where('name', self::TOKEN_NAME))
             ->orWhere(fn (Builder $q) => $q->where('name', self::TOKEN_NAME)->where('rate_limit', self::OLD_RATE_LIMIT))
-            ->when(self::hasServiceColumn(), fn (Builder $q) => $q->orWhere('service', self::SERVICE))
+            ->when(ApiToken::hasServiceColumn(), fn (Builder $q) => $q->orWhere('service', self::SERVICE))
         )->delete();
         LinkHopToken::where('user_id', $userId)->delete();
-    }
-
-    private static function hasServiceColumn(): bool
-    {
-        return Schema::hasColumn('api_tokens', 'service');
     }
 }
