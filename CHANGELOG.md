@@ -15,6 +15,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address.
+- **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
+- **Every language.** BioHop speaks to you in one way everywhere: "kamu" in Indonesian, "du" in German. The Indonesian privacy and terms pages stay formal.
 - **Forms, every language.** The message under a field you still have to fix is now in your language and calls the field what the page calls it, for example "Page address" instead of "slug". This covers new pages, imports, reports, the forms on your page and what the editor refuses to save. These messages were in English in all nine languages.
 - **A file that is too large.** An upload larger than the server takes now says so in your language, in the editor and on other forms. Before, it was an English error.
 - **Visitor addresses.** The IP address of a visitor no longer goes to a location service on the internet. The country comes from Cloudflare or from a file on the server. Whoever runs BioHop can switch single services on by name; all are off. The setting GEOIP_WEB_PROVIDERS is gone.

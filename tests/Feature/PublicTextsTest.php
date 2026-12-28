@@ -75,3 +75,60 @@ test('each language uses one form of address', function () {
         expect($text)->not->toMatch('/\b(tu|teus?|tuas?|tens|podes|desliza|telemóvel|partilh\w+|contacto|ficheiros?)\b/iu', $key);
     }
 });
+
+/** @return array<string, string> README files by language */
+function readmes(): array
+{
+    $files = ['en' => base_path('README.md')];
+    foreach (array_diff(Locales::codes(), ['en']) as $code) {
+        $files[$code] = base_path("README.{$code}.md");
+    }
+
+    return array_map(file_get_contents(...), $files);
+}
+
+test('every README lists the scheduled commands and no other', function () {
+    preg_match_all("/Schedule::command\('([a-z:-]+)/", file_get_contents(base_path('routes/console.php')), $m);
+    $scheduled = array_values(array_unique($m[1]));
+    sort($scheduled);
+    foreach (readmes() as $code => $text) {
+        preg_match_all('/^\| `([a-z]+:[a-z:-]+)/m', $text, $rows);
+        $listed = array_values(array_unique($rows[1]));
+        sort($listed);
+        expect($listed)->toBe($scheduled, $code);
+    }
+});
+
+test('every README names the same settings and commands as the English one', function () {
+    $names = function (string $text): array {
+        preg_match_all('/`[^`\n]+`/', $text, $m);
+        $names = array_values(array_unique($m[0]));
+        sort($names);
+
+        return $names;
+    };
+    $all = readmes();
+    foreach ($all as $code => $text) {
+        expect($names($text))->toBe($names($all['en']), $code);
+    }
+});
+
+test('.env.example has every setting the README names', function () {
+    preg_match_all('/`([A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9])(?:=[^`]*)?`/', readmes()['en'], $m);
+    $example = file_get_contents(base_path('.env.example'));
+    // HOP_SSO_SECRET_BIOHOP is a line in the hub's .env, not in this one.
+    $missing = array_values(array_filter(array_diff(array_unique($m[1]), ['HOP_SSO_SECRET_BIOHOP']), fn ($key) => ! preg_match('/^#? ?'.$key.'=/m', $example)));
+
+    expect($missing)->toBe([]);
+});
+
+test('README and documentation pages name the real number of themes and the words of the app', function () {
+    $count = (string) count(BioThemes::picker());
+    foreach (Locales::codes() as $code) {
+        $page = file_get_contents(base_path("docs/{$code}/index.html"));
+        expect($page)->toContain($count)->not->toContain('20+')->not->toContain('CSS');
+    }
+    foreach ([readmes()['id'], file_get_contents(base_path('docs/id/index.html')), file_get_contents(base_path('docs/locales.ini'))] as $text) {
+        expect($text)->not->toMatch('/\bberkas\b|\bAnda\b/i');
+    }
+});

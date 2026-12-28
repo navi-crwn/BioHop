@@ -68,21 +68,23 @@ The screenshots below come from a local install with made-up sample data (a cera
 - Import from a public Linktree page into a draft page.
 - The editor at `/bio` is one page that scrolls, with a live preview beside it. It saves by itself about a second after you stop typing and sends only what changed. `Ctrl/Cmd+S` saves at once and `Ctrl/Cmd+K` opens a command palette.
 - Drag to reorder. A select mode shows, hides, archives or deletes several blocks together. An archived block leaves the page but keeps its clicks.
-- Versions: the editor saves a version before each editing session. You can also name a version and restore any of them.
+- Manage: one screen to change the prices, stock and goals of all your pages without opening the editor, and to read the results of forms.
+- Versions: the editor saves a version before each editing session. You can also name a version and restore any of them. The last 30 are kept.
 - Pages can be duplicated. By default an account has 3 pages and a page has 100 blocks (see the settings below).
-- Design: four header layouts (classic, hero, banner with a cover picture, cutout), 17 theme presets in the picker, wallpaper as colour, gradient or picture, button and block styles, fonts served from the app and custom CSS per page.
+- Design: four header layouts (classic, hero, banner with a cover picture, cutout), 17 theme presets in the picker, wallpaper as colour, gradient or picture, button and block styles, and fonts served from the app.
 - The interface is available in English, 简体中文, Deutsch, Bahasa Indonesia, 日本語, Português (Brasil), Español, Français and Русский.
 
 ### Blocks
 
-BioHop offers 19 block kinds when you add a block: link, text, header, image, divider, YouTube, music (Spotify, SoundCloud, Apple Music or YouTube Music), audio clip, picture carousel, PDF, product, collection, goal bar, receive payment, sign-up form, countdown, contact card, location and FAQ. Blocks of five retired kinds (WhatsApp rotator, app store link, SoundCloud, RSS feed, poll) that a page already has keep working and can be edited, but cannot be added again.
+BioHop offers 19 block kinds when you add a block: link, text, header, image, divider, YouTube, music (Spotify, SoundCloud, Apple Music or YouTube Music), audio clip, picture carousel, PDF, product, collection, goal bar, receive payment, sign-up form, countdown, contact card, location and FAQ. Blocks of retired kinds (app store link, SoundCloud, RSS feed, poll, spacer, HTML, code snippet) that a page already has keep working and can be edited, but cannot be added again.
 
 - The WhatsApp rotator block is gone: no new one can be made, and an old one left in the data is skipped on the public page and can be deleted in the editor.
-- An app block sends the visitor to the store that matches their system.
+- On a phone, a link to a known app (YouTube, WhatsApp, Telegram and others) opens that app.
 - Any block can have a publish and an expiry time.
 - A link can send visitors elsewhere by country, device, system or hour of the day, and it can have its own PIN.
 - A collection groups the blocks under it, stacked or as a two-column grid.
 - Players and maps load from YouTube, Spotify and the other hosts only when the visitor taps them.
+- Receive payment shows a QR code and the details for PayPal.me, Cash App, Venmo, Solana Pay, UPI, EPC SEPA, PromptPay or VietQR. No money passes through BioHop.
 
 ### Shop
 
@@ -127,7 +129,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 ```
 
-Open `.env` before you migrate. `.env.example` documents every key. Set at least these:
+Open `.env` before you migrate. `.env.example` explains every key named here. Set at least these:
 
 | Key | What it is |
 |---|---|
@@ -141,11 +143,11 @@ Open `.env` before you migrate. `.env.example` documents every key. Set at least
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Database settings. `DB_MIGRATIONS_TABLE=migrations_bio` keeps this app's migration log apart from the hub's |
 | `TRUSTED_PROXIES` | `cloudflare`, `*` or a list of proxy addresses, when you run behind a proxy |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Pages per account (3), blocks per page (100) and the shortest address a member can claim (5) |
-| `BIO_ALLOW_CUSTOM_CSS` | Set to `false` to refuse custom CSS and stop sending existing CSS to visitors |
+| `BIO_ALLOW_CUSTOM_CSS` | The editor has no field for custom CSS. A page that has some from before keeps it; `false` stops sending it to visitors and refuses new CSS |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile for the abuse report form. In production a missing secret makes the form refuse submissions |
 | `BIO_UPLOAD_TOTAL_MB`, `BIO_UPLOAD_RATE`, `BIO_SWEEP_UPLOADS` | Megabytes of files per account (200, 0 for no limit), uploads per account in ten minutes (120), and whether the daily check removes unused files (off: it only reports them, see `docs/UPLOAD-STORAGE.md`) |
 
-Optional keys cover GeoIP (`GEOLITE_LICENSE_KEY`, `GEOLITE_CITY_DB`, the `SEND_VISITOR_IP_TO_…` switches, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), link reputation lookups (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL`, and `BIO_SCAN_REMOTE_LOOKUPS`, the number of addresses one hourly scan asks them about), upload headroom (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`), the edge cache purge (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, see below) and the official page the home page shows (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). An operator can also change the shortest address, the pages per account, the blocks per page, the custom CSS switch, the megabytes per account and the removal of unused files at run time from Imperium.
+Optional keys cover GeoIP (`GEOLITE_LICENSE_KEY`, `GEOLITE_CITY_DB`, the `SEND_VISITOR_IP_TO_…` switches, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), link reputation lookups (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL`, and `BIO_SCAN_REMOTE_LOOKUPS`, the number of addresses one hourly scan asks them about), upload headroom (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`), the edge cache purge (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, see below), choosing a picture from PixelHop in the editor (`BIO_PIXELHOP_PICKER`, off by default, `BIO_PIXELHOP_URL`, `HOP_PICKER_SECRET`) and the official page the home page shows (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). An operator can also change the shortest address, the pages per account, the blocks per page, the custom CSS switch, the megabytes per account and the removal of unused files at run time from Imperium.
 
 ```bash
 php artisan migrate
@@ -165,14 +167,16 @@ The scheduler runs these commands:
 | `abuse:scan --since=2h` | hourly | Scans pages and blocks that changed |
 | `abuse:scan --full --purge` | daily, 04:10 | Scans everything and deletes items disabled for abuse for longer than the purge period |
 | `abuse:feeds` | daily, 02:15 | Refreshes the threat feeds from `hop/safety` |
-| `privacy:prune` | daily, 03:30 | Deletes click logs older than 30 days, form entries past their retention and webhook deliveries older than 7 days |
+| `privacy:prune` | daily, 03:30 | Deletes click logs older than 30 days, form entries past their retention, webhook deliveries older than 7 days and page addresses kept for longer than 90 days |
+| `bio:uploads:sweep` | daily, 03:45 | Reports uploaded files that nothing uses; removes them when `BIO_SWEEP_UPLOADS=true` |
+| `geolite:update` | Mondays, 02:30 | Downloads the file that names a visitor's country. While there is no file it tries every hour |
 | `bio:webhooks:retry` | every minute | Sends webhooks whose next try is due |
 
-Other commands, run by hand: `bio:official-page` fills the official HEL.ink page from the shared manifest, `bio:optimize-images` converts old uploads to WebP, and `bio:unwrap-family-links` restores links to HOP sites that were wrapped in short links. Each of the three only reports unless you pass `--apply`.
+Other commands, run by hand: `bio:official-page` fills the official HEL.ink page from the shared manifest, `bio:optimize-images` converts old uploads to WebP, `bio:unwrap-family-links` restores links to HOP sites that were wrapped in short links, and `bio:scrub-note-keys` removes keys of encrypted NoteHop notes that older versions saved. Each of the four only reports unless you pass `--apply`.
 
 ### Behind Cloudflare: public pages from the edge
 
-A public bio page is built for every request. Served from one place, that is fast near the server and slow far from it: measured from the origin the page answers in 36 to 175 ms, while a visitor in Asia, whose request travels through a Cloudflare edge to Germany, waits 0.3 to 3.2 s. BioHop therefore lets an edge keep a plain page for a minute. A published page without a password, content warning, form or poll, asked for by a visitor with no session, no sign-in and no chosen language, is sent with `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` and `Vary: Cookie`, and with no cookie. Every other response stays `no-cache, private`. The visit is counted by a small request from the page (`POST /b/{slug}/view`, no JavaScript framework) with the same once-per-visitor rules as a click, so a page that came from the edge still counts; a page the origin serves itself counts the visit as before.
+A public bio page is built for every request. Served from one place, that is fast near the server and slow far from it. Measured on the hosted service in November 2026, before pages were kept at the edge, the page answered in 36 to 175 ms at the server itself, and a visitor in Asia, whose request travelled through a Cloudflare edge to Germany, waited 0.3 to 3.2 s. BioHop therefore lets an edge keep a plain page for a minute. A published page without a password, content warning, form or poll, asked for by a visitor with no session, no sign-in and no chosen language, is sent with `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` and `Vary: Cookie`, and with no cookie. Every other response stays `no-cache, private`. The visit is counted by a small request from the page (`POST /b/{slug}/view`, no JavaScript framework) with the same once-per-visitor rules as a click, so a page that came from the edge still counts; a page the origin serves itself counts the visit as before.
 
 Cloudflare caches HTML only when a Cache Rule says so. Create one for the zone:
 
@@ -214,7 +218,7 @@ This is what the code does today.
 - The country of a visitor is worked out on your own server: from Cloudflare's `CF-IPCountry` header when Cloudflare is in front (`TRUSTED_PROXIES`), else from a file that `php artisan geolite:update` downloads every week. A web service gets the visitor's address only when you switch that service on with its `SEND_VISITOR_IP_TO_…=true` line; all are off, and a key alone switches nothing on. Without the header and the file the country stays empty, and a link rule with a country does not apply.
 - To count a page view once a day, to cap clicks per address and to remember a ban or a geolocation answer, the app uses cache keys that contain a keyed hash of the address, never the address itself (24 hours for views and geolocation answers, up to 10 minutes for click and password limits).
 - A random cookie, `hel_vid`, lasts one year and is set on a click. It only helps de-duplicate click counts. A first-time reader of a plain public page gets no session and no cookies. Signed-in members have session rows that include their address, as with any Laravel database session.
-- When a page is deleted or renamed, or its owner's account is deleted, its address is kept with the owner's account number for 90 days, so nobody else can take it; the owner can take it back. `privacy:prune` deletes the entry afterwards.
+- When a page is deleted or renamed, its address is kept with the owner's account number for 90 days, so nobody else can take it; the owner can take it back. When the account is deleted, only the address and the date are kept. `privacy:prune` deletes the entry afterwards.
 - Privacy mode on a page stops view and click counting for that page.
 - Abuse reports store the reporter's e-mail address, the reason and the reporter's IP address in the shared `abuse_reports` table. This repository does not prune that table.
 - BioHop adds no advertising or analytics scripts of its own. Fonts, icons and flags are served from the app, so a visitor does not contact Google or a CDN.

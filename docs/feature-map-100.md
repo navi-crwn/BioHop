@@ -27,12 +27,12 @@ Legend: **have** = in BioHop today (feat/home-p8); **partly** = a piece exists; 
 | # | Feature | Status | Note |
 |---|---|---|---|
 | 14 | Custom domain with auto-SSL | later | Needs DNS verification, TLS at the edge and nginx mapping; the hub decides (see singlelink-comparison.md). |
-| 15 | Niche templates | partly | 20+ themes and the wizard's goal → theme. A "templates" step with blocks pre-filled per niche is small once the wizard exists. |
+| 15 | Niche templates | partly | 17 themes and the wizard's goal → theme. A "templates" step with blocks pre-filled per niche is small once the wizard exists. |
 | 16 | Grid / bento layouts | partly | Collections can be a 2-column grid; the shop is a grid. A page-wide bento layout: build (M), needs block size settings. |
 | 17 | Advanced backgrounds | have / partly | Colour, gradient, picture, animations. Patterns: small. Video background: no (weight on mobile, autoplay rules, CSP). |
 | 18 | Detailed button styles | have | Shape, shadow, hover, colours, per-block colours. Glassmorphism: small (one more shape/shadow option). |
 | 19 | Thumbnails and icon library | have / partly | Uploaded thumbnails and custom icons, 100+ brand icons. A vector icon library (Lucide) bundled: build (S), no CDN. |
-| 20 | Custom CSS / HTML | have | `custom_css` per page, HTML block (sanitised). Page-level HTML injection: no (XSS surface). |
+| 20 | Custom CSS / HTML | partly | `custom_css` and the HTML block (sanitised) stay on pages that have them; the editor has no field for the CSS and the HTML block cannot be added any more. Page-level HTML injection: no (XSS surface). |
 | 21 | White-labeling | have | "Powered by" can be switched off, free for everyone (Design → Footer). |
 | 22 | Verified badge | have | Badge next to the title (verified, star, crown, fire); who gets "verified" is an admin matter in Imperium. |
 | 23 | Auto dark/light | partly | The dashboard follows the system; public pages use the chosen theme. A "follow visitor's system" theme pair: build (S). |
