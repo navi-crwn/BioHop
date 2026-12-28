@@ -1,5 +1,10 @@
 {
     "Content warning": "Content warning",
+    "(and :count more error)": "(and :count more error)",
+    "(and :count more errors)": "(and :count more errors)",
+    "This file is too large": "This file is too large",
+    "Nothing was sent. Go back and choose a smaller file.": "Nothing was sent. Go back and choose a smaller file.",
+    "This slug is reserved.": "This slug is reserved.",
     "None": "None",
     "Sensitive content": "Sensitive content",
     "Adult 18+": "Adult 18+",
