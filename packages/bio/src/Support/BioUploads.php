@@ -101,12 +101,12 @@ class BioUploads
     /** Whether any page, block or version names this file, on whatever account and in whatever form. */
     public static function isUsed(string $path): bool
     {
-        // The name alone: the folder's slash is written \/ in JSON and may be %2F in an address. "_" also matches any
-        // character in LIKE, which can only keep a file, never delete one.
-        $like = '%'.basename($path).'%';
+        // Without the folder: JSON writes its slash \/ (which ends in / too) and an encoded address %2F. "_" also matches
+        // any character in LIKE, which can only keep a file, never delete one.
+        $name = basename($path);
         foreach (self::TABLES as $table) {
             $columns = self::textColumns($table);
-            if ($columns !== [] && DB::table($table)->whereAny($columns, 'like', $like)->exists()) {
+            if ($columns !== [] && DB::table($table)->where(fn ($q) => $q->whereAny($columns, 'like', '%/'.$name.'%')->orWhereAny($columns, 'like', '%2F'.$name.'%'))->exists()) {
                 return true;
             }
         }
