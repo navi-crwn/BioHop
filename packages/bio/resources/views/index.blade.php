@@ -44,7 +44,7 @@
 
     @if ($uploads)
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" role="status" data-uploads-note>
-            <p class="min-w-0 flex-1">
+            <p class="w-full min-w-0 sm:w-auto sm:flex-1">
                 {{ __('Your pictures and files take up :used MB of the :total MB you can use.', ['used' => $uploads['used'], 'total' => $uploads['total']]) }}
                 @if ($uploads['full']) {{ __('You can upload again once there is room. The files you already have stay.') }} @endif
             </p>
