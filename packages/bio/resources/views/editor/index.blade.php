@@ -896,7 +896,7 @@
                                     <input maxlength="30" id="bfindex-23" type="tel" x-model="editingBlock.vcard_phone" class="form-input" placeholder="+1 234 567 8900">
                                 </div>
                                 <div class="form-group">
-                                    <label for="bfindex-24" class="form-label">Email</label>
+                                    <label for="bfindex-24" class="form-label">{{ __('Email') }}</label>
                                     <input maxlength="100" id="bfindex-24" type="email" x-model="editingBlock.vcard_email" class="form-input" placeholder="john@example.com">
                                 </div>
                                 <div class="form-group">

@@ -12,7 +12,7 @@ namespace Tests\Support;
 class EnglishText
 {
     /** Names and signs that are the same in every language, or examples of what to type. */
-    private const SAME_EVERYWHERE = '/^(?:(?:BioHop|LinkHop|PixelHop|HOP ID|HOP|HEL\.ink|hel\.ink|NoteHop|PayHop|FileHop|Linktree|Google|Google Analytics(?: 4)?|Google Tag Manager|Facebook(?: Pixel)?|Meta(?: Pixel)?|TikTok(?: Pixel)?|WhatsApp|Telegram|Instagram|X|YouTube(?: Music)?|Vimeo|Spotify|SoundCloud|Apple(?: Music)?|App Store|Google Play|PayPal|Android|iOS|iPhone|iPad|Windows|macOS|Linux|Mac|GitHub|CSS|HTML|CSV|URL|SVG|PNG|JPG|JPEG|WebP|GIF|PDF|QR|SEO|UTM|vCard|RSS|PIN|FAQ|OK|px|KB|MB|GB|ms|kg|USD|IDR|EUR|UTC|ID|H1|H2|H3|MP3|M4A|OGG|WAV|DM|Ko-fi|Open Graph|Favicon|Email|Blog|Cloudflare Turnstile|b|s|h|x|v)[\s,.:;\/·|()+&*×–—-]*)+$/u';
+    private const SAME_EVERYWHERE = '/^(?:(?:BioHop|LinkHop|PixelHop|HOP ID|HOP|HEL\.ink|hel\.ink|NoteHop|PayHop|FileHop|Linktree|Google|Google Analytics(?: 4)?|Google Tag Manager|Facebook(?: Pixel)?|Meta(?: Pixel)?|TikTok(?: Pixel)?|WhatsApp|Telegram|Instagram|X|YouTube(?: Music)?|Vimeo|Spotify|SoundCloud|Apple(?: Music)?|App Store|Google Play|PayPal|Android|iOS|iPhone|iPad|Windows|macOS|Linux|Mac|GitHub|CSS|HTML|CSV|URL|SVG|PNG|JPG|JPEG|WebP|GIF|PDF|QR|SEO|UTM|vCard|RSS|PIN|FAQ|OK|px|KB|MB|GB|ms|kg|USD|IDR|EUR|UTC|ID|H1|H2|H3|MP3|M4A|OGG|WAV|DM|Ko-fi|Open Graph|Favicon|Cloudflare Turnstile|b|s|h|x|v)[\s,.:;\/·|()+&*×–—-]*)+$/u';
 
     private const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'data-tip', 'data-label', 'data-confirm', 'data-message', 'label', 'ok', 'message', 'subtitle'];
 
