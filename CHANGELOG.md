@@ -33,6 +33,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Running it yourself, one database for several apps.** The hub, LinkHop and BioHop took jobs from the same queue, so BioHop could take a message of the hub that it cannot read, and the message was lost. BioHop has its own queue now ("biohop", DB_QUEUE), and takes over what still waits in the old one. If your worker runs with --queue=default, change that to --queue=biohop.
 - **Imperium, restoring an account.** Restoring an account the automatic check had suspended now works in every HOP app, and its pages are online again. It only worked in the apps that share a database with the hub, and the pages stayed offline.
 - **Pages a moderator removed.** The address of such a page is closed to everybody for 90 days. It was free at once, so somebody else could take it and catch the visitors of the old page.
 - **Form webhooks, product details and Linktree import.** An address on a private network can no longer be reached in roundabout ways: shared address space (100.64.0.0/10), test networks and IPv6 addresses that carry a private IPv4 address are refused too.

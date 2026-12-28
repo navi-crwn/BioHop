@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Menjaganya tetap berjalan
 
-BioHop memerlukan worker antrean dan penjadwal. Di produksi, jalankan `php artisan queue:work --tries=3` dan `php artisan schedule:work` di bawah systemd atau supervisor, atau pakai satu baris cron: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. `start.sh` dari penginstal menjalankan server web, worker, dan penjadwal sekaligus untuk uji coba di satu mesin.
+BioHop memerlukan worker antrean dan penjadwal. Di produksi, jalankan `php artisan queue:work --tries=3` dan `php artisan schedule:work` di bawah systemd atau supervisor. Satu baris cron bisa menggantikan `php artisan schedule:work`, tetapi tidak menggantikan worker: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. `start.sh` dari penginstal menjalankan server web, worker, dan penjadwal sekaligus untuk uji coba di satu mesin.
+
+Tugas BioHop ada di antrean `biohop` (`DB_QUEUE`), karena hub, LinkHop, dan BioHop memakai tabel `jobs` yang sama dan worker tidak boleh mengambil tugas aplikasi lain. Kalau layananmu menjalankan worker dengan `--queue=default`, ganti menjadi `--queue=biohop`. `update.sh` memindahkan tugas yang masih menunggu di antrean lama (`php artisan queue:claim`).
 
 Penjadwal menjalankan perintah-perintah ini:
 
@@ -171,6 +173,7 @@ Penjadwal menjalankan perintah-perintah ini:
 | `bio:uploads:sweep` | setiap hari, 03:45 | Melaporkan file unggahan yang tidak dipakai; menghapusnya bila `BIO_SWEEP_UPLOADS=true` |
 | `geolite:update` | Senin, 02:30 | Mengunduh file yang menyebutkan negara pengunjung. Selama file itu belum ada, perintah ini mencoba setiap jam |
 | `bio:webhooks:retry` | setiap menit | Mengirim webhook yang waktu percobaan berikutnya sudah tiba |
+| `queue:claim` | setiap 10 menit | Memindahkan tugas BioHop yang masih menunggu di antrean bersama lama `default` ke `biohop` |
 
 Perintah lain, dijalankan manual: `bio:official-page` mengisi halaman resmi HEL.ink dari manifes bersama, `bio:optimize-images` mengubah unggahan lama menjadi WebP, `bio:unwrap-family-links` mengembalikan tautan ke situs HOP yang sempat dibungkus menjadi tautan pendek, dan `bio:scrub-note-keys` menghapus kunci catatan NoteHop terenkripsi yang disimpan versi lama. Keempatnya hanya melaporkan kecuali kamu menambahkan `--apply`.
 

@@ -158,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### 保持运行
 
-BioHop 需要一个队列 worker 和计划任务调度器。在生产环境中，用 systemd 或 supervisor 运行 `php artisan queue:work --tries=3` 和 `php artisan schedule:work`，或者用一行 cron：`* * * * * cd /path/to/BioHop && php artisan schedule:run`。安装程序的 `start.sh` 会在一台机器上同时启动 Web 服务器、worker 和调度器，用于试用。
+BioHop 需要一个队列 worker 和计划任务调度器。在生产环境中，用 systemd 或 supervisor 运行 `php artisan queue:work --tries=3` 和 `php artisan schedule:work`。一行 cron 可以代替 `php artisan schedule:work`，但不能代替 worker：`* * * * * cd /path/to/BioHop && php artisan schedule:run`。安装程序的 `start.sh` 会在一台机器上同时启动 Web 服务器、worker 和调度器，用于试用。
+
+BioHop 的任务放在队列 `biohop`（`DB_QUEUE`）中，因为 hub、LinkHop 和 BioHop 使用同一张 `jobs` 表，worker 不能取走其他应用的任务。如果你的服务用 `--queue=default` 运行 worker，请改为 `--queue=biohop`。`update.sh` 会转移仍在旧队列中等待的任务（`php artisan queue:claim`）。
 
 调度器会运行这些命令：
 
@@ -171,6 +173,7 @@ BioHop 需要一个队列 worker 和计划任务调度器。在生产环境中�
 | `bio:uploads:sweep` | 每天 03:45 | 报告没有被使用的上传文件；`BIO_SWEEP_UPLOADS=true` 时将其删除 |
 | `geolite:update` | 每周一 02:30 | 下载用于判断访客国家的文件。没有文件时每小时尝试一次 |
 | `bio:webhooks:retry` | 每分钟 | 发送到了重试时间的 webhook |
+| `queue:claim` | 每 10 分钟 | 把仍在旧共享队列 `default` 中等待的 BioHop 任务移到 `biohop` |
 
 其他命令需手动运行：`bio:official-page` 用共享清单填充 HEL.ink 官方页面，`bio:optimize-images` 把旧的上传文件转换为 WebP，`bio:unwrap-family-links` 把曾被包装成短链接的 HOP 站点链接还原，`bio:scrub-note-keys` 删除旧版本保存的 NoteHop 加密笔记密钥。除非加上 `--apply`，这四个命令都只报告。
 
