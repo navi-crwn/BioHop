@@ -1675,5 +1675,6 @@
     "Music player": "音楽プレーヤー",
     "Video player": "動画プレーヤー",
     "Too many requests in a short time. Try again in :seconds seconds.": "短時間にリクエストが多すぎます。:seconds秒後にもう一度お試しください。",
-    "Custom CSS is too long. Keep it under :max KB.": "カスタムCSSが長すぎます。:max KB未満にしてください。"
+    "Custom CSS is too long. Keep it under :max KB.": "カスタムCSSが長すぎます。:max KB未満にしてください。",
+    "Choose a date between 1970 and 2037.": "1970年から2037年までの日付を選んでください。"
 }

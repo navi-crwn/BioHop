@@ -95,3 +95,10 @@ test('a click from any kind of device is counted', function () {
     $this->get('/b/click/'.$block->public_id)->assertRedirect('https://example.com');
     expect(BioClick::count())->toBe(1);
 });
+
+test('a date the database cannot keep is refused in the language of the member', function () {
+    $this->withUnencryptedCookie('hop_lang', 'id')->withCredentials();
+    $this->postJson('/bio/oddpage/links', ['type' => 'countdown', 'title' => 'x', 'countdown_date' => '2050-01-01 10:00'])
+        ->assertStatus(422)->assertJsonPath('errors.countdown_date.0', 'Pilih tanggal antara 1970 dan 2037.');
+    $this->postJson('/bio/oddpage/links', ['type' => 'countdown', 'title' => 'x', 'countdown_date' => '2037-12-31 10:00'])->assertOk();
+});

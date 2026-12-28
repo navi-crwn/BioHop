@@ -1675,5 +1675,6 @@
     "Music player": "音乐播放器",
     "Video player": "视频播放器",
     "Too many requests in a short time. Try again in :seconds seconds.": "短时间内请求过多。请在 :seconds 秒后重试。",
-    "Custom CSS is too long. Keep it under :max KB.": "自定义 CSS 太长。请控制在 :max KB 以内。"
+    "Custom CSS is too long. Keep it under :max KB.": "自定义 CSS 太长。请控制在 :max KB 以内。",
+    "Choose a date between 1970 and 2037.": "请选择 1970 年至 2037 年之间的日期。"
 }
