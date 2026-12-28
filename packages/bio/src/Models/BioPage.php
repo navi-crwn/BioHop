@@ -338,9 +338,13 @@ class BioPage extends Model
         return $query->where('is_published', true);
     }
 
+    /**
+     * The page at an address a visitor asked for. MariaDB takes "kópi-senja" and "kopi-senja " for "kopi-senja" when it
+     * compares; an address has only plain letters, so anything else is no page.
+     */
     public function scopeBySlug($query, string $slug)
     {
-        return $query->where('slug', $slug);
+        return preg_match('/^[\x21-\x7E]+$/D', $slug) ? $query->where('slug', $slug) : $query->whereRaw('1 = 0');
     }
 
     public function incrementViews(): void

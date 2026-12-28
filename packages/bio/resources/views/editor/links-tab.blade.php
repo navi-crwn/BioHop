@@ -79,7 +79,7 @@
                                 </template>
                                 <template x-if="item.type !== 'collection'">
                                     <div class="text-xs editor-text-muted truncate">
-                                        <span x-show="collectionOf(idx)" class="be-in-collection">{!! __('in :collection', ['collection' => '<b x-text="collectionOf(idx) ? getBlockDisplayTitle(collectionOf(idx)) : \'\'"></b>']) !!} · </span><span x-text="isDeadButton(item) ? @js(__('No address yet, so it is not on your page')) : (item.url || blockTypeName(item.type, item.brand))" :class="{ 'text-amber-700 dark:text-amber-300': isDeadButton(item) }"></span>
+                                        <span x-show="collectionOf(idx)" class="be-in-collection">{!! __('in :collection', ['collection' => '<b x-text="collectionOf(idx) ? getBlockDisplayTitle(collectionOf(idx)) : \'\'"></b>']) !!} · </span><span x-text="isDeadButton(item) ? @js(__('No address yet, so it is not on your page')) : isEmptyBlock(item) ? @js(__('Nothing filled in yet, so it is not on your page')) : (item.url || blockTypeName(item.type, item.brand))" :class="{ 'text-amber-700 dark:text-amber-300': isDeadButton(item) }"></span>
                                     </div>
                                 </template>
                             </div>
@@ -202,7 +202,7 @@
                                      :style="{ backgroundColor: brands[brandId]?.color || '#6b7280' }">
                                     <img :src="'/images/brands/' + brandId + '.svg'" alt="" class="w-5 h-5" style="filter: brightness(0) invert(1);" data-fallback="hide">
                                 </div>
-                                <span class="text-[10px] capitalize truncate w-full text-center" style="color: var(--editor-text-muted);" x-text="brandId === 'twitter' ? 'X' : brandId"></span>
+                                <span class="text-[10px] truncate w-full text-center" style="color: var(--editor-text-muted);" x-text="brandId === 'twitter' ? 'X' : (brands[brandId]?.name || brandId)"></span>
                             </button>
                         </template>
                     </div>

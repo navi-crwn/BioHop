@@ -55,7 +55,7 @@
                     <p class="bw-lead">{{ __('Paste an address; the name and icon are filled in for you.') }}</p>
                     <div class="bw-links">
                         <template x-for="(l, i) in links" :key="i">
-                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" :placeholder="'https://'" :aria-label="@js(__('Link')) + ' ' + (i + 1)"></label>
+                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" @input="if (refusedLink === i) { refusedLink = null; error = ''; }" :aria-invalid="String(refusedLink === i)" aria-describedby="bw-error" :placeholder="'https://'" :aria-label="@js(__('Link')) + ' ' + (i + 1)"></label>
                         </template>
                         <button type="button" class="bw-ghost" @click="links.push('')" x-show="links.length < 10">+ {{ __('Another link') }}</button>
                     </div>
@@ -100,7 +100,7 @@
                         @endforeach
                     </div>
                 </section>
-                <p class="bw-error" x-show="error" x-text="error" x-cloak role="alert"></p>
+                <p class="bw-error" id="bw-error" x-show="error" x-text="error" x-cloak role="alert"></p>
                 <p class="bw-hint bw-blocker" x-show="step < steps && !canContinue()" x-cloak x-text="blocker()"></p>
                 <div class="bw-nav">
                     <button type="button" class="bw-ghost" x-show="step > 1" @click="step--">{{ __('Back') }}</button>
@@ -139,7 +139,7 @@
         const C = JSON.parse(document.getElementById('bio-wizard-config').textContent);
         return {
             step: 1, steps: 6, slug: '', checking: false, available: null, slugMessage: '', goal: null, picked: {}, links: ['', '', ''],
-            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, theme: null, avatarShape: 'circle', busy: false, error: '',
+            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, theme: null, avatarShape: 'circle', busy: false, error: '', refusedLink: null,
             platforms: C.platforms, palettes: C.palettes, themes: C.themes || {}, goals: C.goals, maxSocials: C.maxSocials,
             // A refresh keeps the answers (not the picture file) for this tab; creating the page clears them.
             saved: ['step', 'slug', 'goal', 'picked', 'links', 'title', 'bio', 'contentWarning', 'palette', 'theme', 'avatarShape'],
@@ -213,6 +213,17 @@
                     return label.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 } catch (e) { return u; }
             },
+            // Goes back to the step that holds what was refused, and names the link or platform it is about.
+            refused(d) {
+                const [field, texts] = Object.entries(d.errors || {})[0] || [];
+                const text = texts?.[0] || d.message || @js(__('Something went wrong. Try again.'));
+                const [group, nr] = String(field || '').split('.');
+                const step = { slug: 1, platforms: 3, links: 4, title: 5, bio: 5, avatar: 5, content_warning: 5 }[group];
+                const name = group === 'links' ? @js(__('Link')) + ' ' + (Number(nr) + 1) : (group === 'platforms' ? this.platforms.find(p => p.id === Object.keys(this.picked)[nr])?.name : '');
+                if (step) this.step = step;
+                this.refusedLink = group === 'links' ? Number(nr) : null;
+                this.$nextTick(() => { this.error = name ? name + ': ' + text : text; });
+            },
             async submit() {
                 this.busy = true; this.error = '';
                 const fd = new FormData();
@@ -221,14 +232,14 @@
                 if (this.theme) fd.append('theme', this.theme); else if (this.palette !== null) fd.append('palette', this.palette);
                 fd.append('avatar_shape', this.avatarShape);
                 Object.entries(this.picked).forEach(([platform, value], i) => { fd.append(`platforms[${i}][platform]`, platform); fd.append(`platforms[${i}][value]`, value || ''); });
-                this.links.filter(l => l.trim()).forEach((l, i) => fd.append(`links[${i}]`, l.trim()));
+                this.links.forEach((l, i) => { if (l.trim()) fd.append(`links[${i}]`, l.trim()); }); // numbered as on the screen
                 if (this.avatarFile) fd.append('avatar', this.avatarFile);
                 try {
                     const r = await fetch(C.submitUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
                     const d = await r.json().catch(() => ({})); // a refusal by the web server (413) is a page, not JSON
                     if (r.status === 413) { this.error = @js(__('The file is too large.')); this.busy = false; return; }
                     if (r.status === 419 || r.status === 401) { this.error = @js(__('Your session expired. Reload the page and sign in again.')); this.busy = false; return; }
-                    if (!r.ok) { this.error = d.message || Object.values(d.errors || {}).flat().join(' '); this.busy = false; return; }
+                    if (!r.ok) { this.refused(d); this.busy = false; return; }
                     try { sessionStorage.removeItem('bio-wizard'); } catch (e) {}
                     window.location.href = d.redirect;
                 } catch (e) { this.error = @js(__('Something went wrong. Try again.')); this.busy = false; }

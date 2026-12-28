@@ -51,7 +51,7 @@ return [
             'icon' => 'youtube.svg',
             'color' => '#FF0000',
             'text' => '#ffffff',
-            'placeholder' => 'youtube.com/@channel or youtu.be/VIDEO',
+            'placeholder' => 'youtube.com/@channel, youtu.be/VIDEO',
             'category' => 'social',
         ],
         'youtube-music' => [
@@ -83,7 +83,7 @@ return [
             'icon' => 'snapchat.svg',
             'color' => '#FFFC00',
             'text' => '#000000',
-            'placeholder' => '@username or snapchat.com/add/username',
+            'placeholder' => '@username, snapchat.com/add/username',
             'category' => 'social',
         ],
         'reddit' => [
@@ -107,7 +107,7 @@ return [
             'icon' => 'bluesky.svg',
             'color' => '#1185FE',
             'text' => '#ffffff',
-            'placeholder' => '@handle or bsky.app/profile/handle',
+            'placeholder' => '@handle, bsky.app/profile/handle',
             'category' => 'social',
         ],
         'mastodon' => [
@@ -124,7 +124,7 @@ return [
             'icon' => 'whatsapp.svg',
             'color' => '#25D366',
             'text' => '#ffffff',
-            'placeholder' => '+1234567890 (with country code)',
+            'placeholder' => '+1234567890',
             'category' => 'messaging',
         ],
         'telegram' => [
@@ -148,7 +148,7 @@ return [
             'icon' => 'discord.svg',
             'color' => '#5865F2',
             'text' => '#ffffff',
-            'placeholder' => 'invitecode or discord.gg/invitecode',
+            'placeholder' => 'discord.gg/invitecode',
             'category' => 'messaging',
         ],
         'signal' => [
@@ -156,7 +156,7 @@ return [
             'icon' => 'signal.svg',
             'color' => '#3A76F0',
             'text' => '#ffffff',
-            'placeholder' => '+1234567890 (with country code)',
+            'placeholder' => '+1234567890',
             'category' => 'messaging',
         ],
         'line' => [
@@ -387,7 +387,7 @@ return [
             'icon' => 'shop.svg',
             'color' => '#5A31F4',
             'text' => '#ffffff',
-            'placeholder' => 'Your shop URL',
+            'placeholder' => 'https://shop.example.com',
             'category' => 'shopping',
         ],
         'fiverr' => [
@@ -412,7 +412,7 @@ return [
             'icon' => 'venmo.svg',
             'color' => '#3D95CE',
             'text' => '#ffffff',
-            'placeholder' => '@username or venmo.com/username',
+            'placeholder' => '@username, venmo.com/username',
             'category' => 'payment',
         ],
         'cash-app' => [
@@ -518,7 +518,7 @@ return [
             'icon' => 'steam.svg',
             'color' => '#000000',
             'text' => '#ffffff',
-            'placeholder' => 'steamcommunity.com/id/... or store.steampowered.com/app/...',
+            'placeholder' => 'steamcommunity.com/id/..., store.steampowered.com/app/...',
             'category' => 'gaming',
         ],
         'last-fm' => [

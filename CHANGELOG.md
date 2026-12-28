@@ -16,6 +16,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Page not found**: the search box is gone; it led to a list that has no search.
+- **Copied pages**: the mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
 - **Themes.** In Sunset, Retro, Ocean, Modern and Forest the text and button colours changed so they can be read; the backgrounds stayed the same. The line at the bottom of a page and the small text in blocks are no longer paler than the rest, in every theme. Colours you chose yourself stay as they are.
 - **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address. The pictures on Features show today's screens.
 - **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
@@ -35,6 +37,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Page address**: two people who take the same address at the same moment no longer see an error page; the second one reads that it is taken. An address with an accent or a space at the end no longer opens somebody else's page.
+- **Your page**: a text without words, a goal without a target and a contact card without details no longer show visitors an empty box. The editor asks for them when you save.
+- **New page**: when a link or a social address is refused, the wizard goes back to that step, names the link and marks its field.
 - **An own server without https.** On a home network, for example at http://192.168.1.20:8002, the pages have their styles and scripts. The browser was told to fetch them over https, so the pages were bare text.
 - **Every language.** The message for a reserved page address and the lines about the other HOP apps on the About page are translated.
 - **New page.** What you say the page is for now really picks the starting look, and the phone next to it shows it. Every choice gave the same colours before.

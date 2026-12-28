@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "此简介页面目前未发布，可能是所有者暂时将其停用。",
     "The bio page :slug doesn't exist or may have been removed.": "简介页面 :slug 不存在，或可能已被删除。",
     "Create Your Bio Page": "创建你的简介页面",
-    "Looking for something specific?": "在找什么特定的内容吗？",
-    "Search bio pages...": "搜索简介页面...",
-    "Search": "搜索",
     "Powered by BioHop": "由 BioHop 提供支持",
     "Choose from PixelHop": "从 PixelHop 选择",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "PixelHop 里还没有图片。先在那里上传一张，或在这里上传文件。",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "通过链接分享的加密笔记。",
     "Convert files in your browser; nothing is uploaded.": "在浏览器中转换文件，不上传任何内容。",
     "Make a payment QR and split a bill; nothing leaves your browser.": "生成付款二维码并分摊账单；所有数据都不会离开你的浏览器。",
-    "Remove the profile picture": "移除头像"
+    "Remove the profile picture": "移除头像",
+    "Nothing filled in yet, so it is not on your page": "还没有填写内容，因此不会显示在你的页面上",
+    "Write the text first.": "请先填写文字。",
+    "Enter a name, a phone number or an e-mail address first.": "请先填写姓名、电话号码或邮箱地址。",
+    "Enter the target first.": "请先填写目标。",
+    ":title (copy)": ":title（副本）",
+    "BioHop home": "BioHop 首页",
+    "Invalid URL format. Please check the URL format.": "这个地址不正确，请检查写法。"
 }

@@ -374,6 +374,22 @@ class BioLink extends Model
     }
 
     /**
+     * A text without words, a contact card without a single detail, a goal without a target: visitors would see an empty
+     * box, so the public page and the preview leave it out until something is filled in.
+     */
+    public function isEmptyBlock(): bool
+    {
+        $has = fn ($value) => trim(str_replace("\u{a0}", ' ', html_entity_decode(strip_tags((string) $value, '<img>'), ENT_QUOTES | ENT_HTML5))) !== '';
+
+        return match ($this->type) {
+            'text' => ! $has($this->content),
+            'vcard' => ! ($has($this->vcard_name) || $has($this->vcard_phone) || $has($this->vcard_email) || $has($this->vcard_company)),
+            'goal' => (float) ($this->settings['target'] ?? 0) <= 0,
+            default => false,
+        };
+    }
+
+    /**
      * The app a block's web address belongs to (Hop\Safety\DeepLinks), for a phone to open instead of the page; null for
      * anything that is not an https address of a known app. The stored address stays the plain https one.
      */

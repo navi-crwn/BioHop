@@ -67,7 +67,7 @@ class OptionalSession extends StartSession
     public static function pageNeedsNoSession(string $slug): bool
     {
         return Cache::remember('bio-stateless:'.$slug, self::REMEMBER_SECONDS, function () use ($slug) {
-            $page = BioPage::where('slug', $slug)->first();
+            $page = BioPage::bySlug($slug)->first();
             if (! $page || $page->password_enabled || $page->requiresContentWarning()) {
                 return false;
             }

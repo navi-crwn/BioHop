@@ -625,9 +625,6 @@
     "This bio page is currently not published. The owner may have temporarily disabled it.": "Эта bio-страница сейчас не опубликована. Возможно, владелец временно её отключил.",
     "The bio page :slug doesn't exist or may have been removed.": "Bio-страницы :slug не существует, либо её могли удалить.",
     "Create Your Bio Page": "Создать свою bio-страницу",
-    "Looking for something specific?": "Ищете что-то конкретное?",
-    "Search bio pages...": "Поиск bio-страниц...",
-    "Search": "Поиск",
     "Powered by BioHop": "На платформе BioHop",
     "Choose from PixelHop": "Выбрать из PixelHop",
     "No pictures in PixelHop yet. Upload one there, or upload a file here.": "В PixelHop пока нет изображений. Загрузите его там или загрузите файл здесь.",
@@ -1710,5 +1707,12 @@
     "Encrypted notes you share with a link.": "Зашифрованные заметки, которыми вы делитесь по ссылке.",
     "Convert files in your browser; nothing is uploaded.": "Конвертируйте файлы в браузере; ничего не загружается.",
     "Make a payment QR and split a bill; nothing leaves your browser.": "Создавайте платёжные QR-коды и делите счёт; данные не покидают браузер.",
-    "Remove the profile picture": "Удалить фото профиля"
+    "Remove the profile picture": "Удалить фото профиля",
+    "Nothing filled in yet, so it is not on your page": "Пока ничего не заполнено, поэтому на странице его нет",
+    "Write the text first.": "Сначала напишите текст.",
+    "Enter a name, a phone number or an e-mail address first.": "Сначала укажите имя, номер телефона или адрес почты.",
+    "Enter the target first.": "Сначала укажите цель.",
+    ":title (copy)": ":title (копия)",
+    "BioHop home": "Главная BioHop",
+    "Invalid URL format. Please check the URL format.": "Этот адрес неверный. Проверьте, как он написан."
 }

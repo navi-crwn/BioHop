@@ -46,7 +46,7 @@ class PublicBioController extends Controller
     /** hel.ink/b/shop/{slug}: the same page with the Shop open; a page that sells nothing goes to its links. */
     public function shop(Request $request, string $slug)
     {
-        $page = BioPage::where('slug', $slug)->first();
+        $page = BioPage::bySlug($slug)->first();
         if (! $page || ! $page->links()->active()->where('type', 'product')->exists()) {
             return $this->toPage($request, $slug, 302);
         }
@@ -67,7 +67,7 @@ class PublicBioController extends Controller
         $bioPage = BioPage::with(['links' => function ($query) {
             $query->active()->whereNotIn('type', BioLink::RETIRED_TYPES)->ordered();
         }])
-            ->where('slug', $slug)
+            ->bySlug($slug)
             ->first();
         // Page not found or not published
         if (! $bioPage) {
@@ -121,8 +121,8 @@ class PublicBioController extends Controller
                 return view('bio::age-verify', compact('bioPage'));
             }
         }
-        // A button without an address is not drawn, and it does not count as a block or keep a collection open.
-        $bioPage->setRelation('links', $bioPage->links->reject(fn (BioLink $link) => $link->isDeadButton())->values());
+        // A button without an address and an empty block are not drawn, and they do not count as a block or keep a collection open.
+        $bioPage->setRelation('links', $bioPage->links->reject(fn (BioLink $link) => $link->isDeadButton() || $link->isEmptyBlock())->values());
         $embed = (bool) $request->attributes->get('hop.embed');
         // An anonymous visit to a plain page may be served from the edge for a minute. The visit is then counted by a
         // beacon from the page (view()), because the server does not see the visitors a cache answers.
@@ -174,7 +174,7 @@ class PublicBioController extends Controller
      */
     public function view(Request $request, string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         // A gated page is never cached, so its visits are counted when the page itself is served; a beacon for it is noise.
         if (! $bioPage->password_enabled && ! $bioPage->requiresContentWarning()) {
@@ -278,7 +278,7 @@ class PublicBioController extends Controller
 
     public function qr(string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         $url = public_url('b/'.$bioPage->slug).'?src=qr';
         $qrCode = QrPng::render($url, 512, margin: 2);
@@ -291,7 +291,7 @@ class PublicBioController extends Controller
     /** The page as an installable web app: a name, an icon, and a start address that counts those visits as "pwa". */
     public function manifest(string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         $pick = function (?string $value) {
             return $value && preg_match('/#[0-9a-fA-F]{6}\b/', $value, $m) ? $m[0] : null;

@@ -150,7 +150,7 @@ Options:
       --hub-secret S    This app's secret at that hub (or set HOP_SSO_SECRET in the environment)
       --hub-port N      Port of a new hub (default: the first free one from 8000)
       --apps LIST       Afterwards also install these HOP apps (comma list, e.g. pixelhop,notehop; "all")
-      --star / --no-star
+      --star / --no-star  Open the GitHub page at the end without asking, or leave it out (default: ask)
       --dry-run         Show the steps without running them
   -h, --help
 USAGE

@@ -8,7 +8,7 @@ import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFa
 import { addOnce, postToPreview } from './editor-safe.js';
 import { blockSaves, failureText, nextWait, noAnswer, tabHeader, TEMPORARY } from './block-saves.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
-import { isDeadButton } from './block-address.js';
+import { isDeadButton, isEmptyBlock } from './block-address.js';
 import { brandAddress, addressProblem } from './brand-address.js';
 import PAY_FORMATS from '../pay/formats.json';
 import { loadOpenCollections, saveOpenCollections, withCollection, keepTogether, stepOver, toReveal } from './open-collections.js';
@@ -214,7 +214,7 @@ window.bioEditorV2 = function() {
         socialsSortable: null,
         // Computed
         get filteredPlatforms() {
-            const search = this.socialSearch.toLowerCase();
+            const search = (this.socialSearch || '').toLowerCase();
             if (!search) return this.platforms;
             return Object.fromEntries(
                 Object.entries(this.platforms).filter(([key, val]) => 
@@ -1128,6 +1128,14 @@ window.bioEditorV2 = function() {
                 this.showNotification((CONFIG.ui || {}).needsAddress || tr('Add an address first. A button without one opens nothing.'), 'error');
                 return;
             }
+            if (isEmptyBlock(this.editingBlock)) {
+                this.showNotification({
+                    text: tr('Write the text first.'),
+                    vcard: tr('Enter a name, a phone number or an e-mail address first.'),
+                    goal: tr('Enter the target first.'),
+                }[this.editingBlock.type], 'error');
+                return;
+            }
             if (this.editingBlock.type === 'youtube') {
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
                     this.showNotification(tr('Enter the address first.'), 'error');
@@ -1276,16 +1284,6 @@ window.bioEditorV2 = function() {
         },
         removeSocial(index) {
             this.bioPage.social_links.splice(index, 1);
-        },
-        get filteredPlatforms() {
-            const search = (this.socialSearch || '').toLowerCase();
-            if (!this.platforms) return {};
-            if (!search) return this.platforms;
-            return Object.fromEntries(
-                Object.entries(this.platforms).filter(([key, val]) => 
-                    (val.name && val.name.toLowerCase().includes(search)) || key.includes(search)
-                )
-            );
         },
         async uploadAvatar(event) {
             const file = event.target.files[0];
@@ -1546,6 +1544,7 @@ window.bioEditorV2 = function() {
         },
         // A button without an address is not on the page: the list says so.
         isDeadButton,
+        isEmptyBlock,
         // 'scheduled' before publish_at, 'expired' after expire_at, null when live (same rule as the server).
         scheduleState(block) {
             const now = Date.now();

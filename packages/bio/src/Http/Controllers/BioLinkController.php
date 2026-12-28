@@ -77,7 +77,7 @@ class BioLinkController extends Controller
     /** A carousel picture: an upload here, an https picture address, or one of the member's own PixelHop pictures. */
     private static function carouselImageRule(): array
     {
-        return ['required_with:settings.images', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match('#^(/?storage/bio-images/[A-Za-z0-9._-]+|https://[^\s\'"()<>]+)$#', (string) $value)
+        return ['bail', 'required_with:settings.images', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match('#^(/?storage/bio-images/[A-Za-z0-9._-]+|https://[^\s\'"()<>]+)$#', (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
     }
 
