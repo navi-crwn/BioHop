@@ -96,7 +96,7 @@ test('the clean-up after 30 days takes the pictures along', function () {
     $this->page->forceFill(['avatar_url' => 'avatars/gone.webp', 'is_published' => false])->save();
     $flag = AbuseFlag::create(['subject_type' => 'bio_page', 'subject_id' => $this->page->id, 'user_id' => $this->user->id, 'score' => 100, 'signals' => ['x'], 'action' => AbuseFlag::ACTION_DISABLED, 'status' => AbuseFlag::STATUS_OPEN, 'summary' => 's']);
     DB::table('abuse_flags')->where('id', $flag->id)->update(['created_at' => now()->subDays(40)]);
-    $this->artisan('abuse:scan', ['--full' => true])->assertSuccessful();
+    $this->artisan('abuse:scan', ['--full' => true, '--purge' => true])->assertSuccessful();
     expect($this->page->fresh())->toBeNull();
     Storage::disk('public')->assertMissing('avatars/gone.webp');
 });
