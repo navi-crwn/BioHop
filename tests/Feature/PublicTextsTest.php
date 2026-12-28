@@ -132,3 +132,10 @@ test('README and documentation pages name the real number of themes and the word
         expect($text)->not->toMatch('/\bberkas\b|\bAnda\b/i');
     }
 });
+
+test('the button at the end of Features is white on violet, not violet on violet', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect(strpos($css, '.info-prose a.text-white { color: #fff;'))->toBeGreaterThan(strpos($css, '.dark .info-prose a {'));
+    $this->get('/features')->assertSee('font-semibold text-white', false);
+});

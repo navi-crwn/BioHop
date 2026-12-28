@@ -336,6 +336,8 @@
 .info-prose li { margin: 0.35rem 0; }
 .info-prose a { color: rgb(124 58 237); text-decoration: underline; text-underline-offset: 3px; }
 .dark .info-prose a { color: rgb(196 181 253); }
+/* A button on such a page keeps its white label. */
+.info-prose a.text-white { color: #fff; text-decoration: none; }
 .info-prose strong { color: rgb(15 23 42); }
 .dark .info-prose strong { color: #fff; }
 .info-prose code { font-family: var(--font-mono); font-size: 0.875em; padding: 0.1em 0.35em; border-radius: 0.375rem; background: rgb(15 23 42 / 0.06); }
