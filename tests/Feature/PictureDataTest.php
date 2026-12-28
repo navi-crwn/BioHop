@@ -164,6 +164,7 @@ test('the command cleans what is already online, and a second run has nothing to
     foreach (['avatars/a.jpg', 'bio-images/b.png', 'bio-thumbnails/c.webp', 'bio-icons/d.gif', 'qr-logos/e.jpg'] as $path) {
         expect($disk->get($path))->not->toContain(MARK)->and(pixelsOf($disk->get($path)))->toHaveCount(26);
     }
+    expect($disk->allFiles())->toHaveCount(8); // nothing half-written stays behind
     expect($disk->get('bio-icons/clean.png'))->toBe($clean)->and($disk->get('avatars/odd.jpg'))->toBe('not a picture')->and($disk->get('bio-files/f.pdf'))->toBe($pdf);
     Queue::assertPushed(PurgeEdgeCache::class, fn ($job) => in_array('https://bio.test/storage/avatars/a.jpg', $job->urls, true));
 
