@@ -17,7 +17,7 @@ class CheckSuspended
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             if ($request->expectsJson()) {
-                abort(403, 'This account is suspended. Contact the HOP administrator at '.config('hop.hub_url').'.');
+                abort(403, __('This account is suspended. Contact the HOP administrator at :address.', ['address' => config('hop.hub_url')]));
             }
 
             // Same as LinkHop: the hub explains the suspension.

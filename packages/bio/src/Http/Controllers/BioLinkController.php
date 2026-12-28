@@ -64,7 +64,7 @@ class BioLinkController extends Controller
         if (! isset($errors['url']) && $text !== '') {
             $result = $safety->assess(null, $text);
             if (array_intersect($result['signals'], config('safety.block_categories', [])) !== []) {
-                $errors['title'] = 'This content is not allowed due to our security policy.';
+                $errors['title'] = __('This content is not allowed due to our security policy.');
             }
         }
         if ($errors !== []) {
@@ -128,7 +128,7 @@ class BioLinkController extends Controller
         $content = trim((string) $data['content']);
         $prefix = $type === 'audio' ? 'bio-audio' : 'bio-files';
         if ($content !== '' && ! preg_match('#^/?storage/'.$prefix.'/[A-Za-z0-9._-]+$#', $content)) {
-            throw ValidationException::withMessages(['content' => 'Upload the file here; outside addresses are not played.']);
+            throw ValidationException::withMessages(['content' => __('Upload the file here; outside addresses are not played.')]);
         }
     }
 
@@ -269,7 +269,7 @@ class BioLinkController extends Controller
             'publish_at' => 'nullable|date',
             'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
-                    $fail('The end must be after the start.');
+                    $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
@@ -292,7 +292,7 @@ class BioLinkController extends Controller
             'attention_animation' => 'nullable|in:none,pulse,bounce,shake,wiggle,glow,heartbeat,rainbow',
         ]);
         if ($bioPage->links()->count() >= BioLimits::maxBlocks()) {
-            throw ValidationException::withMessages(['type' => 'A bio page can have at most '.BioLimits::maxBlocks().' blocks.']);
+            throw ValidationException::withMessages(['type' => __('A bio page can have at most :max blocks.', ['max' => BioLimits::maxBlocks()])]);
         }
         $validated = $this->normalizePay($validated, null);
         $this->assertSafe($validated);
@@ -302,11 +302,11 @@ class BioLinkController extends Controller
         $maxOrder = $bioPage->links()->max('order') ?? 0;
         // Provide default titles for block types that don't require user-entered titles
         $defaultTitles = [
-            'divider' => 'Divider',
-            'spacer' => 'Spacer',
-            'text' => 'Text Block',
-            'html' => 'HTML Block',
-            'code' => 'Code Block',
+            'divider' => __('Divider'),
+            'spacer' => __('Spacer'),
+            'text' => __('Text'),
+            'html' => __('Custom HTML'),
+            'code' => __('Code'),
         ];
         $title = $validated['title'] ?? ($defaultTitles[$validated['type']] ?? null);
         $link = $bioPage->links()->make([
@@ -426,7 +426,7 @@ class BioLinkController extends Controller
             'publish_at' => 'nullable|date',
             'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
-                    $fail('The end must be after the start.');
+                    $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
@@ -480,10 +480,12 @@ class BioLinkController extends Controller
         abort_unless($bioLink->type === 'form', 404);
         $clean = fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v;
 
-        return response()->streamDownload(function () use ($bioLink, $clean) {
+        $head = [__('Name'), __('Email'), __('Phone'), __('Sent at (UTC)')];
+
+        return response()->streamDownload(function () use ($bioLink, $clean, $head) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Name', 'Email', 'Phone', 'Sent at (UTC)']);
+            fputcsv($out, $head);
             $bioLink->leads()->orderBy('id')->chunk(500, function ($rows) use ($out, $clean) {
                 foreach ($rows as $lead) {
                     fputcsv($out, [$clean($lead->name), $clean($lead->email), $clean($lead->phone), $lead->created_at?->utc()->format('Y-m-d H:i:s')]);
@@ -515,14 +517,14 @@ class BioLinkController extends Controller
         try {
             $meta = ProductMeta::fetch($data['url']);
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage().' Type the details yourself.'], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage().' '.__('Type the details yourself.')], 422);
         }
         $thumb = $meta['image'] ? ProductMeta::storeImage($meta['image'], (int) auth()->id()) : null;
         $found = array_keys(array_filter(['title' => $meta['title'], 'description' => $meta['description'], 'picture' => $thumb, 'price' => $meta['price']]));
 
         return response()->json([
             'success' => (bool) $found,
-            'message' => $found ? null : 'The shop shows no details to read. Type them yourself.',
+            'message' => $found ? null : __('The shop shows no details to read. Type them yourself.'),
             'title' => $meta['title'],
             'description' => $meta['description'],
             'price' => $meta['price'],
@@ -581,7 +583,7 @@ class BioLinkController extends Controller
         if (is_string($base) && $base !== '' && $bioPage->updated_at
             && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
             return response()->json([
-                'message' => 'This page was changed in another tab or window. Reload the editor to get the latest version.',
+                'message' => __('This page was changed in another tab or window. Reload the editor to get the latest version.'),
                 'conflict' => true,
             ], 409);
         }
@@ -596,7 +598,7 @@ class BioLinkController extends Controller
         // One answer for "a block of someone else" and "no such block": the member learns nothing about other pages.
         $ids = array_column($validated['links'], 'id');
         if ($bioPage->bioLinks()->whereIn('id', $ids)->count() !== count($ids)) {
-            throw ValidationException::withMessages(['links' => 'These blocks are not all on this page. Reload the editor.']);
+            throw ValidationException::withMessages(['links' => __('These blocks are not all on this page. Reload the editor.')]);
         }
         DB::transaction(function () use ($bioPage, $validated) {
             BioRevisions::maybeSnapshot($bioPage);

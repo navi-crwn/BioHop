@@ -200,7 +200,7 @@
                     if (p) return p.name;
                     const parts = h.split('.').filter(Boolean); parts.pop();
                     if (parts.length > 1 && ['co', 'com', 'net', 'org', 'ac', 'or', 'go', 'gov', 'edu'].includes(parts[parts.length - 1])) parts.pop();
-                    let label = parts[0] || 'Link';
+                    let label = parts[0] || @js(__('Link'));
                     if (parts.length > 1 && ['shop', 'store', 'blog', 'app', 'link', 'go', 'web', 'my', 'pages', 'site'].includes(label)) label = parts[1];
                     return label.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 } catch (e) { return u; }

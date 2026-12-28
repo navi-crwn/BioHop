@@ -20,7 +20,7 @@ class ProductMeta
     {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         if (Cache::has('meta-fail:'.$host)) {
-            throw new \RuntimeException('This site did not answer a moment ago.');
+            throw new \RuntimeException(__('This site did not answer a moment ago.'));
         }
         try {
             $page = SafeFetch::get($url, 600_000, 2.5, 'text/html,application/xhtml+xml');
@@ -32,7 +32,7 @@ class ProductMeta
         } catch (\Throwable $e) {
             Cache::put('meta-fail:'.$host, 1, self::FAIL_SECONDS);
 
-            throw new \RuntimeException('The shop did not answer in time, or does not allow this.');
+            throw new \RuntimeException(__('The shop did not answer in time, or does not allow this.'));
         }
     }
 

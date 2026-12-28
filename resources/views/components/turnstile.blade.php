@@ -7,8 +7,8 @@
     <div {{ $attributes }}>
         <div x-ref="captcha" data-size="{{ $size }}"></div>
         <p x-cloak x-show="status === 'error'" class="mt-2 text-sm text-rose-500" role="alert">
-            Security check could not load.
-            <button type="button" class="font-semibold underline" @click="retry()">Try again</button>
+            {{ __('Security check could not load.') }}
+            <button type="button" class="font-semibold underline" @click="retry()">{{ __('Try again') }}</button>
         </p>
         @error('turnstile')<p class="mt-2 text-sm text-rose-500">{{ $message }}</p>@enderror
         <input type="hidden" name="cf-turnstile-response" :value="token">

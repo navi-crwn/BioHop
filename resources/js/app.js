@@ -8,10 +8,12 @@ import installInlineActions from './inline-actions';
 import './turnstile';
 import './showcase';
 import './lazy-libs';
+import { tr } from './words';
 
 Alpine.plugin(collapse);
 Alpine.plugin(modal);
 Alpine.data('manageRow', manageRow);
+Alpine.magic('tr', () => tr);
 window.Alpine = Alpine;
 window.Sortable = Sortable;
 // The colour palette picker in the sidebar (hop_palette cookie, see hop-prefs.js): mark the current one, switch on click.

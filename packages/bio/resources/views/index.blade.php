@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="pageTitle">BioHop - Link in bio</x-slot>
+    <x-slot name="pageTitle">{{ __('BioHop - Link in bio') }}</x-slot>
     @php $max = \App\Support\BioLimits::maxPages(); @endphp
     @php
         // The server has no time zone for most members, so the browser picks the greeting by its own clock (below).

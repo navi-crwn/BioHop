@@ -69,7 +69,7 @@ class BioShortlinkController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return response()->json(['message' => 'Failed to create shortlink'], 500);
+            return response()->json(['message' => __('The shortener could not make a short link right now. Your original URL was kept.')], 500);
         }
 
         return response()->json($link, $link['reused'] ? 200 : 201);
