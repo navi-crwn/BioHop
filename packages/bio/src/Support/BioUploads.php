@@ -6,6 +6,8 @@ use App\Models\User;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Models\BioRevision;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -14,6 +16,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class BioUploads
 {
+    /** @var array<string, list<string>> text columns per table, read once */
+    private static array $textColumns = [];
+
+    public const DIRECTORIES = ['avatars', 'bio-images', 'bio-thumbnails', 'bio-icons', 'qr-logos', 'bio-audio', 'bio-files'];
+
     private const PATH = '#^(avatars|bio-images|bio-thumbnails|bio-icons|qr-logos|bio-audio|bio-files)/[A-Za-z0-9._-]+$#';
 
     /** The page's columns that can hold an upload, besides qr_settings. */
@@ -99,17 +106,25 @@ class BioUploads
         if (! preg_match(self::PATH, $path)) {
             return;
         }
-        // Folder left out: JSON columns write the slashes as \/, and the file name is random.
-        $like = '%/'.basename($path).'%';
-        $inUse = BioPage::whereAny([...self::PAGE_COLUMNS, 'qr_settings'], 'like', $like)->exists()
-            || BioLink::where(fn ($q) => $q->where('thumbnail_url', 'like', $like)
-                ->orWhere('custom_icon', 'like', $like)
-                ->orWhere('settings', 'like', $like)
-                ->orWhere('content', 'like', $like))->exists()
-            // a version that can still be restored would come back with a broken picture
-            || BioRevision::where('snapshot', 'like', $like)->exists();
-        if (! $inUse) {
+        if (! self::inUse($path)) {
             Storage::disk('public')->delete($path);
+            UploadLedger::forget($path);
         }
+    }
+
+    /** Whether any text of a page, a block or a version that can still be restored names the file: a picture field, CSS, HTML, a link. */
+    public static function inUse(string $path): bool
+    {
+        // Folder left out: JSON columns write the slashes as \/ and addresses inside addresses as %2F, and the file name is random.
+        $likes = ['%/'.basename($path).'%', '%2F'.basename($path).'%'];
+        foreach ([BioPage::class, BioLink::class, BioRevision::class] as $model) {
+            $table = (new $model)->getTable();
+            $columns = self::$textColumns[$table] ??= array_column(array_filter(Schema::getColumns($table), fn ($c) => preg_match('/char|text|json/i', $c['type_name'].' '.$c['type'])), 'name');
+            if (DB::table($table)->where(fn ($q) => $q->whereAny($columns, 'like', $likes[0])->orWhereAny($columns, 'like', $likes[1]))->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

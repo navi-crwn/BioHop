@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Bio\LinkHopShortlinks;
+use App\Console\Commands\SweepUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\VerifyHubRequest;
 use App\Models\AbuseFlag;
@@ -21,6 +22,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\SlugHold;
+use Hop\Bio\Support\UploadLedger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -628,6 +630,24 @@ class HopBioController extends Controller
                 'readonly' => false,
             ],
             [
+                'key' => 'bio.upload_total_mb',
+                'type' => 'int',
+                'value' => BioLimits::get('bio.upload_total_mb'),
+                'default' => BioLimits::default('bio.upload_total_mb'),
+                'description' => 'Batas total berkas unggahan per akun dalam MB (0: tanpa batas). Berkas yang sudah ada tidak dihapus',
+                'restart_required' => false,
+                'readonly' => false,
+            ],
+            [
+                'key' => 'bio.sweep_uploads',
+                'type' => 'bool',
+                'value' => BioLimits::get('bio.sweep_uploads'),
+                'default' => BioLimits::default('bio.sweep_uploads'),
+                'description' => 'Hapus berkas unggahan yang tidak dipakai halaman mana pun, setiap hari. Mati: hanya dilaporkan. '.SweepUploads::lastReport(),
+                'restart_required' => false,
+                'readonly' => false,
+            ],
+            [
                 'key' => 'session_lifetime_min',
                 'type' => 'int',
                 'value' => (int) config('session.lifetime', 120),
@@ -768,6 +788,8 @@ class HopBioController extends Controller
             Reminders::forget($userId);
             SlugHold::releaseAccount($userId);
         }
+        // The hub deletes the pages first, so what this account uploaded is known only from the list of uploads.
+        array_push($files, ...UploadLedger::pathsOf($userId));
         BioUploads::deleteUnused(array_unique(array_filter($files)));
 
         return ['bio_pages' => $count];

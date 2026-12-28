@@ -515,7 +515,7 @@ class BioLinkController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage().' Type the details yourself.'], 422);
         }
-        $thumb = $meta['image'] ? ProductMeta::storeImage($meta['image']) : null;
+        $thumb = $meta['image'] ? ProductMeta::storeImage($meta['image'], (int) auth()->id()) : null;
         $found = array_keys(array_filter(['title' => $meta['title'], 'description' => $meta['description'], 'picture' => $thumb, 'price' => $meta['price']]));
 
         return response()->json([

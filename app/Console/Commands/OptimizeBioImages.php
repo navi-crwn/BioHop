@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\ImageOptimizer;
+use Hop\Bio\Support\UploadLedger;
 use Illuminate\Console\Command;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,7 @@ class OptimizeBioImages extends Command
                         }
                     }
                 }
+                UploadLedger::replaced($path, $new);
                 BioUploads::deleteIfUnused($path);
             }
         }

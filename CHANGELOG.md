@@ -9,6 +9,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Page addresses.** The address of a page you delete or rename is kept for you for 90 days. Nobody else can take it in that time, and you can use it again yourself.
 - **Editor, link rules.** Rules with hours have a time zone you can see and change. New rules start with the time zone of your browser.
 - **Editor, Settings.** "Page address" is now a card where you can change the address of a page.
+- **Uploads.** An account can store 200 MB of pictures, audio and PDF files. If you already have more, you keep everything and My pages shows how much you use. Near the limit you can remove files that are on no page and in no saved version.
+- **Imperium, settings.** The megabytes per account and the daily removal of unused files can be changed there. The daily check only reports until you switch the removal on. Removed files can be put back for 14 days.
 
 ### Changed
 
@@ -20,6 +22,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Moderation.** An account that the automatic check suspends is suspended in all HOP apps at once. Accounts of moderators and administrators are left for a person to look at.
 - **Safety check.** Every address a block or page can send a visitor to is checked when you save and again every day: link rules, app stores, product variants, embeds, links inside a text, social links, the floating button, the footer link and the address used while a page is unpublished. The daily check used to read only the main address of a block and the social links.
 - **Imperium, findings.** Dismissing a finding covers the addresses and signals it was about. An address added later is checked again. A domain on the block list and child abuse material are never skipped, so take a domain off the block list to allow it.
+- **Uploads.** Uploading a file needs a verified e-mail address, as saving a page already did, and an account can send 120 files in ten minutes.
 
 ### Fixed
 
@@ -39,6 +42,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Blocks and pages a moderator switched off.** A block a moderator switched off stays off: the editor, the Manage page, an older version, a copy of the page, the wizard and an import cannot bring it back, and its address or text cannot be used again in another block of the same account. A page marked as adult or sensitive by a moderator keeps that warning; you can raise it, not lower it. My pages and the editor say what was switched off and why. What you switch off yourself is still yours to switch on.
 - **Pages a moderator took down.** Such a page no longer sends its visitors to the address set under "While unpublished, send visitors to".
 - **Imperium.** Enabling a block or publishing a page gives back what the owner had: a block or page the owner had off before the moderator stepped in stays off. Blocks switched off by a moderator are never deleted by the cleanup after 30 days.
+- **Uploads.** Files of a deleted account are removed also when its pages were gone before BioHop heard about it. A picture named only in custom CSS or an HTML block is no longer deleted together with another block that used it.
 
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 

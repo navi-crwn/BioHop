@@ -42,6 +42,21 @@
         </div>
     @endif
 
+    @if ($uploads)
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" role="status" data-uploads-note>
+            <p class="min-w-0 flex-1">
+                {{ __('Your pictures and files take up :used MB of the :total MB you can use.', ['used' => $uploads['used'], 'total' => $uploads['total']]) }}
+                @if ($uploads['full']) {{ __('You can upload again once there is room. The files you already have stay.') }} @endif
+            </p>
+            @if ($uploads['unused'] > 0)
+                <form method="POST" action="{{ route('bio.uploads.clean') }}">
+                    @csrf
+                    <button type="submit" class="btn-soft btn-sm" title="{{ __('Files on no page and in no saved version.') }}">{{ __('Remove unused files (:count, :size MB)', ['count' => $uploads['unused'], 'size' => $uploads['unusedMb']]) }}</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     @unless ($bioPages->isEmpty())
         <div class="mt-4 grid gap-3 md:grid-cols-3">
             <section class="glass-card flex flex-col justify-between gap-4 md:col-span-2">

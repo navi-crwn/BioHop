@@ -99,7 +99,7 @@ test('a profile picture redirect to a private address is not followed', function
         ->push('', 302, ['Location' => 'http://127.0.0.1:8530/private.png'])
         ->push('not-an-image', 200, ['Content-Type' => 'image/png']);
 
-    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/avatar.png'))->toBeNull();
+    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/avatar.png', 1))->toBeNull();
     Http::assertSentCount(1);
     Http::assertNotSent(fn (Request $request) => parse_url($request->url(), PHP_URL_HOST) === '127.0.0.1');
 });
@@ -156,10 +156,10 @@ test('the imported picture is shrunk like an upload, and something that is no pi
     Http::fakeSequence()
         ->push(linktreePicture(), 200, ['Content-Type' => 'image/png'])
         ->push('<html>not a picture</html>', 200, ['Content-Type' => 'image/png']);
-    $path = LinktreeImport::storePicture('https://ugc.production.linktr.ee/a.png');
+    $path = LinktreeImport::storePicture('https://ugc.production.linktr.ee/a.png', 1);
     expect($path)->toStartWith('avatars/');
     expect(getimagesizefromstring(Storage::disk('public')->get($path))[0])->toBe(640);
-    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/b.png'))->toBeNull()
+    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/b.png', 1))->toBeNull()
         ->and(Storage::disk('public')->allFiles())->toHaveCount(1);
 });
 

@@ -48,6 +48,7 @@ Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->pref
     Route::get('/upload-status', fn () => response()->json(app(UploadStorage::class)->status())->header('Cache-Control', 'no-store'))->name('upload-status');
     Route::post('/', [BioPageController::class, 'store'])->middleware('verified')->name('store');
     Route::post('/wizard', [BioPageController::class, 'storeWizard'])->middleware('verified')->name('wizard');
+    Route::post('/uploads/clean', [BioPageController::class, 'cleanUploads'])->middleware(['verified', 'throttle:10,1,bio-uploads-clean'])->name('uploads.clean');
     Route::get('/import', [BioPageController::class, 'importForm'])->name('import');
     // Prices, stock and goal figures of all the member's pages in one place; polls and forms to read.
     Route::get('/manage', [BioManageController::class, 'index'])->name('manage');
@@ -62,12 +63,12 @@ Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->pref
     Route::delete('/{bioPage}', [BioPageController::class, 'destroy'])->name('destroy');
     Route::get('/{bioPage}/analytics', [BioPageController::class, 'analytics'])->name('analytics');
     Route::post('/{bioPage}/duplicate', [BioPageController::class, 'duplicate'])->middleware('verified')->name('duplicate');
-    Route::post('/{bioPage}/upload-image', [BioPageController::class, 'uploadImage'])->name('upload-image');
-    Route::post('/{bioPage}/upload-media', [BioPageController::class, 'uploadMedia'])->name('upload-media');
-    Route::post('/{bioPage}/upload-avatar', [BioPageController::class, 'uploadAvatar'])->name('upload-avatar');
-    Route::post('/{bioPage}/upload-thumbnail', [BioPageController::class, 'uploadThumbnail'])->name('upload-thumbnail');
-    Route::post('/{bioPage}/upload-icon', [BioPageController::class, 'uploadIcon'])->name('upload-icon');
-    Route::post('/{bioPage}/upload-qr-logo', [BioPageController::class, 'uploadQrLogo'])->name('upload-qr-logo');
+    Route::post('/{bioPage}/upload-image', [BioPageController::class, 'uploadImage'])->middleware('verified')->name('upload-image');
+    Route::post('/{bioPage}/upload-media', [BioPageController::class, 'uploadMedia'])->middleware('verified')->name('upload-media');
+    Route::post('/{bioPage}/upload-avatar', [BioPageController::class, 'uploadAvatar'])->middleware('verified')->name('upload-avatar');
+    Route::post('/{bioPage}/upload-thumbnail', [BioPageController::class, 'uploadThumbnail'])->middleware('verified')->name('upload-thumbnail');
+    Route::post('/{bioPage}/upload-icon', [BioPageController::class, 'uploadIcon'])->middleware('verified')->name('upload-icon');
+    Route::post('/{bioPage}/upload-qr-logo', [BioPageController::class, 'uploadQrLogo'])->middleware('verified')->name('upload-qr-logo');
     Route::get('/{bioPage}/preview', [BioPageController::class, 'preview'])->name('preview');
     // Saved versions of a page: {revision} must belong to {bioPage}
     Route::prefix('{bioPage}/revisions')->name('revisions.')->scopeBindings()->group(function () {
