@@ -12,7 +12,8 @@
             <input id="linktree" name="linktree" type="text" value="{{ old('linktree') }}" required autocomplete="off" placeholder="linktr.ee/yourname" class="input">
             @error('linktree')<p class="mt-1 text-sm text-rose-500">{{ $message }}</p>@enderror
         </div>
-        <div x-data="{ problem: '', async check(value) { const a = await bioSlug.check(value); if (a.available === false && value === this.$refs.slug.value) this.problem = a.message; } }">
+        {{-- x-init: somebody may type before the script has loaded, or come back with a refused address --}}
+        <div x-init="$nextTick(() => problem = bioSlug.problem($refs.slug.value))" x-data="{ problem: '', async check(value) { const a = await bioSlug.check(value); if (a.available === false && value === this.$refs.slug.value) this.problem = a.message; } }">
             <label for="slug" class="form-label">{{ __('New address here') }}</label>
             <div class="flex items-center gap-2">
                 <span class="text-sm text-muted whitespace-nowrap">{{ public_host() }}/b/</span>
