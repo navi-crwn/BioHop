@@ -3,7 +3,7 @@
     <!-- Social Icons Position -->
     <div class="editor-card">
         <div class="editor-card-header">
-            <h3 class="editor-card-title">{{ __('Position') }}</h3>
+            <h2 class="editor-card-title">{{ __('Position') }}</h2>
         </div>
         <div class="p-3">
             <div class="be-seg" role="group" aria-label="{{ __('Position') }}">
@@ -21,7 +21,7 @@
     <!-- Active Social Icons -->
     <div class="editor-card">
         <div class="editor-card-header">
-            <h3 class="editor-card-title">{{ __('Social icons') }}</h3>
+            <h2 class="editor-card-title">{{ __('Social icons') }}</h2>
             <span class="text-xs editor-text-muted tabular-nums" x-text="(bioPage.social_links || []).length + '/{{ \Hop\Bio\Models\BioPage::SOCIAL_MAX }}'"></span>
         </div>
         <div class="p-4">

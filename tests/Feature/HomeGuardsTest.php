@@ -27,7 +27,8 @@ test('the home page versions its engine files by content, so an edited file is n
 
 test('the claim box on the home page shows its focus on the box, not as a ring around the bare input', function () {
     $css = file_get_contents(base_path('resources/css/profile-hero.css'));
-    expect($css)->toContain('.bio-claim-field:focus-within')->toContain('.bio-claim-field input:focus-visible { outline: 0');
+    expect($css)->toContain('.bio-claim-field input:focus-visible { outline: 0')
+        ->and(file_get_contents(base_path('resources/css/focus.css')))->toContain(':is(.hop-field-box, .bio-claim-field):has(:focus-visible) { outline: 2px solid var(--hop-focus)');
 });
 
 test('the site header never wraps its controls onto a second row and keeps the sign-up button on one line', function () {

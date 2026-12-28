@@ -1,0 +1,31 @@
+/*
+| The frame around the element that has the keyboard: one solid line of 2 px, the same on every screen. Its colour stands
+| out at 3:1 or more from every background of the theme; it is an outline, so it also shows in forced-colours mode.
+| Fields show the line on their own border. Only :focus-visible, so nothing changes for the mouse.
+| The members' public pages have their own frame (public.css), because their backgrounds are the members' choice.
+*/
+:root { --hop-focus: #5457e5; }
+:root.dark { --hop-focus: #a5b4fc; }
+:root[data-palette="mist"] { --hop-focus: #4f5bd5; }
+:root[data-palette="sand"] { --hop-focus: #b4532a; }
+:root.dark[data-palette="mist"] { --hop-focus: #9aaeff; }
+:root.dark[data-palette="sand"] { --hop-focus: #f3b48c; }
+
+:focus-visible { outline: 2px solid var(--hop-focus); outline-offset: 2px; }
+:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea, [contenteditable]):focus-visible { outline-offset: -1px; border-color: var(--hop-focus); box-shadow: none; }
+:is([type="checkbox"], [type="radio"]):focus-visible { box-shadow: none; }
+/* A box that is the control for the field inside it shows the line; the field itself does not repeat it. */
+:is(.hop-field-box, .bio-claim-field):has(:focus-visible) { outline: 2px solid var(--hop-focus); outline-offset: -1px; border-color: var(--hop-focus); }
+:is(.hop-field-box, .bio-claim-field) > :is(input, select, textarea):focus-visible { outline: none; }
+/* A control that is drawn by the element next to it, or by the label around it. */
+.toggle-switch input:focus-visible + .toggle-slider, label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--hop-focus); outline-offset: 2px; }
+/* In a row that scrolls sideways, or a box that cuts off what sticks out, the line is drawn inside. */
+.focus-inside:focus-visible, .focus-inside :focus-visible { outline-offset: -2px; }
+
+/* The home page. Its shared style sheet (hop-home.css) brings a line of its own; the sample phones have the colours of a
+   bio page, so they get the frame of the public pages (public.css); a 3D picture is transparent until it moves, so its
+   frame is drawn on the figure around it. */
+.bio-home-main.hop-home :focus-visible { outline: 2px solid var(--hop-focus); outline-offset: 2px; }
+.bio-home-main.hop-home .bio-claim-field :focus-visible, .bio-home-main.hop-home canvas:focus-visible { outline: none; }
+.bio-home-main.hop-home :has(> canvas:focus-visible) { outline: 2px solid var(--hop-focus); outline-offset: 2px; border-radius: 16px; }
+.bio-home-main.hop-home :is(.bx-phone, .official-profile) :focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #0f172a; }

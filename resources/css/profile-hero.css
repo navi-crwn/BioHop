@@ -5,10 +5,9 @@
 .bio-claim-field { display: flex; align-items: center; min-width: 0; background: var(--showcase-surface); border: 1px solid var(--showcase-line); border-radius: 12px; padding-inline: 14px; flex: 1; font: 12px var(--font-mono); }
 .bio-claim-field > span { color: var(--showcase-muted); white-space: nowrap; }
 .bio-claim-field input { width: 100%; min-width: 0; background: transparent; border: 0; padding: 11px 0; color: var(--showcase-ink); font-size: 14px; }
-/* the box shows the focus, not the input inside it (the shared ring is for stand-alone controls) */
+/* the box shows the focus, not the input inside it (focus.css) */
 .bio-claim-field { min-height: 46px; transition: border-color .15s, box-shadow .15s; }
-.bio-claim-field:focus-within { border-color: #0891b2; box-shadow: 0 0 0 3px #0891b233; }
-.hop-home .bio-claim-field input, .hop-home .bio-claim-field input:focus, .hop-home .bio-claim-field input:focus-visible { outline: 0; box-shadow: none; background: transparent; }
+.hop-home .bio-claim-field input, .hop-home .bio-claim-field input:focus-visible { outline: 0; box-shadow: none; background: transparent; }
 .hop-home .bio-claim form .h-pill, .bio-claim form button { min-height: 46px; padding-inline: 20px; white-space: nowrap; flex: none; }
 .bio-claim > p { margin-top: 12px; font-size: 11px; line-height: 1.6; }
 .bio-claim > p:last-child { color: var(--showcase-muted); }
@@ -195,7 +194,9 @@
 .bio-phone { position: absolute; z-index: 1; left: 50%; top: 50%; height: 90%; width: auto; aspect-ratio: 9 / 16; transform: translate(-50%, -50%); overflow: hidden; border-radius: 12% / 6.5%; background: #0b1020; border: 5px solid #0b1020; box-shadow: 0 30px 70px -36px #7c3aed; transition: opacity .5s ease, transform .8s cubic-bezier(.2, .8, .2, 1), box-shadow .8s; }
 /* with the 3D scene running the phone waits behind it, as wide as the pixel phone */
 .bio-stage:has(canvas.on) .bio-phone { height: 63.4%; opacity: 0; pointer-events: none; }
-.bio-stage:has(canvas.on)[data-revealed=true] .bio-phone { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1.42); box-shadow: 0 50px 100px -40px #7c3aedcc; }
+.bio-stage:has(canvas.on):is([data-revealed=true], :has(.bio-phone :focus-visible)) .bio-phone { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1.42); box-shadow: 0 50px 100px -40px #7c3aedcc; }
+/* somebody who comes with the keyboard sees the phone they are in, not the pixels over it */
+.bio-stage:has(.bio-phone :focus-visible) .bio-logo-art { opacity: 0; }
 .bio-screen { position: absolute; left: 0; top: 0; width: 360px; height: 640px; transform-origin: 0 0; transform: scale(var(--fit, .5)); }
 .bio-screen iframe, .bio-static { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .bio-screen iframe { background: #fff; z-index: 1; }

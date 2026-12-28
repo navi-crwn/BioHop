@@ -99,6 +99,7 @@
             border: 2px solid rgba(245, 158, 11, 0.4);
             color: #f59e0b;
         }
+        :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
         h1 {
             font-family: 'Syne', sans-serif;
             font-size: 1.5rem;
@@ -210,14 +211,14 @@
         }
         .footer-note {
             font-size: 0.75rem;
-            color: #64748b;
+            color: #94a3b8;
             margin-top: 1.25rem;
             line-height: 1.4;
         }
         .brand-credit {
             margin-top: 1.5rem;
             font-size: 0.8rem;
-            color: #64748b;
+            color: #94a3b8;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -234,7 +235,7 @@
     </style>
 </head>
 <body>
-    <main class="container" role="main">
+    <main class="container">
         <div class="card">
             @include('bio::partials.gate-header', ['hideAvatar' => $bioPage->isAdult()])
 

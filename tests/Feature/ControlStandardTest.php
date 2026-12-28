@@ -16,5 +16,5 @@ test('controls.css holds the standard and then coss.css are the last imports', f
         ->toContain('--hop-hit: 44px');
 
     $imports = array_values(preg_grep('/^@import/', explode("\n", file_get_contents(resource_path('css/app.css')))));
-    expect(array_slice($imports, -2))->toBe(["@import './controls.css';", "@import './coss.css';"]);
+    expect(array_slice($imports, -3))->toBe(["@import './controls.css';", "@import './coss.css';", "@import './focus.css';"]);
 });

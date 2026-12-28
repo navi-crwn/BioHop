@@ -125,15 +125,15 @@
             border-radius: 12px;
             color: #fff;
             font-size: 1rem;
-            outline: none;
             transition: all 0.2s;
         }
         .password-input::placeholder {
-            color: #64748b;
+            color: #94a3b8;
         }
-        .password-input:focus {
-            border-color: #818cf8;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+        .password-input:focus-visible {
+            border-color: #a5b4fc;
+            outline-offset: -1px;
         }
         .toggle-btn {
             position: absolute;
@@ -142,7 +142,7 @@
             transform: translateY(-50%);
             background: none;
             border: none;
-            color: #64748b;
+            color: #94a3b8;
             cursor: pointer;
             padding: 0.5rem;
             font-size: 0.75rem;
@@ -197,7 +197,7 @@
             margin-top: 1.5rem;
         }
         .back-link a {
-            color: #64748b;
+            color: #94a3b8;
             text-decoration: none;
             font-size: 0.875rem;
             transition: color 0.2s;
@@ -210,21 +210,21 @@
             margin-top: 1.5rem;
         }
         .branding p {
-            color: #475569;
+            color: #94a3b8;
             font-size: 0.75rem;
         }
         .branding a {
-            color: #64748b;
+            color: #94a3b8;
             text-decoration: none;
             transition: color 0.2s;
         }
         .branding a:hover {
-            color: #3b82f6;
+            color: #fff;
         }
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <div class="card">
             @include('bio::partials.gate-header')
             <div class="lock-icon">
@@ -245,6 +245,7 @@
                                id="password"
                                class="password-input"
                                placeholder="{{ __('Password') }}" aria-label="{{ __('Password') }}" 
+                               @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
                                autofocus
                                required>
                         <button type="button" class="toggle-btn" id="toggle-btn">
@@ -256,8 +257,8 @@
                         </button>
                     </div>
                     @error('password')
-                        <div class="error-message">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                        <div class="error-message" id="password-error" role="alert">
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                             {{ $message }}
@@ -278,7 +279,7 @@
         <div class="branding">
             <p><a href="{{ url('/') }}">{{ __('Powered by BioHop') }}</a></p>
         </div>
-    </div>
+    </main>
     <script nonce="{{ Vite::cspNonce() }}">
         function togglePassword() {
             const input = document.getElementById('password');

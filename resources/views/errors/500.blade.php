@@ -21,7 +21,7 @@
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-gray-900">
-    <div class="min-h-screen flex items-center justify-center px-4">
+    <main class="min-h-screen flex items-center justify-center px-4">
         <div class="max-w-2xl w-full">
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 md:p-12">
                 <div class="flex justify-center mb-6">
@@ -76,7 +76,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
     <script nonce="{{ Vite::cspNonce() }}">
         document.getElementById('go-back').addEventListener('click', () => window.history.back());
     </script>

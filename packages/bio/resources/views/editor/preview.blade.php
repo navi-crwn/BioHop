@@ -931,7 +931,7 @@
             <p class="text-xs editor-text-muted mt-1">{{ __('Share will work on the live page') }}</p>
         </div>
     </div>
-    <div x-show="isLoaded" class="bio-container">
+    <main x-show="isLoaded" class="bio-container">
         <!-- Profile Section -->
         <div class="profile-section" :class="'head-' + headerLayout()" :style="design.coverImage ? { '--cover': 'url(' + design.coverImage + ')' } : {}">
             <template x-if="headerLayout() === 'hero'">
@@ -1019,7 +1019,7 @@
                             </template>
                             <template x-if="(block.brand || block.custom_icon) && !blockThumb(block)">
                                 <img :src="block.custom_icon || '/images/brands/' + (brandIcons[block.brand] || block.brand + '.svg') + '?v=20251212'" 
-                                     class="block-icon" :alt="block.brand || 'icon'"
+                                     class="block-icon" alt=""
                                      :key="'icon-'+block.id+'-'+(block.brand||'custom')"
                                      :style="{ 
                                          /* Custom icons keep their colours, as on the public page. */
@@ -1279,7 +1279,7 @@
         <div class="footer">
             <a href="/">{{ __('Powered by BioHop') }}</a>
         </div>
-    </div>
+    </main>
     @include('bio::partials.script-words')
     @vite('resources/js/preview.js')
     <script nonce="{{ Vite::cspNonce() }}">

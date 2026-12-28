@@ -1,11 +1,13 @@
 <!-- Design tab: Header · Theme · Wallpaper · Text · Buttons · as sub-tabs; one section shows at a time, so no long scroll. -->
 <div class="be-design" x-data="designTab()">
-    <nav class="be-design-nav" role="tablist" aria-label="{{ __('Design sections') }}" @keydown.arrow-right.prevent="step(1)" @keydown.arrow-left.prevent="step(-1)">
+    <div class="be-design-nav">
+    <div class="be-design-tabs" role="tablist" aria-label="{{ __('Design sections') }}" @keydown.arrow-right.prevent="step(1)" @keydown.arrow-left.prevent="step(-1)">
         <template x-for="s in sections" :key="s[0]">
             <button type="button" role="tab" :id="'design-tab-' + s[0]" :aria-selected="String(current === s[0])" :aria-controls="'design-' + s[0]" :tabindex="current === s[0] ? 0 : -1" :class="{ 'is-active': current === s[0] }" @click="select(s[0])" x-text="s[1]"></button>
         </template>
+    </div>
         <a x-show="bioPage.is_published" :href="visitUrl()" target="_blank" rel="noopener" class="be-design-visit">{{ __('Preview as visitor') }} ↗</a>
-    </nav>
+    </div>
     <section class="be-sec" id="design-header" role="tabpanel" :aria-labelledby="'design-tab-header'" x-show="current === 'header'" x-cloak>
         <div class="be-sec-head">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16v6H4zM4 15h16M4 19h10"/></svg>

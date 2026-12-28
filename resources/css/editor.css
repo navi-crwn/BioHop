@@ -109,13 +109,8 @@
 .bio-editor .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--editor-text-muted); margin-bottom: 6px; }
 .bio-editor .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--editor-input-border); border-radius: 10px; font-size: 14px; color: var(--editor-text); background: var(--editor-input-bg); transition: border-color .15s, box-shadow .15s; }
 /* Room for an icon inside a field (pl-10, pr-10, .hop-search) is in controls.css, beside the field rule it must beat. */
-.bio-editor .form-input:focus { outline: none; border-color: var(--editor-accent); box-shadow: 0 0 0 3px rgb(59 130 246 / 0.2); }
 .bio-editor .form-input::placeholder { color: var(--editor-text-muted); }
 .bio-editor .form-textarea { resize: vertical; min-height: 60px; }
-.bio-editor :is(button, a, [role="tab"], [tabindex]):focus-visible,
-.bio-editor .toggle-switch input:focus-visible + .toggle-slider { outline: 2px solid #2563eb; outline-offset: 2px; }
-.dark .bio-editor :is(button, a, [role="tab"], [tabindex]):focus-visible,
-.dark .bio-editor .toggle-switch input:focus-visible + .toggle-slider { outline-color: #93c5fd; }
 .bio-editor .btn-secondary { background: var(--editor-hover-bg); color: var(--editor-text); }
 .bio-editor .btn-secondary:hover { background: var(--editor-border); }
 .bio-editor .editor-text { color: var(--editor-text); }
@@ -180,7 +175,7 @@
 /* "Choose from PixelHop" picker: a grid of the member's PixelHop pictures */
 .bio-editor .pixelhop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
 .bio-editor .pixelhop-item { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 0; border: 2px solid transparent; border-radius: 12px; background: var(--editor-hover-bg); overflow: hidden; color: var(--editor-text); cursor: pointer; transition: border-color .15s ease; }
-.bio-editor .pixelhop-item:hover, .bio-editor .pixelhop-item:focus-visible { border-color: var(--editor-accent); outline: none; }
+.bio-editor .pixelhop-item:hover { border-color: var(--editor-accent); }
 .bio-editor .pixelhop-item.is-picked { border-color: var(--editor-accent); }
 .bio-editor .pixelhop-item img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: cover; background: var(--editor-border); }
 .bio-editor .pixelhop-item-title { font-size: 12px; font-weight: 500; padding: 6px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -274,6 +269,7 @@
 /* Design tab: sub-tabs and one section at a time. */
 .be-design { display: flex; flex-direction: column; gap: 10px; }
 .be-design-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--editor-panel-bg, #fff); }
+.be-design-tabs { display: contents; }
 .be-design-nav button, .be-design-nav a { font-size: 12.5px; font-weight: 600; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--editor-border, #e2e8f0); background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
 .be-design-nav button:hover, .be-design-nav a:hover { border-color: #2563eb; color: #2563eb; }
 .be-design-nav button.is-active { background: rgb(59 130 246 / .12); border-color: #2563eb; color: #1d4ed8; }
@@ -282,7 +278,7 @@
 .be-sec { border: 1px solid var(--editor-border, #e2e8f0); border-radius: 14px; background: var(--editor-panel-bg, #fff); }
 .be-sec-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; }
 .be-sec-title { font-size: 14px; font-weight: 600; }
-.be-sec-hint { margin-left: auto; font-size: 12px; opacity: .65; }
+.be-sec-hint { margin-left: auto; font-size: 12px; color: var(--editor-text-muted); }
 .be-sec-body { padding: 0 14px 14px; }
 
 /* Product variants in the block form: name · price · stock · address · remove. */
@@ -334,7 +330,7 @@
 /* Command palette. */
 .be-palette-overlay { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; background: rgb(15 23 42 / .45); }
 .be-palette { width: 100%; max-width: 560px; border-radius: 18px; background: var(--editor-panel-bg); border: 1px solid var(--editor-border); box-shadow: 0 30px 70px -20px rgb(0 0 0 / .55); overflow: hidden; }
-.be-palette input { width: 100%; padding: 16px 18px; background: transparent; border: 0; border-bottom: 1px solid var(--editor-border); color: var(--editor-text); font-size: 15px; outline: none; }
+.be-palette input { width: 100%; padding: 16px 18px; background: transparent; border: 0; border-bottom: 1px solid var(--editor-border); color: var(--editor-text); font-size: 15px; }
 .be-palette ul { max-height: 340px; overflow: auto; padding: 6px; list-style: none; margin: 0; }
 .be-palette li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer; }
 .be-palette li.is-on { background: var(--editor-input-bg); box-shadow: inset 3px 0 0 #2563eb; }
@@ -354,7 +350,7 @@
 
 /* Page speed pill next to "Live preview". */
 .be-health { display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; cursor: pointer; }
-.be-health small { font-weight: 500; opacity: .7; }
+.be-health small { font-weight: 500; }
 .be-health.is-good { background: #dcfce7; color: #166534; border-color: #86efac; }
 .be-health.is-ok { background: #fef9c3; color: #854d0e; border-color: #fde047; }
 .be-health.is-heavy { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }

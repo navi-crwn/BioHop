@@ -218,7 +218,7 @@
             </div>
             <div class="be-preview-stage">
                 <div class="mobile-frame">
-                    <div class="mobile-frame-inner">
+                    <div class="mobile-frame-inner" tabindex="0" role="region" aria-label="{{ __('Live preview of your bio page') }}">
                         <iframe title="{{ __('Live preview of your bio page') }}" x-ref="previewFrame" :src="previewUrl" :style="previewHeight ? 'height:' + previewHeight + 'px' : ''" scrolling="no" @load="onPreviewLoad()"></iframe>
                     </div>
                 </div>
@@ -235,7 +235,7 @@
     <div class="modal-overlay" @click.self="showIconPicker = false" style="z-index: 10001;">
         <div class="modal-content" x-modal="showIconPicker" style="max-width: 560px;" @click.stop>
             <div class="modal-header">
-                <h3 class="modal-title">{{ __('Choose icon') }}</h3>
+                <h2 class="modal-title">{{ __('Choose icon') }}</h2>
                 <button type="button" @click.prevent.stop="showIconPicker = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -269,7 +269,7 @@
                                     :class="{ 'ring-2 ring-blue-500 var(--editor-hover-bg)': editingBlock && editingBlock.brand === id }"
                                     class="p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 border border-(--editor-border) hover:border-(--editor-border) transition-colors flex flex-col items-center gap-2">
                                 <div class="w-10 h-10 rounded-lg flex items-center justify-center" :style="{ backgroundColor: brand.color || '#6b7280' }">
-                                    <img :src="'/images/brands/' + (brand.icon || id + '.svg') + '?v=20251212'" class="w-6 h-6" style="filter: brightness(0) invert(1);" data-fallback="hide">
+                                    <img alt="" :src="'/images/brands/' + (brand.icon || id + '.svg') + '?v=20251212'" class="w-6 h-6" style="filter: brightness(0) invert(1);" data-fallback="hide">
                                 </div>
                                 <span class="text-xs editor-text-muted truncate w-full text-center" x-text="brand.name"></span>
                             </button>
@@ -288,7 +288,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     {{ __('Back') }}
                 </button>
-                <h3 class="modal-title" x-text="editTitle(editingBlock)">{{ __('Edit :block', ['block' => __('block')]) }}</h3>
+                <h2 class="modal-title" x-text="editTitle(editingBlock)">{{ __('Edit :block', ['block' => __('block')]) }}</h2>
                 <button @click="closeBlockEditor()" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -308,7 +308,7 @@
                             <div class="w-10 h-10 rounded-lg flex items-center justify-center" 
                                  :style="{ backgroundColor: editingBlock?.brand ? getPlatformColor(editingBlock?.brand) : '#6366f1' }">
                                 <template x-if="editingBlock?.brand">
-                                    <img :src="getPlatformIcon(editingBlock?.brand)" class="w-5 h-5" style="filter: brightness(0) invert(1);">
+                                    <img alt="" :src="getPlatformIcon(editingBlock?.brand)" class="w-5 h-5" style="filter: brightness(0) invert(1);">
                                 </template>
                                 <template x-if="!editingBlock?.brand">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -332,11 +332,11 @@
                                     <div class="form-group mb-4">
                                         <div class="flex gap-6">
                                             <label class="flex items-center gap-2 cursor-pointer">
-                                                <input type="radio" name="link_mode" value="create" x-model="linkInputMode" class="text-blue-600 focus:ring-blue-500">
+                                                <input type="radio" name="link_mode" value="create" x-model="linkInputMode" class="text-blue-600">
                                                 <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('New address') }}</span>
                                             </label>
                                             <label class="flex items-center gap-2 cursor-pointer">
-                                                <input type="radio" name="link_mode" value="existing" x-model="linkInputMode" class="text-blue-600 focus:ring-blue-500">
+                                                <input type="radio" name="link_mode" value="existing" x-model="linkInputMode" class="text-blue-600">
                                                 <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('From my links') }}</span>
                                             </label>
                                         </div>
@@ -351,7 +351,7 @@
                                                 @input="if (editingBlock) { editingBlock.url = $event.target.value; editingBlock._urlError = null }"
                                                 @blur="finishUrl(editingBlock)"
                                                 class="form-input" 
-                                                :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': editingBlock?._urlError }"
+                                                :class="{ 'border-red-500': editingBlock?._urlError }"
                                                 :placeholder="editingBlock?.brand ? brands[editingBlock?.brand]?.placeholder : 'ex. https://longurl.com'"
                                                 autocomplete="off" data-lpignore="true" data-form-type="other">
                                             <p class="text-xs mt-1" :class="editingBlock?._urlError ? 'text-red-400' : 'editor-text-muted'">
@@ -380,7 +380,7 @@
                                                     <div class="overflow-hidden">
                                                         <div class="text-xs text-blue-600 dark:text-blue-400 font-medium mb-0.5">{{ __('Selected link') }}</div>
                                                         <div class="text-sm font-medium truncate" x-text="editingBlock?.title || @js(__('Untitled'))"></div>
-                                                        <div class="text-xs text-slate-500 truncate" x-text="editingBlock?.url"></div>
+                                                        <div class="text-xs editor-text-muted truncate" x-text="editingBlock?.url"></div>
                                                     </div>
                                                     <button type="button" aria-label="{{ __('Clear selected link') }}" @click="editingBlock.url = ''; editingBlock.title = '';" class="p-1 hover:bg-blue-100 dark:hover:bg-blue-800 rounded-sm text-blue-600 dark:text-blue-400">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -407,13 +407,13 @@
                                                  class="absolute z-60 w-full mt-1 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 max-h-60 overflow-y-auto custom-scrollbar">
                                                 <div role="status" aria-live="polite">
                                                     <template x-if="libraryLoading">
-                                                        <div class="p-4 text-center text-sm text-slate-500">{{ __('Loading…') }}</div>
+                                                        <div class="p-4 text-center text-sm editor-text-muted">{{ __('Loading…') }}</div>
                                                     </template>
                                                     <template x-if="!libraryLoading && libraryError">
                                                         <div class="p-4 text-center text-sm text-red-700 dark:text-red-300" x-text="libraryError"></div>
                                                     </template>
                                                     <template x-if="!libraryLoading && !libraryError && libraryLinks.length === 0">
-                                                        <div class="p-4 text-center text-sm text-slate-500">{{ __('No links found') }}</div>
+                                                        <div class="p-4 text-center text-sm editor-text-muted">{{ __('No links found') }}</div>
                                                     </template>
                                                 </div>
                                                 <template x-for="link in libraryLinks" :key="link.id">
@@ -424,7 +424,7 @@
                                                             <span class="text-[10px] px-1.5 py-0.5 rounded-sm bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300 font-mono">{{ __('Short link') }}</span>
                                                         </div>
                                                         <div class="text-xs text-blue-700 dark:text-blue-300 font-mono truncate" x-text="link.short_url"></div>
-                                                        <div class="text-xs text-slate-500 truncate" x-text="link.url"></div>
+                                                        <div class="text-xs editor-text-muted truncate" x-text="link.url"></div>
                                                     </button>
                                                 </template>
                                             </div>
@@ -442,7 +442,7 @@
                                             <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors" 
                                                  :style="{ backgroundColor: '#6366f1' }">
                                                 <template x-if="editingBlock?.custom_icon">
-                                                    <img :src="editingBlock?.custom_icon" class="w-5 h-5 object-contain">
+                                                    <img alt="" :src="editingBlock?.custom_icon" class="w-5 h-5 object-contain">
                                                 </template>
                                                 <template x-if="!editingBlock?.custom_icon">
                                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -467,7 +467,7 @@
                                 <label class="form-label flex items-center justify-between">
                                     <span>{{ __('Content') }}</span>
                                     <button type="button" @click="openTextEditor(editingBlock)" 
-                                            class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                                            class="text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200 flex items-center gap-1">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
@@ -482,7 +482,7 @@
                                 <div class="form-group" x-show="editingBlock?.content">
                                     <label class="form-label">{{ __('Current picture') }}</label>
                                     <div class="relative w-full h-40 rounded-lg overflow-hidden" style="background: var(--editor-input-bg);">
-                                        <img :src="editingBlock?.content" class="w-full h-full object-contain">
+                                        <img alt="" :src="editingBlock?.content" class="w-full h-full object-contain">
                                         <button aria-label="{{ __('Remove picture') }}" type="button" @click="editingBlock.content = ''; editingBlock.thumbnail_url = ''" 
                                                 class="absolute top-2 right-2 p-1.5 bg-red-600 hover:bg-red-700 rounded-full text-white">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -853,7 +853,7 @@
                                 <div class="form-group" x-show="editingBlock?.thumbnail_url">
                                     <label class="form-label">{{ __('Picture') }}</label>
                                     <div class="relative w-full h-40 rounded-lg overflow-hidden" style="background: var(--editor-input-bg);">
-                                        <img :src="editingBlock?.thumbnail_url" class="w-full h-full object-cover">
+                                        <img alt="" :src="editingBlock?.thumbnail_url" class="w-full h-full object-cover">
                                         <button aria-label="{{ __('Remove picture') }}" type="button" @click="editingBlock.thumbnail_url = ''; editingBlock.content = ''" class="absolute top-2 right-2 p-1.5 bg-red-600 hover:bg-red-700 rounded-full text-white">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                         </button>
@@ -983,7 +983,7 @@
                                                          border: isBlockAutoStyle(editingBlock) ? 'none' : (editingBlock?.btn_border_color ? '1px solid ' + editingBlock?.btn_border_color : 'none')
                                                      }">
                                                     <template x-if="editingBlock?.brand || editingBlock?.custom_icon">
-                                                        <img :src="editingBlock?.custom_icon || getPlatformIcon(editingBlock?.brand)" 
+                                                        <img alt="" :src="editingBlock?.custom_icon || getPlatformIcon(editingBlock?.brand)" 
                                                              class="w-5 h-5" 
                                                              :style="{ filter: isBlockAutoStyle(editingBlock) ? getAutoIconFilter() : (editingBlock?.btn_icon_invert == true ? 'brightness(0) invert(1)' : 'none') }">
                                                     </template>
@@ -998,7 +998,7 @@
                                                     <input type="checkbox" 
                                                            :checked="isBlockAutoStyle(editingBlock)"
                                                            @change="toggleBlockAutoStyle(editingBlock, $event.target.checked)"
-                                                           class="w-4 h-4 rounded-sm border-gray-600 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0">
+                                                           class="w-4 h-4 rounded-sm border-gray-600 text-indigo-500">
                                                     <span class="text-sm font-medium editor-text">{{ __('Auto (follows the theme)') }}</span>
                                                 </label>
                                             </div>
@@ -1063,7 +1063,7 @@
                                                 </div>
                                                 <div class="flex justify-end pt-2 border-t border-(--editor-border)">
                                                     <button type="button" @click="resetBlockToTheme(editingBlock)" 
-                                                            class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                                                            class="text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200 flex items-center gap-1">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                         </svg>
@@ -1207,7 +1207,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold editor-text mb-2">{{ __('Discard your changes?') }}</h3>
+                <h2 class="text-lg font-semibold editor-text mb-2">{{ __('Discard your changes?') }}</h2>
                 <p class="editor-text-muted mb-6">{{ __('You have changes that are not saved. If you leave now, they are lost.') }}</p>
                 <div class="flex gap-3">
                     <button @click="cancelDiscard()" class="flex-1 px-4 py-2.5 btn-secondary font-medium rounded-lg transition-colors">
@@ -1226,7 +1226,7 @@
     <div class="modal-overlay" style="z-index: 9998;" @click.self="indexingNotice = false">
         <div class="modal-content" x-modal="indexingNotice" data-modal-close="indexingNotice = false" style="max-width: 440px;" @click.stop>
             <div class="p-6">
-                <h3 class="text-lg font-semibold editor-text mb-2">{{ __('Your page is not on Google yet') }}</h3>
+                <h2 class="text-lg font-semibold editor-text mb-2">{{ __('Your page is not on Google yet') }}</h2>
                 <p class="editor-text-muted mb-5" x-show="!indexingLocked()">{{ __('New bio pages are not listed by Google by default. To turn it on, go to Settings, then Search & sharing, and switch on "Search engine indexing".') }}</p>
                 <p class="editor-text-muted mb-5" x-show="indexingLocked()" x-cloak>{{ __('Pages with adult or sensitive content are not offered to search engines.') }}</p>
                 <div class="flex flex-wrap justify-end gap-3">
@@ -1258,7 +1258,7 @@
     <div class="modal-overlay" @click.self="showAddBlockModal = false">
         <div class="modal-content" x-modal="showAddBlockModal" style="max-width: 600px;" @click.stop>
             <div class="modal-header">
-                <h3 class="modal-title">{{ __('Add block') }}</h3>
+                <h2 class="modal-title">{{ __('Add block') }}</h2>
                 <button @click="showAddBlockModal = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1275,7 +1275,7 @@
     <div class="modal-overlay" @click.self="showLinkLibraryModal = false" style="z-index: 10000;">
         <div class="modal-content" x-modal="showLinkLibraryModal" style="max-width: 500px;" @click.stop>
             <div class="modal-header">
-                <h3 class="modal-title">{{ __('Link library') }}</h3>
+                <h2 class="modal-title">{{ __('Link library') }}</h2>
                 <button type="button" @click="showLinkLibraryModal = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1288,7 +1288,7 @@
                 </div>
                 <div class="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar">
                     <template x-if="libraryLoading">
-                        <div class="text-center py-8 text-slate-500">
+                        <div class="text-center py-8 editor-text-muted">
                             <svg aria-hidden="true" class="animate-spin motion-reduce:animate-none h-6 w-6 mx-auto mb-2 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -1300,7 +1300,7 @@
                         <p role="alert" class="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300" x-text="libraryError"></p>
                     </template>
                     <template x-if="!libraryLoading && !libraryError && libraryLinks.length === 0">
-                        <div class="text-center py-8 text-slate-500">
+                        <div class="text-center py-8 editor-text-muted">
                             <p>{{ __('No links found') }}</p>
                             <p class="text-xs mt-1">{{ __('Create short links in LinkHop to see them here.') }}</p>
                         </div>
@@ -1324,7 +1324,7 @@
     <div class="modal-overlay" @click.self="showSocialPicker = false">
         <div class="modal-content" x-modal="showSocialPicker" style="max-width: 480px;" @click.stop>
             <div class="modal-header">
-                <h3 class="modal-title">{{ __('Add Social Icon') }}</h3>
+                <h2 class="modal-title">{{ __('Add Social Icon') }}</h2>
                 <button @click="showSocialPicker = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1342,7 +1342,7 @@
                                 class="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-100 dark:hover:bg-slate-700/50 border-b border-(--editor-border)/50 transition-colors">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center" 
                                  :style="{ backgroundColor: platform.color || '#6b7280' }">
-                                <img :src="'/images/brands/' + (platform.icon || id + '.svg') + '?v=20251212'" 
+                                <img alt="" :src="'/images/brands/' + (platform.icon || id + '.svg') + '?v=20251212'" 
                                      class="w-6 h-6" style="filter: brightness(0) invert(1);" 
                                      data-fallback-src="/images/brands/link.svg?v=20251212">
                             </div>
@@ -1368,11 +1368,11 @@
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-xl flex items-center justify-center" 
                              :style="{ backgroundColor: platforms[editingSocial.platform]?.color || '#6b7280' }">
-                            <img :src="getIconUrl(editingSocial.platform || 'link', 'ffffff')" 
+                            <img alt="" :src="getIconUrl(editingSocial.platform || 'link', 'ffffff')" 
                                  class="w-6 h-6"
                                  x-on:error="if (!$el.dataset.fallbackDone) { $el.dataset.fallbackDone = 1; $el.src = '/images/brands/' + (editingSocial.platform || 'link') + '.svg?v=20251212'; }">
                         </div>
-                        <h3 class="modal-title" x-text="$tr('Add :name link', { name: platforms[editingSocial.platform]?.name || $tr('social') })"></h3>
+                        <h2 class="modal-title" x-text="$tr('Add :name link', { name: platforms[editingSocial.platform]?.name || $tr('social') })"></h2>
                     </div>
                     <button @click="cancelSocialEdit()" class="modal-close" aria-label="{{ __('Close') }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1414,7 +1414,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     {{ __('Back') }}
                 </button>
-                <h3 class="modal-title">{{ __('Edit text') }}</h3>
+                <h2 class="modal-title">{{ __('Edit text') }}</h2>
                 <button @click="showTextEditor = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1474,7 +1474,7 @@
                 </div>
                 <div x-ref="richTextEditor" 
                      contenteditable="true" 
-                     class="min-h-[250px] p-4 rounded-b-lg focus:outline-hidden editor-text"
+                     class="min-h-[250px] p-4 rounded-b-lg editor-text"
                      style="min-height: 200px; background: var(--editor-input-bg); border: 1px solid var(--editor-border); border-top: none;"
                      @input="updateTextBlockContent($event)">
                 </div>
@@ -1494,7 +1494,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     {{ __('Back') }}
                 </button>
-                <h3 class="modal-title">{{ __('Add picture') }}</h3>
+                <h2 class="modal-title">{{ __('Add picture') }}</h2>
                 <button @click="showImageUploader = false" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1556,7 +1556,7 @@
     <div class="modal-overlay" @click.self="closePixelHop()" style="z-index: 10002;"> {{-- above the icon dialog (10001), which also offers the picker --}}
         <div class="modal-content pixelhop-picker" x-modal="pixelhop.open" data-modal-close="closePixelHop()" style="max-width: 640px;" @click.stop>
             <div class="modal-header">
-                <h3 class="modal-title">{{ __('Choose from PixelHop') }}</h3>
+                <h2 class="modal-title">{{ __('Choose from PixelHop') }}</h2>
                 <button type="button" @click="closePixelHop()" class="modal-close" aria-label="{{ __('Close') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>

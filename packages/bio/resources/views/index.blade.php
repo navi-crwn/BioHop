@@ -65,7 +65,7 @@
                         <p class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Clicks this week') }}</p>
                         <p class="mt-1 text-3xl font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($weekClicks) }}</p>
                         @if ($weekDelta !== null)
-                            <p class="mt-0.5 text-xs {{ $weekDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500' }}">{{ $weekDelta >= 0 ? '+' : '' }}{{ $weekDelta }}% {{ __('against last week') }}</p>
+                            <p class="mt-0.5 text-xs {{ $weekDelta >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400' }}">{{ $weekDelta >= 0 ? '+' : '' }}{{ $weekDelta }}% {{ __('against last week') }}</p>
                         @else
                             <p class="mt-0.5 text-xs text-muted">{{ __('No clicks last week to compare with') }}</p>
                         @endif
