@@ -631,7 +631,7 @@ class BioPageController extends Controller
             $request->merge(['slug' => strtolower($request->slug)]);
         }
         // An uploaded file, an https picture address, or one of the member's own PixelHop pictures (the media picker).
-        $image = ['nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match(CssValue::IMAGE, (string) $value)
+        $image = ['bail', 'nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match(CssValue::IMAGE, (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
         $validated = $request->validate([
             'slug' => ['sometimes', ...$this->slugRules($bioPage)],
@@ -642,7 +642,7 @@ class BioPageController extends Controller
             'header_layout' => 'nullable|in:'.implode(',', BioPage::HEADER_LAYOUTS),
             'cover_image' => $image,
             'background_type' => 'nullable|in:color,gradient,image,solid',
-            'background_value' => ['nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => CssValue::isBackground($value) ? null : $fail('Use a colour, a gradient or an uploaded image.')],
+            'background_value' => ['bail', 'nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => CssValue::isBackground($value) ? null : $fail('Use a colour, a gradient or an uploaded image.')],
             'background_color' => CssValue::color(20),
             'background_gradient' => ['nullable', 'string', 'max:255', 'regex:'.CssValue::GRADIENT],
             'background_image' => $image,
@@ -653,9 +653,9 @@ class BioPageController extends Controller
             'link_text_color' => CssValue::color(50),
             'button_bg_color' => CssValue::color(100),
             'button_text_color' => CssValue::color(50),
-            'button_shape' => CssValue::keyword(50),
-            'button_shadow' => CssValue::keyword(50),
-            'header_bg_color' => ['nullable', 'string', 'max:50', fn ($attribute, $value, $fail) => preg_match(CssValue::COLOR, (string) $value) || preg_match(CssValue::GRADIENT, (string) $value) ? null : $fail('Use a colour or a gradient.')],
+            'button_shape' => 'nullable|in:rounded,square,pill,soft',
+            'button_shadow' => 'nullable|in:none,soft,medium,hard',
+            'header_bg_color' => ['bail', 'nullable', 'string', 'max:50', fn ($attribute, $value, $fail) => preg_match(CssValue::COLOR, (string) $value) || preg_match(CssValue::GRADIENT, (string) $value) ? null : $fail('Use a colour or a gradient.')],
             'font_family' => CssValue::keyword(50),
             'block_shape' => CssValue::keyword(20),
             'block_shadow' => CssValue::keyword(20),
@@ -677,7 +677,7 @@ class BioPageController extends Controller
             'seo_title' => 'nullable|string|max:60',
             'seo_description' => 'nullable|string|max:160',
             'seo_noindex' => 'nullable|boolean',
-            'custom_css' => 'nullable|string',
+            'custom_css' => ['bail', 'nullable', 'string', fn ($attribute, $value, $fail) => strlen($value) <= 65535 ? null : $fail(__('Custom CSS is too long. Keep it under :max KB.', ['max' => 64]))],
             'is_published' => 'nullable|boolean',
             'is_adult_content' => 'nullable|boolean',
             'content_warning' => 'nullable|in:none,sensitive,adult',
@@ -688,7 +688,8 @@ class BioPageController extends Controller
             'auto_utm' => 'nullable|boolean',
             'privacy_mode' => 'nullable|boolean',
             'status_text' => 'nullable|string|max:60',
-            'status_until' => 'nullable|date',
+            // a time the database can keep
+            'status_until' => 'nullable|date|after:1970-01-01|before:2038-01-19',
             'webhook_url' => ['nullable', 'string', 'max:500', 'regex:#^https://#i'],
             'fab_type' => 'nullable|in:'.implode(',', BioPage::FAB_TYPES),
             'fab_label' => 'nullable|string|max:30',

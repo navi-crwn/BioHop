@@ -5,6 +5,7 @@ namespace Hop\Bio\Models;
 use App\Models\User;
 use App\Support\Moderation;
 use Carbon\CarbonInterface;
+use Hop\Bio\Support\ColumnDefaults;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\FeedReader;
 use Hop\Bio\Support\PayBlock;
@@ -74,8 +75,12 @@ class BioLink extends Model
         'map_zoom' => 'integer',
     ];
 
+    /** The columns that never hold null, with the defaults of the database (a switch that is emptied is off). */
+    public const DEFAULTS = ['type' => 'link', 'map_zoom' => 15, 'order' => 0, 'is_active' => false, 'btn_icon_invert' => false];
+
     protected static function booted(): void
     {
+        static::saving(fn (BioLink $link) => ColumnDefaults::fill($link, self::DEFAULTS));
         // Unguessable id for public click URLs (never expose the sequential id).
         static::creating(fn (BioLink $link) => $link->public_id ??= Str::random(12));
         // What a moderator switched off stays off, whichever way the save came (editor, Manage page, version, import, copy).
@@ -435,8 +440,9 @@ class BioLink extends Model
         $click = $this->clicks()->create([
             'clicked_at' => now(),
             'country' => $data['country'] ?? null,
-            'device' => $data['device'] ?? null,
-            'browser' => $data['browser'] ?? null,
+            // "portable media player" is longer than its column: the click was then not counted
+            'device' => isset($data['device']) ? Str::limit($data['device'], 20, '') : null,
+            'browser' => isset($data['browser']) ? Str::limit($data['browser'], 50, '') : null,
             // whole characters only: MariaDB refuses a cut one, and the click was then not counted
             'referrer' => isset($data['referrer']) ? Str::limit(mb_scrub((string) $data['referrer'], 'UTF-8'), 2000, '') : null,
             'source' => $data['source'] ?? null,

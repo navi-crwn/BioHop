@@ -366,7 +366,7 @@ test('bio:scrub-note-keys removes keys from every column the rule guards', funct
     [$user, $page] = notePage('scrubcols');
     $text = 'read '.FAKE_NOTE_URL.' now';
     DB::table('bio_pages')->where('id', $page->id)->update([
-        'fab_url' => FAKE_NOTE_URL, 'fab_label' => 'n.hel.ink/x#k='.FAKE_NOTE_KEY, 'footer_note' => $text, 'warning_reason' => $text, 'status_text' => $text,
+        'fab_url' => FAKE_NOTE_URL, 'fab_label' => 'n.hel.ink/x#k='.substr(FAKE_NOTE_KEY, 0, 16), 'footer_note' => $text, 'warning_reason' => $text, 'status_text' => 'n.hel.ink/x#k='.FAKE_NOTE_KEY,
         'socials' => json_encode([['platform' => 'website', 'value' => FAKE_NOTE_URL]]),
         'qr_settings' => json_encode(['url' => FAKE_NOTE_URL, 'nested' => ['a' => $text]]),
         'social_links' => json_encode([['platform' => 'instagram', 'value' => 'note.hel.ink/AbC#k='.FAKE_NOTE_KEY, 'enabled' => true]]),

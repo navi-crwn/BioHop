@@ -1674,5 +1674,6 @@
     "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "这些数字和热门链接从页面创建时开始统计。下方的图表和列表显示最近 :days 天的数据。",
     "Music player": "音乐播放器",
     "Video player": "视频播放器",
-    "Too many requests in a short time. Try again in :seconds seconds.": "短时间内请求过多。请在 :seconds 秒后重试。"
+    "Too many requests in a short time. Try again in :seconds seconds.": "短时间内请求过多。请在 :seconds 秒后重试。",
+    "Custom CSS is too long. Keep it under :max KB.": "自定义 CSS 太长。请控制在 :max KB 以内。"
 }

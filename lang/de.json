@@ -1674,5 +1674,6 @@
     "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "Diese Zahlen und die Top-Links zählen, seit es die Seite gibt. Die Diagramme und Listen darunter zeigen die letzten :days Tage.",
     "Music player": "Musikplayer",
     "Video player": "Videoplayer",
-    "Too many requests in a short time. Try again in :seconds seconds.": "Zu viele Anfragen in kurzer Zeit. Versuch es in :seconds Sekunden noch einmal."
+    "Too many requests in a short time. Try again in :seconds seconds.": "Zu viele Anfragen in kurzer Zeit. Versuch es in :seconds Sekunden noch einmal.",
+    "Custom CSS is too long. Keep it under :max KB.": "Das eigene CSS ist zu lang. Bleib unter :max KB."
 }

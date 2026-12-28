@@ -266,17 +266,17 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date',
-            'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => 'nullable|date|after:1970-01-01|before:2038-01-19',
+            'expire_at' => ['bail', 'nullable', 'date', 'after:1970-01-01', 'before:2038-01-19', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
                     $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
-            'order' => 'nullable|integer',
+            'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date',
+            'countdown_date' => 'nullable|date|after:1970-01-01|before:2038-01-19',
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',
@@ -423,17 +423,17 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date',
-            'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => 'nullable|date|after:1970-01-01|before:2038-01-19',
+            'expire_at' => ['bail', 'nullable', 'date', 'after:1970-01-01', 'before:2038-01-19', function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
                     $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
-            'order' => 'nullable|integer',
+            'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date',
+            'countdown_date' => 'nullable|date|after:1970-01-01|before:2038-01-19',
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',
