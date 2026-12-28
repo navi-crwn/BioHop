@@ -23,6 +23,13 @@ if (! function_exists('public_host')) {
         return preg_replace('/^www\./', '', (string) parse_url(public_url(), PHP_URL_HOST));
     }
 }
+if (! function_exists('with_support_address')) {
+    /** A translated text that names support@hel.ink, with this install's own address in it. */
+    function with_support_address(string $html): string
+    {
+        return str_replace('support@hel.ink', e((string) config('mail.addresses.support')), $html);
+    }
+}
 if (! function_exists('bio_asset_origin')) {
     /**
      * Where uploads (/storage) and built or bundled files (/build, /images, /fonts) are served: ASSET_URL, else APP_URL
@@ -121,35 +128,15 @@ if (! function_exists('country_flag')) {
     }
 }
 if (! function_exists('country_name')) {
+    /** The country in the language of the page. */
     function country_name(?string $countryCode): string
     {
-        if (! $countryCode) {
-            return 'Unknown';
+        $code = strtoupper((string) $countryCode);
+        if (! preg_match('/^[A-Z]{2}$/', $code)) {
+            return __('Unknown');
         }
-        $countries = [
-            'US' => 'United States',
-            'ID' => 'Indonesia',
-            'GB' => 'United Kingdom',
-            'CA' => 'Canada',
-            'AU' => 'Australia',
-            'DE' => 'Germany',
-            'FR' => 'France',
-            'JP' => 'Japan',
-            'CN' => 'China',
-            'IN' => 'India',
-            'BR' => 'Brazil',
-            'RU' => 'Russia',
-            'SG' => 'Singapore',
-            'MY' => 'Malaysia',
-            'TH' => 'Thailand',
-            'PH' => 'Philippines',
-            'VN' => 'Vietnam',
-            'NL' => 'Netherlands',
-            'IT' => 'Italy',
-            'ES' => 'Spain',
-        ];
 
-        return $countries[strtoupper($countryCode)] ?? $countryCode;
+        return class_exists(Locale::class) ? (Locale::getDisplayRegion('-'.$code, app()->getLocale()) ?: $code) : $code;
     }
 }
 

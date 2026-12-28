@@ -46,7 +46,7 @@ test('the block editor header names the block', function () {
     $editor = file_get_contents(base_path('packages/bio/resources/views/editor/index.blade.php'));
     $js = file_get_contents(base_path('resources/js/editor.js'));
 
-    expect($editor)->toContain("x-text=\"'Edit ' + blockTypeName(editingBlock?.type, editingBlock?.brand)\"")
+    expect($editor)->toContain('x-text="editTitle(editingBlock)"')
         ->not->toContain('<div class="text-xs editor-text-muted" x-text="editingBlock?.type"></div>')
-        ->and($js)->toContain("youtube: 'YouTube video'")->toContain("spacer: 'space'");
+        ->and($js)->toContain("youtube: tr('YouTube video')")->toContain("spacer: tr('space')");
 });

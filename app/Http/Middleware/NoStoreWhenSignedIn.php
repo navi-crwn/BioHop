@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pages shown to a signed-in person must not be kept by the browser: after a
@@ -23,7 +22,6 @@ class NoStoreWhenSignedIn
 
         if ($request->user() === null
             || $response instanceof BinaryFileResponse
-            || $response instanceof StreamedResponse
             || $response->headers->hasCacheControlDirective('public')
             || $response->headers->hasCacheControlDirective('max-age')
             || $response->headers->hasCacheControlDirective('no-store')) {

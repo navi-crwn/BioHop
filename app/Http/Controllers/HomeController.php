@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Support\BioLimits;
 use App\Support\ReservedSlugs;
 use Hop\Bio\Models\BioPage;
+use Hop\Bio\Support\BioThemes;
+use Hop\Bio\Support\SlugHold;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,11 +55,11 @@ class HomeController extends Controller
         ]);
     }
 
-    /** Editor presets shown in the home page gallery (the real ones, so the preview matches). @return array<string, array<string, string>> */
+    /** Themes of the editor's picker shown in the home page gallery (the real ones, so the preview matches). @return array<string, array<string, string>> */
     private static function galleryThemes(): array
     {
-        $keys = ['galaxy', 'aurora', 'midnight', 'ocean', 'sunset', 'cherry', 'lavender', 'ice', 'neon', 'cyberpunk', 'matrix', 'minimal-light'];
-        $presets = (array) config('bio-themes.presets', []);
+        $keys = ['galaxy', 'aurora', 'midnight', 'ocean', 'sunset', 'cherry', 'lavender', 'ice', 'neon', 'cyberpunk', 'matrix', 'minimal'];
+        $presets = BioThemes::picker();
         $out = [];
         foreach ($keys as $key) {
             if (isset($presets[$key]['background'])) {
@@ -91,7 +93,8 @@ class HomeController extends Controller
             ]);
         }
 
-        $taken = BioPage::where('slug', $slug)->exists();
+        // A visitor who is not signed in counts as somebody else, so an address on hold is taken here.
+        $taken = BioPage::where('slug', $slug)->exists() || SlugHold::until($slug, auth()->id()) !== null;
 
         return response()->json([
             'slug' => $slug,

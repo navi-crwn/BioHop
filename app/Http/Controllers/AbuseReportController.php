@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AbuseReport;
 use App\Services\TurnstileService;
+use App\Support\ClientNetwork;
 use Hop\Safety\EncryptedNoteLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class AbuseReportController extends Controller
         }
         if (! $this->turnstile->verify($request->input('cf-turnstile-response'), $request->ip())) {
             return back()
-                ->withErrors(['turnstile' => __('Security verification failed, please try again.')])
+                ->withErrors(['turnstile' => TurnstileService::message()])
                 ->withInput();
         }
         $data = $request->validate([
@@ -47,9 +48,11 @@ class AbuseReportController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
         $ip = $request->ip();
-        $recent = AbuseReport::where('ip_address', $ip)
-            ->where('created_at', '>=', now()->subMinutes(30))
-            ->count();
+        // The address stays whole in the report (an admin reads it); the limit counts the network it belongs to.
+        $network = ClientNetwork::key($ip);
+        $recent = AbuseReport::where('created_at', '>=', now()->subMinutes(30))
+            ->when(str_ends_with($network, '/64'), fn ($q) => $q->where('ip_address', 'like', '%:%'), fn ($q) => $q->where('ip_address', $ip))
+            ->pluck('ip_address')->filter(fn ($seen) => ClientNetwork::key($seen) === $network)->count();
         if ($recent >= 3) {
             return back()->withErrors(['reason' => __('Too many reports from your network, please try again later.')])->withInput();
         }

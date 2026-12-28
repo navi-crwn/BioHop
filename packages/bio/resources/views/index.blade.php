@@ -1,9 +1,11 @@
 <x-app-layout>
-    <x-slot name="pageTitle">BioHop - Link in bio</x-slot>
+    <x-slot name="pageTitle">BioHop - {{ __('Link in bio') }}</x-slot>
     @php $max = \App\Support\BioLimits::maxPages(); @endphp
     @php
+        // The server has no time zone for most members, so the browser picks the greeting by its own clock (below).
+        $greetings = [__('Good morning'), __('Good afternoon'), __('Good evening'), __('Good night')];
         $hour = (int) now(auth()->user()->timezone ?: config('app.timezone'))->format('G');
-        $greeting = $hour < 11 ? __('Good morning') : ($hour < 15 ? __('Good afternoon') : ($hour < 19 ? __('Good evening') : __('Good night')));
+        $greeting = $greetings[$hour < 11 ? 0 : ($hour < 15 ? 1 : ($hour < 19 ? 2 : 3))];
         $firstName = trim(explode(' ', trim((string) auth()->user()->name))[0] ?? '') ?: auth()->user()->username;
         $weekMax = max(1, max($week));
         $sparkline = function (array $line) {
@@ -40,15 +42,30 @@
         </div>
     @endif
 
+    @if ($uploads)
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" role="status" data-uploads-note>
+            <p class="w-full min-w-0 sm:w-auto sm:flex-1">
+                {{ __('Your pictures and files take up :used MB of the :total MB you can use.', ['used' => $uploads['used'], 'total' => $uploads['total']]) }}
+                @if ($uploads['full']) {{ __('You can upload again once there is room. The files you already have stay.') }} @endif
+            </p>
+            @if ($uploads['unused'] > 0)
+                <form method="POST" action="{{ route('bio.uploads.clean') }}">
+                    @csrf
+                    <button type="submit" class="btn-soft btn-sm" title="{{ __('Files on no page and in no saved version.') }}">{{ __('Remove unused files (:count, :size MB)', ['count' => $uploads['unused'], 'size' => $uploads['unusedMb']]) }}</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     @unless ($bioPages->isEmpty())
         <div class="mt-4 grid gap-3 md:grid-cols-3">
             <section class="glass-card flex flex-col justify-between gap-4 md:col-span-2">
                 <div class="flex flex-1 flex-wrap items-stretch justify-between gap-x-6 gap-y-3">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Clicks this week') }}</p>
-                        <p class="mt-1 text-3xl font-semibold tabular-nums text-ink">{{ number_format($weekClicks) }}</p>
+                        <p class="mt-1 text-3xl font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($weekClicks) }}</p>
                         @if ($weekDelta !== null)
-                            <p class="mt-0.5 text-xs {{ $weekDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500' }}">{{ $weekDelta >= 0 ? '+' : '' }}{{ $weekDelta }}% {{ __('against last week') }}</p>
+                            <p class="mt-0.5 text-xs {{ $weekDelta >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400' }}">{{ $weekDelta >= 0 ? '+' : '' }}{{ $weekDelta }}% {{ __('against last week') }}</p>
                         @else
                             <p class="mt-0.5 text-xs text-muted">{{ __('No clicks last week to compare with') }}</p>
                         @endif
@@ -58,7 +75,7 @@
                             @php $d = now()->subDays(6 - $i); @endphp
                             <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
                                 <div class="flex w-full flex-1 items-end">
-                                    <div class="w-full rounded-t-md bg-indigo-500/80" style="height: {{ max(4, round($n / $weekMax * 100)) }}%" title="{{ $d->format('D d M') }}: {{ $n }}"></div>
+                                    <div class="w-full rounded-t-md bg-indigo-500/80" style="height: {{ max(4, round($n / $weekMax * 100)) }}%" title="{{ $d->isoFormat('ll') }}: {{ $n }}"></div>
                                 </div>
                                 <span class="text-[10px] text-muted">{{ $d->isoFormat('dd') }}</span>
                             </div>
@@ -66,8 +83,8 @@
                     </div>
                 </div>
                 <dl class="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
-                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Views, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPages->sum('view_count')) }}</dd></div>
-                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Clicks, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPages->sum(fn ($p) => $p->getTotalClicks())) }}</dd></div>
+                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Views, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPages->sum('view_count')) }}</dd></div>
+                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Clicks, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPages->sum(fn ($p) => $p->getTotalClicks())) }}</dd></div>
                     <div class="glass-inset rounded-xl py-2 max-sm:hidden"><dt class="text-[11px] text-muted">{{ __('Published pages') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ $bioPages->where('is_published', true)->count() }} / {{ $bioPages->count() }}</dd></div>
                 </dl>
             </section>
@@ -123,7 +140,7 @@
                             <div class="min-w-0 flex-1 pt-9">
                                 <div class="flex items-center gap-1.5">
                                     <h2 class="truncate text-sm font-semibold text-ink">{{ $bioPage->title }}</h2>
-                                    @php $locked = in_array((int) $bioPage->id, $lockedIds ?? [], true); @endphp
+                                    @php $decided = $moderation[$bioPage->id] ?? ['page' => null, 'mark' => 'none', 'blocks' => []]; $locked = $decided['page'] !== null; @endphp
                                     @if ($locked)
                                         <span class="chip-red" data-locked-chip>{{ __('Disabled by a moderator') }}</span>
                                     @elseif (! $bioPage->is_published)
@@ -137,11 +154,18 @@
                                 @endif
                             </div>
                         </div>
+                        @if ($locked || $decided['mark'] !== 'none' || $decided['blocks'] !== [])
+                            <div class="glass-inset space-y-1 rounded-xl p-2.5 text-xs text-ink" data-moderation-note>
+                                @if ($locked)<p>{{ $decided['page'] }}</p>@endif
+                                @if ($decided['mark'] !== 'none')<p>{{ \Hop\Bio\Http\Controllers\BioPageController::markMessage($decided['mark']) }}</p>@endif
+                                @if ($decided['blocks'] !== [])<p>{{ trans_choice('A moderator switched off :count block on this page. Open the editor to see which one and why.|A moderator switched off :count blocks on this page. Open the editor to see which ones and why.', count($decided['blocks']), ['count' => count($decided['blocks'])]) }}</p>@endif
+                            </div>
+                        @endif
 
                         <dl class="grid grid-cols-4 gap-2 text-center">
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Views') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->view_count) }}</dd></div>
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Clicks') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->getTotalClicks()) }}</dd></div>
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Links') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->links_count) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Views') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->view_count) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Clicks') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->getTotalClicks()) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Links') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->links_count) }}</dd></div>
                             <div class="glass-inset rounded-xl py-1.5" title="{{ __('Clicks per day, last seven days') }}"><dt class="text-[11px] text-muted">{{ __('7 days') }}</dt><dd class="flex items-center justify-center gap-1 text-sm font-semibold tabular-nums text-ink"><svg class="h-[18px] w-[60px] overflow-visible text-indigo-500" viewBox="0 0 60 18" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="{{ $sparkline($perPage[$bioPage->id] ?? array_fill(0, 7, 0)) }}"/></svg><span class="sr-only">{{ array_sum($perPage[$bioPage->id] ?? []) }}</span></dd></div>
                         </dl>
 
@@ -178,4 +202,10 @@
             @endforeach
         </div>
     @endif
+    <script nonce="{{ Vite::cspNonce() }}">
+        (function () {
+            const words = @js($greetings), hour = new Date().getHours(), title = document.querySelector('h1.page-title');
+            if (title) title.textContent = words[hour < 11 ? 0 : hour < 15 ? 1 : hour < 19 ? 2 : 3] + @js(', '.$firstName);
+        })();
+    </script>
 </x-app-layout>

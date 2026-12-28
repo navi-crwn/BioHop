@@ -8,10 +8,13 @@ import installInlineActions from './inline-actions';
 import './turnstile';
 import './showcase';
 import './lazy-libs';
+import { tr } from './words';
+import { watchSignOut } from './account-data';
 
 Alpine.plugin(collapse);
 Alpine.plugin(modal);
 Alpine.data('manageRow', manageRow);
+Alpine.magic('tr', () => tr);
 window.Alpine = Alpine;
 window.Sortable = Sortable;
 // The colour palette picker in the sidebar (hop_palette cookie, see hop-prefs.js): mark the current one, switch on click.
@@ -28,6 +31,7 @@ document.addEventListener('click', (e) => {
 });
 // data-call="fn" buttons call window.fn without inline on* handlers (CSP).
 installInlineActions();
+watchSignOut();
 // Two frames later, so inline scripts in blade templates have run before Alpine starts.
 requestAnimationFrame(() => requestAnimationFrame(() => Alpine.start()));
 

@@ -57,3 +57,20 @@ test('old entries are pruned by the days the owner chose', function () {
     $this->artisan('privacy:prune')->expectsOutputToContain('form entries: 1')->assertSuccessful();
     expect(BioLead::pluck('email')->all())->toBe(['new@example.com']);
 });
+
+it('shows what is still missing in the text colour of the block and in the language of the visitor', function () {
+    $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'lightform', 'title' => 'Light', 'is_published' => true]);
+    $form = BioLink::create(['bio_page_id' => $page->id, 'type' => 'form', 'title' => 'Join', 'order' => 0, 'is_active' => true, 'settings' => ['ask_name' => true, 'ask_email' => true]]);
+
+    $html = $this->withUnencryptedCookie('hop_lang', 'de')->followingRedirects()->from('/b/lightform')
+        ->post('/b/form/'.$form->public_id, ['email' => 'abc'])->assertOk()->getContent();
+    // Each message stands under its own field, which names it (aria-describedby).
+    preg_match_all('#<input[^>]* name="(name|email|consent)"[^>]* aria-invalid="true" aria-describedby="([^"]+)"#', $html, $fields, PREG_SET_ORDER);
+    expect(array_column($fields, 1))->toBe(['name', 'email', 'consent']);
+    foreach ($fields as [, $name, $id]) {
+        expect(preg_match('#<p id="'.$id.'" class="([^"]*)">([^<]+)</p>#', $html, $m))->toBe(1)
+            ->and($m[1])->not->toContain('text-rose')->not->toContain('text-red');
+        $texts[$name] = $m[2];
+    }
+    expect($texts['name'])->toBe(e('Fülle das Feld „Name“ aus.'))->and($html)->not->toContain('data-form-answer');
+});

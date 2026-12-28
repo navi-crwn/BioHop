@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Hop\Bio\Models\BioPage;
+use Hop\Bio\Support\UploadLimits;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,29 +25,54 @@ test('the server takes a profile picture over 2 MB', function () {
         ->assertOk()->assertJsonPath('success', true);
 });
 
-test('the editor allows profile pictures up to the server limit of 8 MB', function () {
-    $js = uploadEditorJs();
-
-    expect($js)->toContain('file.size > 8 * 1024 * 1024')
-        ->not->toContain('file.size > 2 * 1024 * 1024')
-        ->not->toContain("'Avatar must be less than 2MB'");
-});
-
-test('the editor allows block pictures up to the server limit of 10 MB', function () {
-    $js = uploadEditorJs();
-
-    expect($js)->toContain('file.size > 10 * 1024 * 1024')
-        ->not->toContain('file.size > 5 * 1024 * 1024')
-        ->not->toContain("'Image size must be less than 5MB'");
-});
-
-test('the size message is translated', function () {
-    $editor = file_get_contents(base_path('packages/bio/resources/views/editor/index.blade.php'));
-    expect($editor)->toContain("'tooBig' => __('Pictures can be up to :size MB.')");
+test('the editor checks a file against the same limits as the server, and says the size in every language', function () {
+    $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'limitpage', 'title' => 'Limits']);
+    $html = $this->actingAs($page->user)->get('/bio/limitpage/edit')->assertOk()->getContent();
+    preg_match('#id="bio-editor-config">(.*?)</script>#s', $html, $m);
+    $uploads = json_decode($m[1], true)['uploads'];
+    foreach (UploadLimits::KB as $kind => $kb) {
+        expect($uploads['max'][$kind])->toBe($kb * 1024)
+            ->and($uploads['tooBig'][$kind])->toContain(rtrim(rtrim(number_format($kb / 1024, 1), '0'), '.').' MB');
+    }
+    expect(uploadEditorJs())->not->toMatch('/file\.size > [0-9]/');
     foreach (['en', 'id', 'de', 'es', 'fr', 'ja', 'pt-BR', 'ru', 'zh-CN'] as $locale) {
         $strings = json_decode(file_get_contents(base_path("lang/{$locale}.json")), true);
-        expect($strings)->toHaveKey('Pictures can be up to :size MB.');
-        expect($strings['Pictures can be up to :size MB.'])->toContain(':size');
+        expect($strings['Pictures can be up to :size MB.'])->toContain(':size')
+            ->and($strings['This file can be up to :size MB.'])->toContain(':size');
+    }
+});
+
+test('every upload endpoint takes a file at its limit and refuses one over it with the size in the message', function (string $path, string $field, string $kind) {
+    Storage::fake('public');
+    $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'uploadpage', 'title' => 'Uploads']);
+    $kb = UploadLimits::KB[$kind];
+    $file = fn (int $size) => match ($kind) {
+        'audio' => UploadedFile::fake()->createWithContent('a.mp3', "ID3\x03\x00\x00\x00\x00\x00\x00".str_repeat("\xFF\xFB\x90\x00", 2000))->size($size),
+        'pdf' => UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\n%%EOF")->size($size),
+        default => UploadedFile::fake()->image('p.jpg', 60, 60)->size($size),
+    };
+    $this->actingAs($page->user);
+    $this->postJson("/bio/uploadpage/{$path}", [$field => $file($kb)])->assertOk();
+    $this->postJson("/bio/uploadpage/{$path}", [$field => $file($kb + 1)])
+        ->assertStatus(422)->assertJsonPath("errors.{$field}.0", UploadLimits::message($kind));
+})->with([
+    'block picture, background, carousel, cover' => ['upload-image', 'image', 'image'],
+    'profile picture' => ['upload-avatar', 'avatar', 'avatar'],
+    'thumbnail' => ['upload-thumbnail', 'thumbnail', 'thumbnail'],
+    'icon' => ['upload-icon', 'icon', 'icon'],
+    'QR logo' => ['upload-qr-logo', 'logo', 'logo'],
+    'audio clip' => ['upload-media', 'file', 'audio'],
+    'PDF' => ['upload-media', 'file', 'pdf'],
+]);
+
+test('on a server that takes smaller files, that smaller size is the limit and the text', function () {
+    UploadLimits::$serverBytes = 2 * 1024 * 1024;
+    try {
+        expect(UploadLimits::kb('avatar'))->toBe(2048)
+            ->and(UploadLimits::kb('logo'))->toBe(1024)
+            ->and(UploadLimits::message('avatar'))->toBe('Pictures can be up to 2 MB.');
+    } finally {
+        UploadLimits::$serverBytes = null;
     }
 });
 

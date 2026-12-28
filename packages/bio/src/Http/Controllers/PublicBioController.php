@@ -4,15 +4,18 @@ namespace Hop\Bio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
+use App\Models\AbuseFlag;
 use App\Services\TurnstileService;
+use App\Support\ClientNetwork;
 use App\Support\QrPng;
 use App\Support\VisitorHash;
-use Hop\Bio\Contracts\GeoLookup;
+use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Contracts\UserAgentParser;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Models\BioPollVote;
 use Hop\Bio\Support\ImageMeta;
+use Hop\Bio\Support\VisitorCountry;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\SafeContent;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -44,9 +47,9 @@ class PublicBioController extends Controller
     /** hel.ink/b/shop/{slug}: the same page with the Shop open; a page that sells nothing goes to its links. */
     public function shop(Request $request, string $slug)
     {
-        $page = BioPage::where('slug', $slug)->first();
+        $page = BioPage::bySlug($slug)->first();
         if (! $page || ! $page->links()->active()->where('type', 'product')->exists()) {
-            return redirect()->route('bio.public.show', $slug);
+            return $this->toPage($request, $slug, 302);
         }
         $request->attributes->set('openShop', true);
 
@@ -65,15 +68,17 @@ class PublicBioController extends Controller
         $bioPage = BioPage::with(['links' => function ($query) {
             $query->active()->whereNotIn('type', BioLink::RETIRED_TYPES)->ordered();
         }])
-            ->where('slug', $slug)
+            ->bySlug($slug)
             ->first();
         // Page not found or not published
         if (! $bioPage) {
             return response()->view('bio::not-found', ['slug' => $slug], 404);
         }
         if (! $this->isVisible($bioPage)) {
-            // The owner can send visitors of an unpublished page somewhere else (a real address, checked on save).
-            if ($bioPage->fallback_url && $bioPage->is_published === false && ! $bioPage->user?->isSuspended() && ! $request->attributes->get('hop.embed')) {
+            // The owner can send visitors of an unpublished page somewhere else (a real address, checked on save). A page a
+            // moderator took down sends nobody anywhere.
+            if ($bioPage->fallback_url && $bioPage->is_published === false && ! $bioPage->user?->isSuspended() && ! $request->attributes->get('hop.embed')
+                && ! AbuseFlag::locks('bio_page', $bioPage->id)) {
                 return redirect()->away(SafeContent::url($bioPage->fallback_url))->header('Referrer-Policy', 'strict-origin-when-cross-origin');
             }
 
@@ -83,7 +88,7 @@ class PublicBioController extends Controller
         if ($this->needsPassword($bioPage)) {
             $sessionKey = "bio_unlocked_{$bioPage->id}";
             if ($request->isMethod('post') && $request->has('password')) {
-                $key = 'bio-password:'.$bioPage->id.':'.VisitorHash::make($request->ip());
+                $key = 'bio-password:'.$bioPage->id.':'.ClientNetwork::hash($request->ip());
                 if (RateLimiter::tooManyAttempts($key, 10)) {
                     return view('bio::password', compact('bioPage'))->withErrors(['password' => __('Too many attempts. Try again later.')]);
                 }
@@ -117,6 +122,8 @@ class PublicBioController extends Controller
                 return view('bio::age-verify', compact('bioPage'));
             }
         }
+        // A button without an address and an empty block are not drawn, and they do not count as a block or keep a collection open.
+        $bioPage->setRelation('links', $bioPage->links->reject(fn (BioLink $link) => $link->isDeadButton() || $link->isEmptyBlock())->values());
         $embed = (bool) $request->attributes->get('hop.embed');
         // An anonymous visit to a plain page may be served from the edge for a minute. The visit is then counted by a
         // beacon from the page (view()), because the server does not see the visitors a cache answers.
@@ -148,12 +155,27 @@ class PublicBioController extends Controller
     }
 
     /**
+     * To a public page on the host the visitor came by, for the same reason: a message kept in the session of hel.ink
+     * is not there on bio.hel.ink.
+     */
+    private function toPage(Request $request, string $slugAndAnchor, int $status = 303): RedirectResponse
+    {
+        $response = new RedirectResponse('/b/'.$slugAndAnchor, $status);
+        $response->setRequest($request);
+        if ($request->hasSession()) {
+            $response->setSession($request->session());
+        }
+
+        return $response;
+    }
+
+    /**
      * POST /b/{slug}/view: a visit to a page that came from the edge cache. Counted once per visitor like a click
      * (de-duplication cookie, else address and browser, at most 20 per address a day). Answers 204 and sets no cookie.
      */
     public function view(Request $request, string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         // A gated page is never cached, so its visits are counted when the page itself is served; a beacon for it is noise.
         if (! $bioPage->password_enabled && ! $bioPage->requiresContentWarning()) {
@@ -187,22 +209,16 @@ class PublicBioController extends Controller
         $target = match ($bioLink->type) {
             'whatsapp' => '#',
             'app' => $bioLink->appTarget((string) ($ua['os'] ?? '')) ?? '#',
-            default => SafeContent::url($bioLink->url),
+            default => SafeContent::url($bioLink->url, UrlSafety::BIO_SCHEMES),
         };
         if (! $bioLink->is_active || $bioLink->archived_at || ! $bioLink->isLive() || ! $this->isVisible($bioPage) || $target === '#') {
             abort(404);
         }
         // Rules on a link (country, device, system, hours) can send this visitor somewhere else; the first match wins.
         if ($bioLink->type === 'link' && $bioLink->routingRules() !== []) {
-            $zone = $bioPage->user?->timezone ?: config('app.timezone');
-            try {
-                $now = now($zone);
-            } catch (\Throwable) {
-                $now = now();
-            }
-            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), $now);
-            if ($routed && SafeContent::url($routed) !== '#') {
-                $target = SafeContent::url($routed);
+            $routed = $bioLink->routedUrl($ua, fn () => VisitorCountry::of(request()), now($bioLink->rulesTimezone($bioPage->user)));
+            if ($routed && SafeContent::url($routed, UrlSafety::BIO_SCHEMES) !== '#') {
+                $target = SafeContent::url($routed, UrlSafety::BIO_SCHEMES);
             }
         }
         if ($bioPage->auto_utm) {
@@ -210,7 +226,7 @@ class PublicBioController extends Controller
         }
         // Same gates as show(): never reveal a destination behind a password or age check.
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
         // A link with its own PIN asks for it once per session.
         if ($this->needsPin($bioLink)) {
@@ -224,7 +240,8 @@ class PublicBioController extends Controller
         // At most 20 counted clicks per IP per block per 10 minutes, so clearing cookies cannot inflate counts.
         $dedupKey = 'bio_click:'.$bioLink->id.':'.($visitorId ?? sha1(VisitorHash::make($ipAddress).'|'.request()->userAgent()));
         $ipKey = "bio_click_ip:{$bioLink->id}:".VisitorHash::make($ipAddress);
-        if (! $ua['bot'] && ! $bioPage->privacy_mode
+        // HEAD only asks where the link goes (chat apps, monitors): nobody clicked.
+        if (! $ua['bot'] && ! $bioPage->privacy_mode && ! request()->isMethod('HEAD')
             && ! RateLimiter::tooManyAttempts($ipKey, self::COUNTED_CLICKS_PER_IP)
             && Cache::add($dedupKey, true, now()->addMinutes(10))) {
             RateLimiter::hit($ipKey, 600);
@@ -235,8 +252,9 @@ class PublicBioController extends Controller
                 'referrer' => request()->header('referer'),
                 'source' => in_array(request()->query('s'), self::SOURCES, true) ? request()->query('s') : null,
             ];
-            // The country lookup can take seconds for a new IP; record after the redirect is sent.
-            defer(fn () => $bioLink->recordClick($click + ['country' => $this->getCountryFromIp($ipAddress)]));
+            // A country lookup can take seconds for a new IP; record after the redirect is sent.
+            $visit = request();
+            defer(fn () => $bioLink->recordClick($click + ['country' => VisitorCountry::of($visit)]));
         }
         // A click redirect is for visitors, never for search engines (robots.txt also closes /b/click/).
         $response = redirect()->away($target)->header('Referrer-Policy', 'strict-origin-when-cross-origin')->header('X-Robots-Tag', 'noindex, nofollow');
@@ -261,7 +279,7 @@ class PublicBioController extends Controller
 
     public function qr(string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         $url = public_url('b/'.$bioPage->slug).'?src=qr';
         $qrCode = QrPng::render($url, 512, margin: 2);
@@ -274,7 +292,7 @@ class PublicBioController extends Controller
     /** The page as an installable web app: a name, an icon, and a start address that counts those visits as "pwa". */
     public function manifest(string $slug)
     {
-        $bioPage = BioPage::where('slug', $slug)->first();
+        $bioPage = BioPage::bySlug($slug)->first();
         abort_unless($this->isVisible($bioPage), 404);
         $pick = function (?string $value) {
             return $value && preg_match('/#[0-9a-fA-F]{6}\b/', $value, $m) ? $m[0] : null;
@@ -349,15 +367,22 @@ class PublicBioController extends Controller
             abort(404);
         }
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
-        $back = redirect()->to(route('bio.public.show', $bioPage->slug).'#poll-'.$bioLink->public_id, 303);
+        $back = $this->toPage($request, $bioPage->slug.'#poll-'.$bioLink->public_id);
         $count = count($bioLink->pollOptions());
         $choice = $request->input('option');
         if (! is_numeric($choice) || (int) $choice < 0 || (int) $choice >= $count || ($bioLink->pollVotes()->count() >= 100000)) {
             return $back;
         }
-        if (! $request->attributes->get('hop.embed') && ! app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
+        if (! $request->attributes->get('hop.embed') && ! app(UserAgentParser::class)->parse($request->userAgent())['bot']
+            && ! $bioLink->pollVotes()->whereIn('voter_hash', BioPollVote::voterHashes($request->ip(), $request->userAgent()))->exists()) {
+            // The browser name is the visitor's to choose, so one network has a daily share: a new name is not an endless supply of votes.
+            $key = 'bio-poll-day:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
+            if (RateLimiter::tooManyAttempts($key, self::DAILY_VOTES_PER_NETWORK)) {
+                return $back->withErrors(['poll' => __('Too many attempts. Try again later.')], 'poll_'.$bioLink->public_id);
+            }
+            RateLimiter::hit($key, 86400);
             try {
                 $bioLink->pollVotes()->create(['option_index' => (int) $choice, 'voter_hash' => BioPollVote::voterHash($request->ip(), $request->userAgent())]);
             } catch (UniqueConstraintViolationException) {
@@ -373,6 +398,14 @@ class PublicBioController extends Controller
 
     public const MAX_LEADS_PER_FORM = 5000;
 
+    /**
+     * What one network can add in a day to one poll and to one form. Phones on one carrier share an address, so these leave
+     * room for them. At 50 a day and the usual 90 days of keeping entries, one address cannot fill a form (MAX_LEADS_PER_FORM).
+     */
+    public const DAILY_VOTES_PER_NETWORK = 100;
+
+    public const DAILY_LEADS_PER_NETWORK = 50;
+
     /** POST /b/form/{public_id}: stores one entry of a form block, then goes back to the page with a thank-you. */
     public function submitForm(Request $request, BioLink $bioLink, TurnstileService $turnstile)
     {
@@ -381,20 +414,20 @@ class PublicBioController extends Controller
             abort(404);
         }
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
-        $back = redirect()->to(route('bio.public.show', $bioPage->slug).'#form-'.$bioLink->public_id, 303);
+        $back = $this->toPage($request, $bioPage->slug.'#form-'.$bioLink->public_id);
         // a hidden field only bots fill in: act as if it worked
         if ($request->filled('website')) {
             return $back->with('form_sent', $bioLink->public_id);
         }
-        $key = 'bio-form:'.$bioLink->id.':'.VisitorHash::make($request->ip());
+        $key = 'bio-form:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id)->withInput();
         }
         RateLimiter::hit($key, 600);
         if (! $turnstile->verify($request->input('cf-turnstile-response'), $request->ip())) {
-            return $back->withErrors(['form' => __('The security check failed. Please try again.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => TurnstileService::message()], 'form_'.$bioLink->public_id)->withInput();
         }
         $fields = $bioLink->formFields();
         $rules = [
@@ -407,16 +440,21 @@ class PublicBioController extends Controller
         if ($validator->fails()) {
             return $back->withErrors($validator, 'form_'.$bioLink->public_id)->withInput();
         }
+        $day = 'bio-form-day:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
+        if (RateLimiter::tooManyAttempts($day, self::DAILY_LEADS_PER_NETWORK)) {
+            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id)->withInput();
+        }
         if ($bioLink->leads()->count() >= self::MAX_LEADS_PER_FORM) {
-            return $back->withErrors(['form' => __('This form is not taking more entries right now.')], 'form_'.$bioLink->public_id);
+            return $back->withErrors(['form' => __('This form is not taking more entries right now.')], 'form_'.$bioLink->public_id)->withInput();
         }
         $data = $validator->validated();
         $lead = $bioLink->leads()->create([
             'name' => isset($fields['name']) ? ($data['name'] ?? null) : null,
             'email' => isset($fields['email']) ? ($data['email'] ?? null) : null,
             'phone' => isset($fields['phone']) ? ($data['phone'] ?? null) : null,
-            'ip_hash' => VisitorHash::make($request->ip()),
+            'ip_hash' => VisitorHash::daily($request->ip()),
         ]);
+        RateLimiter::hit($day, 86400);
         Webhooks::leadCreated($bioLink, $lead);
 
         return $back->with('form_sent', $bioLink->public_id);
@@ -436,7 +474,7 @@ class PublicBioController extends Controller
         if ($pin === '' || ! $bioLink->is_active || ! $this->isVisible($bioLink->bioPage)) {
             abort(404);
         }
-        $key = 'bio-link-pin:'.$bioLink->id.':'.VisitorHash::make($request->ip());
+        $key = 'bio-link-pin:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($key, 10)) {
             return response()->view('bio::link-pin', compact('bioLink'))->withErrors(['pin' => __('Too many attempts. Try again later.')]);
         }
@@ -458,7 +496,7 @@ class PublicBioController extends Controller
      */
     protected function countView(BioPage $bioPage, Request $request): void
     {
-        if ($bioPage->privacy_mode || app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
+        if ($request->isMethod('HEAD') || $bioPage->privacy_mode || app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
             return;
         }
         $ipAddress = $request->ip();
@@ -488,14 +526,5 @@ class PublicBioController extends Controller
         }
 
         return hash_equals($stored, $input);
-    }
-
-    protected function getCountryFromIp(string $ipAddress): ?string
-    {
-        try {
-            return app(GeoLookup::class)->country($ipAddress);
-        } catch (\Exception $e) {
-            return null;
-        }
     }
 }

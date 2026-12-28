@@ -1,12 +1,17 @@
 <?php
 
+use App\Models\LinkHopToken;
 use App\Models\User;
 use App\Support\HopSignature;
+use App\Support\Reminders;
+use Hop\Auth\Models\ApiToken;
 use Hop\Auth\Ticket;
+use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /*
 | OP-03 option B: when someone signs out at the hub (or an admin ends their sessions), the hub
@@ -155,4 +160,40 @@ test('account.status suspended keeps the existing suspend behaviour: the next re
 test('events this app does not know are acknowledged with 200', function () {
     bioHubEvent(['id' => 'evt-new-1', 'type' => 'something.new', 'data' => []])->assertOk()->assertJsonPath('data.handled', false);
     bioHubEvent(['id' => 'evt-prof-1', 'type' => 'profile.updated', 'data' => ['sub' => '1']])->assertOk();
+});
+
+test('account.deleted leaves nothing of the account behind: pages, blocks, every file, the LinkHop key and hidden cards', function () {
+    Storage::fake('public');
+    $files = ['avatars/a.webp', 'bio-images/bg.webp', 'bio-images/value.webp', 'bio-images/cover.webp', 'bio-images/og.webp', 'bio-images/fav.webp', 'bio-thumbnails/t.webp', 'bio-icons/i.webp', 'bio-images/c1.webp', 'bio-audio/clip.mp3'];
+    foreach ([...$files, 'bio-images/kept.webp'] as $file) {
+        Storage::disk('public')->put($file, 'x');
+    }
+    [$user, $other] = User::factory()->count(2)->create();
+    $page = BioPage::create(['user_id' => $user->id, 'slug' => 'deletedacc', 'title' => 'G', 'is_published' => true]);
+    $page->forceFill(['avatar_url' => 'avatars/a.webp', 'background_image' => '/storage/bio-images/bg.webp', 'background_value' => '/storage/bio-images/value.webp',
+        'cover_image' => '/storage/bio-images/cover.webp', 'og_image' => '/storage/bio-images/og.webp', 'favicon' => '/storage/bio-images/fav.webp'])->save();
+    $page->links()->create(['type' => 'link', 'title' => 'L', 'url' => 'https://example.com', 'thumbnail_url' => 'bio-thumbnails/t.webp', 'custom_icon' => 'bio-icons/i.webp', 'order' => 0, 'is_active' => true]);
+    $page->links()->create(['type' => 'carousel', 'title' => 'C', 'settings' => ['images' => [['url' => '/storage/bio-images/c1.webp']]], 'order' => 1, 'is_active' => true]);
+    $page->links()->create(['type' => 'audio', 'title' => 'A', 'content' => '/storage/bio-audio/clip.mp3', 'order' => 2, 'is_active' => true]);
+    BioPage::create(['user_id' => $other->id, 'slug' => 'keptacc', 'title' => 'K'])->forceFill(['cover_image' => '/storage/bio-images/kept.webp'])->save();
+    foreach ([$user, $other] as $member) {
+        $made = ApiToken::generate($member->id, 'BioHop', 100, null, ['link:create', 'link:read']);
+        LinkHopToken::create(['user_id' => $member->id, 'api_token_id' => $made['model']->id, 'token' => $made['plain_token']]);
+        Reminders::dismiss($member->id, 'setup-checklist');
+    }
+
+    $event = fn (string $id) => ['id' => $id, 'type' => 'account.deleted', 'data' => ['sub' => (string) $user->id, 'hop_id' => (string) $user->id, 'bio_uploads' => []]];
+    bioHubEvent($event('evt-del-all'))->assertOk();
+    bioHubEvent($event('evt-del-again'))->assertOk(); // the hub may tell twice
+
+    foreach ([BioPage::class, LinkHopToken::class, ApiToken::class] as $model) {
+        expect($model::where('user_id', $user->id)->count())->toBe(0)->and($model::where('user_id', $other->id)->count())->toBe(1);
+    }
+    expect(BioLink::where('bio_page_id', $page->id)->count())->toBe(0)
+        ->and(DB::table('bio_reminders')->pluck('user_id')->map(intval(...))->all())->toBe([$other->id])
+        ->and(Storage::disk('public')->allFiles())->toBe(['bio-images/kept.webp']);
+});
+
+test('a key revoked at the hub is an event BioHop accepts and leaves alone', function () {
+    bioHubEvent(['id' => 'evt-key-1', 'type' => 'api_tokens.revoked', 'data' => ['sub' => '1', 'ids' => [1]]])->assertOk()->assertJsonPath('data.handled', false);
 });

@@ -2,6 +2,8 @@
 
 // Theme presets shared by the editor, its live preview and the public bio page (M1).
 // A preset's colours always win over the page's own colours when the page uses it.
+// Every text has to reach 4.5 : 1 on every part of its background (ThemeContrastTest checks it). Where no single
+// colour does that on the whole gradient, 'halo' is a soft shadow behind text that stands on the page itself.
 return [
     // Choices in the editor that only fill in the page's own colours; the public page does not enforce them.
     // Colours a page without a preset falls back to when a colour is empty (L4).
@@ -13,30 +15,30 @@ return [
     ],
 
     'starters' => [
-        'default' => ['name' => 'Default', 'background' => '#f8fafc', 'text' => '#1e293b', 'bio' => '#64748b', 'link_bg' => '#6366f1', 'link_text' => '#ffffff'],
+        'default' => ['name' => 'Default', 'background' => '#f8fafc', 'text' => '#1e293b', 'bio' => '#64748b', 'link_bg' => '#5f62ec', 'link_text' => '#ffffff'],
         'minimal' => ['name' => 'Minimal', 'background' => '#ffffff', 'text' => '#000000', 'bio' => '#6b7280', 'link_bg' => '#000000', 'link_text' => '#ffffff'],
     ],
 
     'presets' => [
         'light' => ['name' => 'Light', 'background' => '#ffffff', 'text' => '#1e293b', 'bio' => '#64748b', 'link_bg' => '#f1f5f9', 'link_text' => '#1e293b'],
         'dark' => ['name' => 'Dark', 'background' => 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', 'text' => '#f1f5f9', 'bio' => 'rgba(241,245,249,0.8)', 'link_bg' => 'rgba(51, 65, 85, 0.9)', 'link_text' => '#f1f5f9'],
-        'modern' => ['name' => 'Modern', 'background' => 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'text' => '#ffffff', 'bio' => 'rgba(255,255,255,0.8)', 'link_bg' => 'rgba(255, 255, 255, 0.2)', 'link_text' => '#ffffff'],
-        'classic' => ['name' => 'Classic', 'background' => 'linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%)', 'text' => '#1e293b', 'bio' => '#64748b', 'link_bg' => '#ffffff', 'link_text' => '#1e293b'],
+        'modern' => ['name' => 'Modern', 'background' => 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'text' => '#ffffff', 'bio' => '#ffffff', 'link_bg' => 'rgba(43, 26, 102, 0.4)', 'link_text' => '#ffffff', 'link_border' => 'rgba(255,255,255,0.3)', 'halo' => 'rgba(43,26,102,0.3)'],
+        'classic' => ['name' => 'Classic', 'background' => 'linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%)', 'text' => '#1e293b', 'bio' => '#5a687d', 'link_bg' => '#ffffff', 'link_text' => '#1e293b'],
         'minimal-light' => ['name' => 'Minimal Light', 'background' => '#fafafa', 'text' => '#171717', 'bio' => '#525252', 'link_bg' => '#ffffff', 'link_text' => '#171717'],
         'minimal-dark' => ['name' => 'Minimal Dark', 'background' => '#171717', 'text' => '#fafafa', 'bio' => '#a3a3a3', 'link_bg' => '#262626', 'link_text' => '#fafafa'],
-        'ocean' => ['name' => 'Ocean', 'background' => 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'text' => '#ffffff', 'bio' => 'rgba(255,255,255,0.8)', 'link_bg' => 'rgba(255, 255, 255, 0.2)', 'link_text' => '#ffffff'],
-        'sunset' => ['name' => 'Sunset', 'background' => 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', 'text' => '#ffffff', 'bio' => 'rgba(255,255,255,0.9)', 'link_bg' => 'rgba(255, 255, 255, 0.25)', 'link_text' => '#ffffff'],
-        'forest' => ['name' => 'Forest', 'background' => 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)', 'text' => '#ffffff', 'bio' => 'rgba(255,255,255,0.85)', 'link_bg' => 'rgba(255, 255, 255, 0.2)', 'link_text' => '#ffffff'],
-        'galaxy' => ['name' => 'Galaxy', 'background' => 'linear-gradient(135deg, #0c0a3e 0%, #2d1b69 50%, #7b2cbf 100%)', 'text' => '#ffffff', 'bio' => '#e0aaff', 'link_bg' => 'rgba(255,255,255,0.15)', 'link_text' => '#ffffff'],
+        'ocean' => ['name' => 'Ocean', 'background' => 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'text' => '#ffffff', 'bio' => '#ffffff', 'link_bg' => 'rgba(43, 26, 102, 0.4)', 'link_text' => '#ffffff', 'link_border' => 'rgba(255,255,255,0.3)', 'halo' => 'rgba(43,26,102,0.3)'],
+        'sunset' => ['name' => 'Sunset', 'background' => 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', 'text' => '#3f0a2a', 'bio' => '#4a0a2e', 'link_bg' => 'rgba(255, 255, 255, 0.25)', 'link_text' => '#3f0a2a'],
+        'forest' => ['name' => 'Forest', 'background' => 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)', 'text' => '#ffffff', 'bio' => '#ffffff', 'link_bg' => 'rgba(10, 58, 52, 0.6)', 'link_text' => '#ffffff', 'link_border' => 'rgba(255,255,255,0.3)', 'halo' => 'rgba(10,58,52,0.95)'],
+        'galaxy' => ['name' => 'Galaxy', 'background' => 'linear-gradient(135deg, #0c0a3e 0%, #2d1b69 50%, #7b2cbf 100%)', 'text' => '#ffffff', 'bio' => '#e8c1ff', 'link_bg' => 'rgba(255,255,255,0.15)', 'link_text' => '#ffffff'],
         'neon' => ['name' => 'Neon', 'background' => '#0a0a0a', 'text' => '#39ff14', 'bio' => '#00ff88', 'link_bg' => 'rgba(57, 255, 20, 0.15)', 'link_text' => '#39ff14', 'link_border' => '#39ff14'],
-        'pastel' => ['name' => 'Pastel', 'background' => 'linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%)', 'text' => '#5c4742', 'bio' => '#8b7355', 'link_bg' => '#ffffff', 'link_text' => '#5c4742'],
-        'cyberpunk' => ['name' => 'Cyberpunk', 'background' => 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)', 'text' => '#00fff5', 'bio' => '#ff006e', 'link_bg' => 'rgba(0,255,245,0.1)', 'link_text' => '#00fff5'],
-        'aurora' => ['name' => 'Aurora', 'background' => 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)', 'text' => '#b8b8d1', 'bio' => '#7f7f9a', 'link_bg' => 'rgba(88,86,214,0.3)', 'link_text' => '#ffffff'],
-        'cherry' => ['name' => 'Cherry Blossom', 'background' => 'linear-gradient(180deg, #ffc0cb 0%, #ffb6c1 50%, #ff69b4 100%)', 'text' => '#4a1942', 'bio' => '#722f37', 'link_bg' => '#ffffff', 'link_text' => '#4a1942'],
+        'pastel' => ['name' => 'Pastel', 'background' => 'linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%)', 'text' => '#5c4742', 'bio' => '#604f3b', 'link_bg' => '#ffffff', 'link_text' => '#5c4742'],
+        'cyberpunk' => ['name' => 'Cyberpunk', 'background' => 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)', 'text' => '#00fff5', 'bio' => '#ff338c', 'link_bg' => 'rgba(0,255,245,0.1)', 'link_text' => '#00fff5'],
+        'aurora' => ['name' => 'Aurora', 'background' => 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)', 'text' => '#b8b8d1', 'bio' => '#9a9aaf', 'link_bg' => 'rgba(88,86,214,0.3)', 'link_text' => '#ffffff'],
+        'cherry' => ['name' => 'Cherry Blossom', 'background' => 'linear-gradient(180deg, #ffc0cb 0%, #ffb6c1 50%, #ff69b4 100%)', 'text' => '#4a1942', 'bio' => '#5a252b', 'link_bg' => '#ffffff', 'link_text' => '#4a1942'],
         'midnight' => ['name' => 'Midnight', 'background' => 'linear-gradient(180deg, #0f0f23 0%, #1a1a3e 100%)', 'text' => '#e8e8ff', 'bio' => '#8888aa', 'link_bg' => 'rgba(99,102,241,0.2)', 'link_text' => '#a5b4fc'],
-        'retro' => ['name' => 'Retro', 'background' => '#f4e4ba', 'text' => '#2d1b00', 'bio' => '#5c4033', 'link_bg' => '#e07a5f', 'link_text' => '#ffffff'],
-        'ice' => ['name' => 'Ice', 'background' => 'linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 50%, #80deea 100%)', 'text' => '#006064', 'bio' => '#00838f', 'link_bg' => '#ffffff', 'link_text' => '#00838f'],
-        'lavender' => ['name' => 'Lavender Dreams', 'background' => 'linear-gradient(135deg, #e6e6fa 0%, #d8bfd8 50%, #dda0dd 100%)', 'text' => '#4b0082', 'bio' => '#663399', 'link_bg' => '#ffffff', 'link_text' => '#4b0082'],
+        'retro' => ['name' => 'Retro', 'background' => '#f4e4ba', 'text' => '#2d1b00', 'bio' => '#5c4033', 'link_bg' => '#e07a5f', 'link_text' => '#2d1b00'],
+        'ice' => ['name' => 'Ice', 'background' => 'linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 50%, #80deea 100%)', 'text' => '#00565a', 'bio' => '#00606a', 'link_bg' => '#ffffff', 'link_text' => '#00838f'],
+        'lavender' => ['name' => 'Lavender Dreams', 'background' => 'linear-gradient(135deg, #e6e6fa 0%, #d8bfd8 50%, #dda0dd 100%)', 'text' => '#4b0082', 'bio' => '#5d2e8b', 'link_bg' => '#ffffff', 'link_text' => '#4b0082'],
         'matrix' => ['name' => 'Matrix', 'background' => '#000000', 'text' => '#00ff00', 'bio' => '#00cc00', 'link_bg' => 'rgba(0,255,0,0.1)', 'link_text' => '#00ff00'],
     ],
 

@@ -5,15 +5,15 @@
         <svg class="absolute left-3 w-4 h-4 pointer-events-none" style="color: var(--editor-text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input aria-label="Search blocks or platforms" type="text" x-model="blockSearch" placeholder="Search blocks or platforms..." class="form-input pr-10" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
-        <button aria-label="Clear search" x-show="blockSearch" @click="blockSearch = ''" class="absolute right-3" style="color: var(--editor-text-muted);">
+        <input aria-label="{{ __('Search blocks or platforms') }}" type="text" x-model="blockSearch" placeholder="{{ __('Search blocks or platforms') }}" class="form-input pr-10" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
+        <button aria-label="{{ __('Clear search') }}" x-show="blockSearch" @click="blockSearch = ''" class="absolute right-3" style="color: var(--editor-text-muted);">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
     </div>
     <!-- Block catalogue (same list as the command palette) -->
     <template x-for="g in blockGroups()" :key="g.title">
         <div>
-            <h4 class="text-xs font-medium mb-2" style="color: var(--editor-text-muted);" x-text="g.title"></h4>
+            <h3 class="text-xs font-medium mb-2" style="color: var(--editor-text-muted);" x-text="g.title"></h3>
             <div class="grid grid-cols-2 gap-2">
                 <template x-for="item in g.items" :key="item[0]">
                     <button type="button" @click="runCatalogItem(item)" class="block-modal-btn bento-card">
@@ -24,40 +24,40 @@
             </div>
         </div>
     </template>
-    <p class="text-sm text-center py-2" style="color: var(--editor-text-muted);" x-show="blockSearch && !blockGroups().length">No block matches "<span x-text="blockSearch"></span>". Platform links are below.</p>
+    <p class="text-sm text-center py-2" style="color: var(--editor-text-muted);" x-show="blockSearch && !blockGroups().length">{!! __('No block matches “:search”. Platform links are below.', ['search' => '<span x-text="blockSearch"></span>']) !!}</p>
     <!-- Brand Link Templates -->
     <div>
-        <h4 class="text-sm font-medium mb-3" style="color: var(--editor-text-muted);">Platform Links</h4>
+        <h3 class="text-sm font-medium mb-3" style="color: var(--editor-text-muted);">{{ __('Platform links') }}</h3>
         <!-- Category Filter -->
         <div class="flex flex-wrap gap-2 mb-3">
             <button @click="blockCategoryFilter = 'all'" 
                 :class="blockCategoryFilter === 'all' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">All</button>
+                class="btn btn-sm">{{ __('All') }}</button>
             <button @click="blockCategoryFilter = 'social'" 
                 :class="blockCategoryFilter === 'social' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">Social</button>
+                class="btn btn-sm">{{ __('Social') }}</button>
             <button @click="blockCategoryFilter = 'music'" 
                 :class="blockCategoryFilter === 'music' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">Music</button>
+                class="btn btn-sm">{{ __('Music') }}</button>
             <button @click="blockCategoryFilter = 'gaming'" 
                 :class="blockCategoryFilter === 'gaming' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">Gaming</button>
+                class="btn btn-sm">{{ __('Gaming') }}</button>
             <button @click="blockCategoryFilter = 'developer'" 
                 :class="blockCategoryFilter === 'developer' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">Dev</button>
+                class="btn btn-sm">{{ __('Developer') }}</button>
             <button @click="blockCategoryFilter = 'messaging'" 
                 :class="blockCategoryFilter === 'messaging' ? 'bg-blue-600 text-white' : 'filter-inactive'"
-                class="btn btn-sm">Messaging</button>
+                class="btn btn-sm">{{ __('Messaging') }}</button>
         </div>
         <div class="grid grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-2">
-            @foreach(config('brands.platforms', []) as $brandId => $brand)
+            @foreach(\Hop\Bio\Support\Brands::platforms() as $brandId => $brand)
             <button 
                 @click="addBrandBlock('{{ $brandId }}')"
                 x-show="(blockCategoryFilter === 'all' || '{{ $brand['category'] ?? 'generic' }}' === blockCategoryFilter) && (blockSearch === '' || '{{ strtolower($brand['name'] ?? $brandId) }}'.includes(blockSearch.toLowerCase()) || '{{ $brandId }}'.includes(blockSearch.toLowerCase()))"
                 data-tile class="block-modal-btn p-3 rounded-lg hover:border-blue-500 hover:shadow-md transition-all group"
             >
                 <div class="w-10 h-10 rounded-lg flex items-center justify-center mx-auto mb-1" style="background-color: {{ $brand['color'] ?? '#6b7280' }}">
-                    <img src="/images/brands/{{ $brand['icon'] ?? $brandId . '.svg' }}" class="w-6 h-6" style="filter: brightness(0) invert(1);" alt="{{ $brand['name'] ?? $brandId }}" data-fallback="hide">
+                    <img src="/images/brands/{{ $brand['icon'] ?? $brandId . '.svg' }}" class="w-6 h-6" style="filter: brightness(0) invert(1);" alt="" data-fallback="hide">
                 </div>
                 <p class="text-xs text-center font-medium truncate" style="color: var(--editor-text-muted);">{{ $brand['name'] ?? ucfirst($brandId) }}</p>
             </button>

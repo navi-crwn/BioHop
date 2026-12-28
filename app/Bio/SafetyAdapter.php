@@ -22,12 +22,12 @@ class SafetyAdapter implements UrlSafety
     {
         $reason = $this->safety->rejectionReason($url, $text, $schemes);
         if ($reason !== null) {
-            return $reason;
+            return __($reason); // the package answers in English
         }
         // Only web addresses carry the kit shape; mailto: and tel: have no host to read.
         if ($this->scheme((string) $url) !== null && in_array($this->scheme((string) $url), self::WEB_SCHEMES, true)
             && PhishingShape::assess($url)['hit']) {
-            return 'This destination is not allowed due to our security policy.';
+            return __('This destination is not allowed due to our security policy.');
         }
 
         return null;

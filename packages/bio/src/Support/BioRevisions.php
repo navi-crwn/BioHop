@@ -2,6 +2,8 @@
 
 namespace Hop\Bio\Support;
 
+use App\Models\AbuseFlag;
+use App\Support\Moderation;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Models\BioRevision;
 use Illuminate\Support\Arr;
@@ -37,9 +39,12 @@ class BioRevisions
             'blocks_count' => count($blocks),
             'snapshot' => json_encode(['page' => $page->only(self::PAGE_FIELDS), 'blocks' => $blocks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
-        $old = $page->revisions()->orderByDesc('id')->skip(self::KEEP)->take(500)->pluck('id');
+        $old = $page->revisions()->orderByDesc('id')->skip(self::KEEP)->take(500)->get(['id', 'snapshot']);
         if ($old->isNotEmpty()) {
-            BioRevision::whereIn('id', $old)->delete();
+            BioRevision::whereIn('id', $old->pluck('id'))->delete();
+            // Pictures only these versions still named go with them, once a restore around this has really been written.
+            $files = $old->flatMap(fn (BioRevision $r) => BioUploads::ofRevision($r))->unique()->all();
+            DB::afterCommit(fn () => BioUploads::deleteUnused($files));
         }
 
         return $revision;
@@ -64,17 +69,28 @@ class BioRevisions
     {
         $data = json_decode($revision->snapshot, true) ?: [];
         DB::transaction(function () use ($page, $revision, $data) {
-            self::snapshot($page, 'Before restoring '.$revision->created_at?->format('j M H:i'));
-            $page->update(Arr::only($data['page'] ?? [], self::PAGE_FIELDS));
+            self::snapshot($page, __('Before restoring :date', ['date' => $revision->created_at?->translatedFormat('j M H:i')]));
+            $fields = Arr::only($data['page'] ?? [], self::PAGE_FIELDS);
+            // The Verified check is given and taken by an admin, so an old version neither brings it back nor removes it.
+            if ($page->badge === 'verified' || 'verified' === ($fields['badge'] ?? null)) {
+                unset($fields['badge'], $fields['badge_color']);
+            }
+            $page->update($fields);
             $skip = array_flip(['bio_page_id', 'click_count']);
             $kept = [];
             foreach ($data['blocks'] ?? [] as $block) {
                 $attrs = array_diff_key(Arr::except($block, ['id']), $skip);
-                $link = isset($block['id']) ? $page->links()->find($block['id']) : null;
+                $id = (int) ($block['id'] ?? 0);
+                $link = $id ? $page->links()->find($id) : null;
+                // a block a moderator had removed does not come back
+                if (! $link && $id && AbuseFlag::where('subject_type', 'bio_link')->where('subject_id', $id)->where('action', AbuseFlag::ACTION_PURGED)->exists()) {
+                    continue;
+                }
                 if ($link) {
                     $link->update($attrs);
                 } else {
                     $link = $page->links()->create($attrs + ['click_count' => 0]);
+                    Moderation::inherit('bio_link', $id, $link);
                 }
                 $kept[] = $link->id;
             }

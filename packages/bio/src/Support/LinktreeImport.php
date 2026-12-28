@@ -2,7 +2,7 @@
 
 namespace Hop\Bio\Support;
 
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 /**
@@ -58,7 +58,8 @@ class LinktreeImport
         if (! preg_match('#<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>#s', $html, $m)) {
             throw new \RuntimeException(__('That page could not be read. Linktree may have changed its layout, or the page is private.'));
         }
-        $data = json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5), true);
+        // The content of a <script> is plain JSON: decoding entities first would turn a title with &quot; into broken JSON.
+        $data = json_decode($m[1], true) ?? json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5), true);
         // Linktree's page data is not ours: anything that is not the expected shape is treated as empty, never as a crash.
         $props = is_array($data['props']['pageProps'] ?? null) ? $data['props']['pageProps'] : [];
         $account = is_array($props['account'] ?? null) ? $props['account'] : [];
@@ -85,7 +86,7 @@ class LinktreeImport
             }
         }
         $socials = [];
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         foreach (self::items($props['socialLinks'] ?? null) as $social) {
             $type = strtolower(self::scalar($social['type'] ?? ''));
             $platform = self::SOCIALS[$type] ?? str_replace('_', '-', $type);
@@ -112,7 +113,7 @@ class LinktreeImport
     }
 
     /** Downloads the profile picture onto the public disk; null when it is not from Linktree or too big. */
-    public static function storePicture(?string $url): ?string
+    public static function storePicture(?string $url, int $userId): ?string
     {
         if (! $url || ! self::picture($url)) {
             return null;
@@ -126,16 +127,26 @@ class LinktreeImport
         if (! $ext || $response['body'] === '') {
             return null;
         }
-        $path = 'avatars/'.Str::lower(Str::random(24)).'.'.$ext;
-        Storage::disk('public')->put($path, $response['body']);
+        // The same road as an uploaded picture: shrunk to the size the page needs, and what is no picture is not kept.
+        if (! @getimagesizefromstring($response['body'])) {
+            return null;
+        }
+        $file = tempnam(sys_get_temp_dir(), 'linktree');
+        try {
+            file_put_contents($file, $response['body']);
 
-        return $path;
+            return UploadLedger::add($userId, ImageOptimizer::store(new UploadedFile($file, 'picture.'.$ext, $response['type'], test: true), 'avatars'), 'avatar');
+        } catch (\Throwable) {
+            return null; // too many pixels, or no room left: the page is imported without its picture
+        } finally {
+            @unlink($file);
+        }
     }
 
-    /** A scalar as a string; arrays and objects (a changed Linktree layout) become ''. */
+    /** A scalar as a string, entities decoded (Linktree stores some texts that way); arrays and objects (a changed Linktree layout) become ''. */
     private static function scalar(mixed $value): string
     {
-        return is_scalar($value) ? (string) $value : '';
+        return is_scalar($value) ? html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5) : '';
     }
 
     /** The entries of a list that really is a list, at most 200 (the import must not outgrow the block limit). */

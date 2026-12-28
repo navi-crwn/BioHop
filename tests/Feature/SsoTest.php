@@ -3,6 +3,7 @@
 use App\Models\User;
 use Hop\Auth\Ticket;
 use Hop\Ui\Apps;
+use Illuminate\Support\Str;
 
 function ssoTicket(User $user, string $state, array $extra = []): string
 {
@@ -78,7 +79,7 @@ it('lets the logout chain leave for every HOP host (form-action covers the redir
     foreach (['https://hel.ink', 'https://link.hel.ink', 'https://bio.hel.ink', 'https://p.hel.ink'] as $origin) {
         expect($m[1] ?? '')->toContain($origin);
     }
-    // NoteHop is a step of the chain too but is not in hop.apps: the family's subdomains cover it.
+    // A step of the chain that is not in hop.apps: the family's subdomains cover it.
     expect($m[1] ?? '')->toContain('https://*.hel.ink');
 });
 
@@ -92,7 +93,10 @@ test('sign-out asks the hub to bring the person back to this app, not to the hub
 });
 
 test('the footer opens with the family row and has no language row', function () {
-    preg_match('~<footer.*</footer>~s', $this->get('/about')->assertOk()->getContent(), $m);
+    $page = $this->get('/about')->assertOk()->getContent();
+    preg_match('~<footer.*</footer>~s', $page, $m);
+    // The language button is in the header, so what must be missing below is really what the page calls it.
+    expect(Str::before($page, '<footer'))->toContain('aria-label="Language: EN"')->toContain('?lang=');
     expect($m[0])->toContain('<b>HEL.ink</b>')->toContain('Part of')->toContain('href="'.Apps::siteUrl().'"')
-        ->not->toContain('aria-label="Language"')->not->toContain('?lang=');
+        ->not->toContain('aria-label="Language')->not->toContain('?lang=');
 });

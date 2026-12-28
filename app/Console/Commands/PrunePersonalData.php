@@ -6,6 +6,7 @@ use Hop\Bio\Models\BioClick;
 use Hop\Bio\Models\BioLead;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioWebhookDelivery;
+use Hop\Bio\Support\SlugHold;
 use Illuminate\Console\Command;
 
 /**
@@ -21,7 +22,7 @@ class PrunePersonalData extends Command
 
     protected $signature = 'privacy:prune';
 
-    protected $description = 'Delete bio click logs (30 days), form entries past their retention and webhook deliveries (7 days)';
+    protected $description = 'Delete bio click logs (30 days), form entries past their retention, webhook deliveries (7 days) and address holds (90 days)';
 
     public function handle(): int
     {
@@ -38,6 +39,7 @@ class PrunePersonalData extends Command
 
         $deliveries = BioWebhookDelivery::where('created_at', '<', now()->subDays(self::WEBHOOK_DAYS))->delete();
         $this->info("webhook deliveries: {$deliveries}");
+        $this->info('page addresses free again: '.SlugHold::prune());
 
         return self::SUCCESS;
     }

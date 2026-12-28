@@ -3,19 +3,22 @@
 namespace Hop\Bio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\AbuseFlag;
 use App\Support\BioLimits;
 use App\Support\CssValue;
+use App\Support\Moderation;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\EditorTab;
 use Hop\Bio\Support\NoteKeys;
 use Hop\Bio\Support\PayBlock;
 use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\ProductMeta;
 use Hop\Bio\Support\SingleLine;
+use Hop\Bio\Support\StorableDate;
+use Hop\Bio\Support\ZoneName;
 use Hop\Safety\DeepLinks;
 use Hop\Safety\SafeContent;
 use Illuminate\Http\Request;
@@ -30,8 +33,9 @@ class BioLinkController extends Controller
     /**
      * Reject unsafe URL schemes, blacklisted or abusive destinations.
      */
-    public function assertSafe(array $data): void
+    public function assertSafe(array $data, ?BioLink $link = null): void
     {
+        $data['type'] ??= $link?->type;
         NoteKeys::assertNone($data);
         $safety = app(UrlSafety::class);
         $text = implode(' ', array_filter([
@@ -41,46 +45,29 @@ class BioLinkController extends Controller
             // the payee name and note of a payment block go through the same content checks as any other text
             PayBlock::text($data['settings']['pay'] ?? null),
         ]));
-        $checks = [
-            'url' => UrlSafety::BIO_SCHEMES,
-            'embed_url' => UrlSafety::WEB_SCHEMES,
-            'thumbnail_url' => UrlSafety::WEB_SCHEMES,
-            'custom_icon' => UrlSafety::WEB_SCHEMES,
-        ];
         $errors = [];
-        foreach ($checks as $field => $schemes) {
-            $value = trim((string) ($data[$field] ?? ''));
-            // Uploaded files are stored as site-relative paths (/storage/...)
-            if ($value === '' || SafeContent::isSitePath($value)) {
-                continue;
-            }
-            if ($reason = $safety->rejectionReason($value, $field === 'url' ? $text : '', $schemes)) {
+        foreach (BioLink::destinationsOf($data) as $field => $url) {
+            // Links written inside a text are read with the local rules here and by the outside services in the next scan:
+            // one text can hold hundreds, and each question takes time.
+            if (preg_match('/^(content|html_content)\.link/', $field, $inText)) {
+                if ($safety->scheme($url) !== null && array_intersect($safety->assess($url)['signals'], ['phishing_shape', ...config('safety.block_categories', [])]) !== []) {
+                    $errors[$inText[1]] = __('A link in this text is not allowed due to our security policy.');
+                }
+            } elseif ($reason = $safety->rejectionReason($url, $field === 'url' ? $text : '', $field === 'url' ? UrlSafety::BIO_SCHEMES : UrlSafety::WEB_SCHEMES)) {
                 $errors[$field] = $reason;
             }
         }
-        foreach ((array) ($data['settings']['rules'] ?? []) as $i => $rule) {
-            $value = trim((string) ($rule['url'] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.rules.{$i}.url"] = $reason;
-            }
-        }
-        foreach (['ios', 'android', 'web'] as $k) {
-            $value = trim((string) ($data['settings'][$k] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.{$k}"] = $reason;
-            }
-        }
-        // a variant's own "where to buy" address follows the same rules as the block's
-        foreach ((array) ($data['settings']['variants'] ?? []) as $i => $variant) {
-            $value = trim((string) ($variant['url'] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.variants.{$i}.url"] = $reason;
+        // Pictures are not addresses a visitor is sent to, but an outside one is loaded from there.
+        foreach (['thumbnail_url', 'custom_icon'] as $field) {
+            $value = trim((string) ($data[$field] ?? ''));
+            if ($value !== '' && ! SafeContent::isSitePath($value) && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
+                $errors[$field] = $reason;
             }
         }
         if (! isset($errors['url']) && $text !== '') {
             $result = $safety->assess(null, $text);
             if (array_intersect($result['signals'], config('safety.block_categories', [])) !== []) {
-                $errors['title'] = 'This content is not allowed due to our security policy.';
+                $errors['title'] = __('This content is not allowed due to our security policy.');
             }
         }
         if ($errors !== []) {
@@ -88,19 +75,43 @@ class BioLinkController extends Controller
         }
     }
 
-    /**
-     * Block changes count as a page change, so another editor tab sees a conflict (L2).
-     */
     /** A carousel picture: an upload here, an https picture address, or one of the member's own PixelHop pictures. */
     private static function carouselImageRule(): array
     {
-        return ['required_with:settings.images', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match('#^(/?storage/bio-images/[A-Za-z0-9._-]+|https://[^\s\'"()<>]+)$#', (string) $value)
+        return ['bail', 'required_with:settings.images', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match('#^(/?storage/bio-images/[A-Za-z0-9._-]+|https://[^\s\'"()<>]+)$#', (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
     }
 
+    /** A block a moderator switched off cannot be shown again, and neither can its address in another block: says why. */
+    private function assertAllowed(BioLink $link, BioPage $bioPage): void
+    {
+        if ($link->is_active && (! $link->exists || $link->isDirty(['is_active', ...BioLink::ADDRESS_COLUMNS])) && $reason = Moderation::refusal($link, $bioPage->user_id)) {
+            throw ValidationException::withMessages([$link->isDirty('url') && $link->url ? 'url' : 'is_active' => $reason]);
+        }
+    }
+
+    /**
+     * A link or app button needs an address, or it is a dead button on the page. The editor makes a block only when its form
+     * is complete, so this stops other callers. A block that already had none (made before this check) can still be switched
+     * off, renamed or moved; what is refused is making one, and taking the address away.
+     */
+    private function assertOpensSomewhere(array $data, ?BioLink $link): void
+    {
+        $after = (new BioLink)->forceFill([
+            'type' => $data['type'] ?? $link?->type,
+            'url' => array_key_exists('url', $data) ? $data['url'] : $link?->url,
+            'settings' => array_key_exists('settings', $data) ? $data['settings'] : $link?->settings,
+        ]);
+        if ($after->isDeadButton() && ! $link?->isDeadButton()) {
+            throw ValidationException::withMessages([$after->type === 'app' ? 'settings.web' : 'url' => __('Add an address first. A button without one opens nothing.')]);
+        }
+    }
+
+    /** Block changes count as a page change, so another editor tab sees a conflict (L2). */
     private function touchPage(BioPage $bioPage): string
     {
         $bioPage->touch();
+        EditorTab::wrote(request(), $bioPage);
         // a form or poll added (or removed) changes whether a reader needs a session
         Cache::forget('bio-stateless:'.strtolower($bioPage->slug));
 
@@ -121,7 +132,7 @@ class BioLinkController extends Controller
         $content = trim((string) $data['content']);
         $prefix = $type === 'audio' ? 'bio-audio' : 'bio-files';
         if ($content !== '' && ! preg_match('#^/?storage/'.$prefix.'/[A-Za-z0-9._-]+$#', $content)) {
-            throw ValidationException::withMessages(['content' => 'Upload the file here; outside addresses are not played.']);
+            throw ValidationException::withMessages(['content' => __('Upload the file here; outside addresses are not played.')]);
         }
     }
 
@@ -199,7 +210,39 @@ class BioLinkController extends Controller
     public function store(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
+        [$link, $existing] = EditorTab::once($bioPage, $request->input('create_key'), fn () => $this->make($request, $bioPage));
+
+        return response()->json([
+            'success' => true,
+            'block' => $link,
+            'existing' => $existing,
+            'content_version' => $this->versionOf($link),
+            'page_updated_at' => $this->touchPage($bioPage),
+        ]);
+    }
+
+    /** The version the editor holds this block at from now on. */
+    private function versionOf(BioLink $link): string
+    {
+        $stored = $link->fresh();
+        EditorTab::wrote(request(), $stored);
+
+        return $stored->contentVersion();
+    }
+
+    /** The zone of the hours under the name it has today. */
+    private function todaysZone(Request $request): void
+    {
+        $settings = $request->input('settings');
+        if (is_array($settings) && isset($settings['rules_timezone'])) {
+            $request->merge(['settings' => ['rules_timezone' => ZoneName::today($settings['rules_timezone'])] + $settings]);
+        }
+    }
+
+    private function make(Request $request, BioPage $bioPage): BioLink
+    {
         BioRevisions::maybeSnapshot($bioPage);
+        $this->todaysZone($request);
         $validated = $request->validate([
             'type' => 'required|in:link,image,text,header,divider,spacer,video,music,vcard,html,countdown,map,faq,youtube,spotify,soundcloud,email,code,product,collection,app,goal,audio,carousel,pdf,form,rss,poll,pay',
             'title' => 'nullable|string|max:100',
@@ -242,6 +285,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'],
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -258,17 +302,17 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date',
-            'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => ['nullable', 'date', new StorableDate],
+            'expire_at' => ['bail', 'nullable', 'date', new StorableDate, function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
-                    $fail('The end must be after the start.');
+                    $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
-            'order' => 'nullable|integer',
+            'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date',
+            'countdown_date' => ['nullable', 'date', new StorableDate],
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',
@@ -284,23 +328,24 @@ class BioLinkController extends Controller
             'attention_animation' => 'nullable|in:none,pulse,bounce,shake,wiggle,glow,heartbeat,rainbow',
         ]);
         if ($bioPage->links()->count() >= BioLimits::maxBlocks()) {
-            throw ValidationException::withMessages(['type' => 'A bio page can have at most '.BioLimits::maxBlocks().' blocks.']);
+            throw ValidationException::withMessages(['type' => __('A bio page can have at most :max blocks.', ['max' => BioLimits::maxBlocks()])]);
         }
         $validated = $this->normalizePay($validated, null);
         $this->assertSafe($validated);
+        $this->assertOpensSomewhere($validated, null);
         $this->assertOwnMedia($validated);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
         $maxOrder = $bioPage->links()->max('order') ?? 0;
         // Provide default titles for block types that don't require user-entered titles
         $defaultTitles = [
-            'divider' => 'Divider',
-            'spacer' => 'Spacer',
-            'text' => 'Text Block',
-            'html' => 'HTML Block',
-            'code' => 'Code Block',
+            'divider' => __('Divider'),
+            'spacer' => __('Spacer'),
+            'text' => __('Text'),
+            'html' => __('Custom HTML'),
+            'code' => __('Code'),
         ];
         $title = $validated['title'] ?? ($defaultTitles[$validated['type']] ?? null);
-        $link = $bioPage->links()->create([
+        $link = $bioPage->links()->make([
             'type' => $validated['type'],
             'title' => $title,
             'url' => $validated['url'] ?? null,
@@ -331,27 +376,32 @@ class BioLinkController extends Controller
             'vcard_company' => $validated['vcard_company'] ?? null,
             'faq_items' => $validated['faq_items'] ?? null,
             'html_content' => $validated['html_content'] ?? null,
+            'entrance_animation' => $validated['entrance_animation'] ?? null,
+            'attention_animation' => $validated['attention_animation'] ?? null,
         ]);
-
+        $this->assertAllowed($link, $bioPage);
+        $link->save();
         $this->warmFeed($link);
 
-        return response()->json([
-            'success' => true,
-            'block' => $link,
-            'content_version' => $link->fresh()->contentVersion(),
-            'page_updated_at' => $this->touchPage($bioPage),
-        ]);
+        return $link;
     }
 
     public function update(Request $request, BioPage $bioPage, BioLink $bioLink)
     {
         $this->authorize('update', $bioPage);
-        // A product or goal block that the Manage page (or another editor tab) changed after this editor loaded it is not overwritten.
-        $seen = $request->input('content_version');
-        if (is_string($seen) && $seen !== '' && in_array($bioLink->type, ['product', 'goal'], true) && ! hash_equals($bioLink->contentVersion(), $seen)) {
-            return response()->json(['success' => false, 'conflict' => true, 'message' => __('This block was changed on the Manage page or in another editor tab. Reload the editor to see the latest values; nothing was saved.')], 409);
+        // A block that another editor tab or the Manage page changed after this editor loaded it is not overwritten. The answer
+        // holds the block as it is now, so the member can choose.
+        if (! EditorTab::isCurrent($request, $bioLink, $request->input('content_version'))) {
+            return response()->json([
+                'success' => false,
+                'conflict' => true,
+                'message' => __('This block was changed on the Manage page or in another editor tab. Reload the editor to see the latest values; nothing was saved.'),
+                'block' => $bioLink,
+                'content_version' => $bioLink->contentVersion(),
+            ], 409);
         }
         BioRevisions::maybeSnapshot($bioPage);
+        $this->todaysZone($request);
         $validated = $request->validate([
             'type' => 'nullable|in:link,image,text,header,divider,spacer,video,music,vcard,html,countdown,map,faq,youtube,spotify,soundcloud,email,code,product,collection,app,goal,audio,carousel,pdf,form,rss,poll,pay',
             'title' => 'nullable|string|max:100',
@@ -394,6 +444,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'],
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -410,17 +461,17 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date',
-            'expire_at' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => ['nullable', 'date', new StorableDate],
+            'expire_at' => ['bail', 'nullable', 'date', new StorableDate, function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
-                    $fail('The end must be after the start.');
+                    $fail(__('The end time must be after the time it goes live.'));
                 }
             }],
             'is_active' => 'nullable|boolean',
-            'order' => 'nullable|integer',
+            'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date',
+            'countdown_date' => ['nullable', 'date', new StorableDate],
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',
@@ -436,12 +487,10 @@ class BioLinkController extends Controller
             'attention_animation' => 'nullable|in:none,pulse,bounce,shake,wiggle,glow,heartbeat,rainbow',
         ]);
         $validated = $this->normalizePay($validated, $bioLink);
-        $this->assertSafe($validated);
+        $this->assertSafe($validated, $bioLink);
+        $this->assertOpensSomewhere($validated, $bioLink);
         $this->assertOwnMedia($validated, $bioLink);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
-        if (! empty($validated['is_active']) && ! $bioLink->is_active && AbuseFlag::locks('bio_link', $bioLink->id)) {
-            throw ValidationException::withMessages(['is_active' => 'This block was disabled by moderation.']);
-        }
         // Ensure boolean fields are not null
         if (array_key_exists('btn_icon_invert', $validated) && is_null($validated['btn_icon_invert'])) {
             $validated['btn_icon_invert'] = false;
@@ -449,13 +498,15 @@ class BioLinkController extends Controller
         if (array_key_exists('is_active', $validated) && is_null($validated['is_active'])) {
             $validated['is_active'] = true;
         }
-        $bioLink->update($validated);
+        $bioLink->fill($validated);
+        $this->assertAllowed($bioLink, $bioPage);
+        $bioLink->save();
         $this->warmFeed($bioLink);
 
         return response()->json([
             'success' => true,
             'block' => $bioLink,
-            'content_version' => $bioLink->fresh()->contentVersion(),
+            'content_version' => $this->versionOf($bioLink),
             'page_updated_at' => $this->touchPage($bioPage),
         ]);
     }
@@ -467,10 +518,12 @@ class BioLinkController extends Controller
         abort_unless($bioLink->type === 'form', 404);
         $clean = fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v;
 
-        return response()->streamDownload(function () use ($bioLink, $clean) {
+        $head = [__('Name'), __('Email'), __('Phone'), __('Sent at (UTC)')];
+
+        return response()->streamDownload(function () use ($bioLink, $clean, $head) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Name', 'Email', 'Phone', 'Sent at (UTC)']);
+            fputcsv($out, $head);
             $bioLink->leads()->orderBy('id')->chunk(500, function ($rows) use ($out, $clean) {
                 foreach ($rows as $lead) {
                     fputcsv($out, [$clean($lead->name), $clean($lead->email), $clean($lead->phone), $lead->created_at?->utc()->format('Y-m-d H:i:s')]);
@@ -502,14 +555,14 @@ class BioLinkController extends Controller
         try {
             $meta = ProductMeta::fetch($data['url']);
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage().' Type the details yourself.'], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage().' '.__('Type the details yourself.')], 422);
         }
-        $thumb = $meta['image'] ? ProductMeta::storeImage($meta['image']) : null;
+        $thumb = $meta['image'] ? ProductMeta::storeImage($meta['image'], (int) auth()->id()) : null;
         $found = array_keys(array_filter(['title' => $meta['title'], 'description' => $meta['description'], 'picture' => $thumb, 'price' => $meta['price']]));
 
         return response()->json([
             'success' => (bool) $found,
-            'message' => $found ? null : 'The shop shows no details to read. Type them yourself.',
+            'message' => $found ? null : __('The shop shows no details to read. Type them yourself.'),
             'title' => $meta['title'],
             'description' => $meta['description'],
             'price' => $meta['price'],
@@ -563,14 +616,9 @@ class BioLinkController extends Controller
     {
         $this->authorize('update', $bioPage);
         // Two editor tabs: when the request carries the revision it was made from, a later change wins no silent overwrite
-        // (the same check as the page save). The editor of today does not send it yet, so its request is not refused.
-        $base = $request->input('base_updated_at');
-        if (is_string($base) && $base !== '' && $bioPage->updated_at
-            && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
-            return response()->json([
-                'message' => 'This page was changed in another tab or window. Reload the editor to get the latest version.',
-                'conflict' => true,
-            ], 409);
+        // (the same check as the page save).
+        if (! EditorTab::isCurrent($request, $bioPage, $request->input('base_updated_at'))) {
+            return EditorTab::pageConflict();
         }
         // No block count can exceed the page's limit (or what the page already holds, if the limit was lowered since),
         // and an order is a position in that list.
@@ -583,7 +631,7 @@ class BioLinkController extends Controller
         // One answer for "a block of someone else" and "no such block": the member learns nothing about other pages.
         $ids = array_column($validated['links'], 'id');
         if ($bioPage->bioLinks()->whereIn('id', $ids)->count() !== count($ids)) {
-            throw ValidationException::withMessages(['links' => 'These blocks are not all on this page. Reload the editor.']);
+            throw ValidationException::withMessages(['links' => __('These blocks are not all on this page. Reload the editor.')]);
         }
         DB::transaction(function () use ($bioPage, $validated) {
             BioRevisions::maybeSnapshot($bioPage);
@@ -602,8 +650,8 @@ class BioLinkController extends Controller
     {
         $this->authorize('update', $bioPage);
         BioRevisions::maybeSnapshot($bioPage);
-        if (! $bioLink->is_active && AbuseFlag::locks('bio_link', $bioLink->id)) {
-            return response()->json(['success' => false, 'message' => 'This block was disabled by moderation.'], 422);
+        if (! $bioLink->is_active && $reason = Moderation::refusal($bioLink, $bioPage->user_id)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
         }
         $bioLink->update([
             'is_active' => ! $bioLink->is_active,
@@ -623,7 +671,7 @@ class BioLinkController extends Controller
         BioRevisions::maybeSnapshot($bioPage);
         $bioLink->update(['archived_at' => now()]);
 
-        return response()->json(['success' => true, 'link' => $bioLink->fresh()]);
+        return response()->json(['success' => true, 'link' => $bioLink->fresh(), 'content_version' => $this->versionOf($bioLink)]);
     }
 
     public function restore(BioPage $bioPage, BioLink $bioLink)
@@ -632,6 +680,6 @@ class BioLinkController extends Controller
         BioRevisions::maybeSnapshot($bioPage);
         $bioLink->update(['archived_at' => null, 'order' => (int) $bioPage->links()->notArchived()->max('order') + 1]);
 
-        return response()->json(['success' => true, 'link' => $bioLink->fresh()]);
+        return response()->json(['success' => true, 'link' => $bioLink->fresh(), 'content_version' => $this->versionOf($bioLink)]);
     }
 }

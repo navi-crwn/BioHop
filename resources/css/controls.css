@@ -60,11 +60,7 @@ input[type=url]:is(.input, .form-input, .hop-input), .bio-editor input[type=url]
 input:is([type=password], [type=email]):is(.input, .form-input, .hop-input), .bio-editor input:is([type=password], [type=email]).form-input { max-width: var(--hop-field-max-narrow); }
 input:is([type=number], [type=date], [type=time]):is(.input, .form-input, .hop-input), .bio-editor input:is([type=number], [type=date], [type=time]).form-input { max-width: var(--hop-field-max-short); }
 input[type=datetime-local]:is(.input, .form-input, .hop-input), .bio-editor input[type=datetime-local].form-input { max-width: 16rem; }
-:is(.input, .form-input, .hop-input):focus-visible, .bio-editor .form-input:focus-visible,
-:is(.input, .form-input, .hop-input):focus, .bio-editor .form-input:focus {
-    outline: none; border-color: var(--hop-accent);
-    box-shadow: 0 0 0 var(--hop-ring) color-mix(in srgb, var(--hop-accent) 28%, transparent);
-}
+/* The keyboard focus of fields and buttons is in focus.css. */
 :is(.input, .form-input, .hop-input)[aria-invalid="true"] { border-color: #e11d48; box-shadow: 0 0 0 var(--hop-ring) rgb(225 29 72 / .16); }
 :is(.input, .form-input, .hop-input):disabled { opacity: .64; cursor: not-allowed; }
 
@@ -82,8 +78,7 @@ input[type=datetime-local]:is(.input, .form-input, .hop-input), .bio-editor inpu
     border: 1px solid var(--hop-line); border-radius: var(--hop-ctl-radius); background-color: var(--hop-surface);
     transition: border-color .15s ease, box-shadow .15s ease;
 }
-.hop-field-box:focus-within { border-color: var(--hop-accent); box-shadow: 0 0 0 var(--hop-ring) color-mix(in srgb, var(--hop-accent) 28%, transparent); }
-.hop-field-box > :is(input, select, textarea) { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--hop-ctl-font); outline: none; box-shadow: none; }
+.hop-field-box > :is(input, select, textarea) { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--hop-ctl-font); box-shadow: none; }
 .hop-field-box > textarea { height: auto; padding: 8px 0; line-height: 1.5; }
 /* Search: the same input with a leading icon, 20rem from 640px up. */
 .hop-search { position: relative; display: flex; align-items: center; width: 100%; }

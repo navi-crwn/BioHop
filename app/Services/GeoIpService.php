@@ -20,6 +20,12 @@ class GeoIpService implements GeoLookup
 
     private const PROVIDER_COOLDOWN_MINUTES = 10;
 
+    /** What the methods below read from an answer, under the names the different providers use. */
+    private const FIELDS = [
+        'countryCode', 'country_code', 'country', 'countryName', 'country_name', 'city', 'cityName',
+        'regionName', 'region', 'region_name', 'isp', 'org', 'connection',
+    ];
+
     protected array $providers = [];
 
     protected QuotaManager $quotaManager;
@@ -34,30 +40,7 @@ class GeoIpService implements GeoLookup
             new IpInfoProvider,
             new AbstractApiProvider,
         ];
-        // GEOIP_WEB_PROVIDERS=false: only the local database answers, no visitor address goes to an outside service.
-        if (! config('services.geolite.web_providers', true)) {
-            $this->providers = array_filter($this->providers, fn ($p) => $p instanceof LocalMmdbProvider);
-        }
         usort($this->providers, fn ($a, $b) => $a->getPriority() <=> $b->getPriority());
-    }
-
-    protected function getAvailableProvider(): ?GeoIpProviderInterface
-    {
-        foreach ($this->providers as $provider) {
-            if (! $provider->isAvailable()) {
-                continue;
-            }
-            if ($this->quotaManager->hasAvailableQuota(
-                $provider->getName(),
-                $provider->getDailyLimit(),
-                $provider->getMonthlyLimit()
-            )) {
-                return $provider;
-            }
-        }
-        Log::critical('All GeoIP providers exhausted or unavailable');
-
-        return null;
     }
 
     protected function lookup(string $ip): ?array
@@ -90,6 +73,8 @@ class GeoIpService implements GeoLookup
             $result = $provider->lookup($ip);
             if ($result !== null) {
                 $this->quotaManager->increment($provider->getName());
+                // some services repeat the address in their answer: only the fields that are read are kept
+                $result = array_intersect_key($result, array_flip(self::FIELDS));
                 Cache::put($cacheKey, $result, now()->addDay());
 
                 return $result;
@@ -101,7 +86,10 @@ class GeoIpService implements GeoLookup
                 Log::warning('GeoIP provider failed, trying next', ['provider' => $provider->getName()]);
             }
         }
-        Log::notice('No GeoIP provider could resolve an IP');
+        // Once a day is enough to see why the statistics have no countries.
+        if ($public && ! is_file((string) config('services.geolite.city_db')) && Cache::add('geoip:no-database', 1, now()->addDay())) {
+            Log::warning('No local location database: run "php artisan geolite:update". Until then a country is only known when Cloudflare is in front.');
+        }
         Cache::put($cacheKey, false, now()->addHour());
 
         return null;
@@ -114,10 +102,6 @@ class GeoIpService implements GeoLookup
 
     public function country(string $ip): ?string
     {
-        $provider = $this->getAvailableProvider();
-        if (! $provider) {
-            return null;
-        }
         $data = $this->lookup($ip);
 
         return $data['countryCode'] ?? $data['country_code'] ?? $data['country'] ?? null;
@@ -125,10 +109,6 @@ class GeoIpService implements GeoLookup
 
     public function city(string $ip): ?string
     {
-        $provider = $this->getAvailableProvider();
-        if (! $provider) {
-            return null;
-        }
         $data = $this->lookup($ip);
 
         return $data['city'] ?? $data['cityName'] ?? null;
@@ -136,10 +116,6 @@ class GeoIpService implements GeoLookup
 
     public function provider(string $ip): ?string
     {
-        $provider = $this->getAvailableProvider();
-        if (! $provider) {
-            return null;
-        }
         $data = $this->lookup($ip);
 
         return $data['isp'] ?? $data['org'] ?? null;

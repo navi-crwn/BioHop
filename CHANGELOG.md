@@ -4,6 +4,122 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-29 - A calmer editor, readable themes, and cleaner photos
+
+### Added
+
+- **Editor, Profile.** A profile picture can be removed, not only replaced.
+- **Installing BioHop.** A command downloads the file that says which country a visitor is in, and it is kept up to date every week. Behind Cloudflare it is not needed.
+- **Page addresses.** The address of a page you delete or rename is kept for you for 90 days. Nobody else can take it in that time, and you can use it again yourself.
+- **Editor, link rules.** Rules with hours have a time zone you can see and change. New rules start with the time zone of your browser.
+- **Editor, Settings.** "Page address" is now a card where you can change the address of a page.
+- **Uploads.** An account can store 200 MB of pictures, audio and PDF files. If you already have more, you keep everything and My pages shows how much you use. Near the limit you can remove files that are on no page and in no saved version.
+- **Imperium, settings.** The megabytes per account and the daily removal of unused files can be changed there. The daily check only reports until you switch the removal on. Removed files can be put back for 14 days.
+
+### Changed
+
+- **Security updates.** The parts that check e-mail addresses and clean HTML are on their newest versions, which close faults found in December.
+- **Safety check.** Addresses of multicast networks and of IPv6 ranges that are not part of the public internet are refused.
+- **Installing BioHop.** TURNSTILE_ENABLED=false runs the public forms without the robot check; the limits per hour stay. A public server that has no keys and did not switch the check off says so on the form instead of refusing every message without a reason. The installer sets this for you.
+- **Page not found.** The search box is gone; it led to a list that has no search.
+- **Copied pages.** The mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
+- **Themes.** In Sunset, Retro, Ocean, Modern and Forest the text and button colours changed so they can be read; the backgrounds stayed the same. The line at the bottom of a page and the small text in blocks are no longer paler than the rest, in every theme. Colours you chose yourself stay as they are.
+- **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address. The pictures on Features show today's screens.
+- **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
+- **Every language.** BioHop speaks to you in one way everywhere: "kamu" in Indonesian, "du" in German. The Indonesian privacy and terms pages stay formal.
+- **Forms, every language.** The message under a field you still have to fix is now in your language and calls the field what the page calls it, for example "Page address" instead of "slug". This covers new pages, imports, reports, the forms on your page and what the editor refuses to save. These messages were in English in all nine languages.
+- **A file that is too large.** An upload larger than the server takes now says so in your language, in the editor and on other forms. Before, it was an English error.
+- **Visitor addresses.** The IP address of a visitor no longer goes to a location service on the internet. The country comes from Cloudflare or from a file on the server. Whoever runs BioHop can switch single services on by name; all are off. The setting GEOIP_WEB_PROVIDERS is gone.
+- **Editor, link rules.** Hours used to run in UTC while the text said "your time zone". Rules you already have keep running in UTC, the editor says so, and you can pick your own zone.
+- **Editor, short links.** When LinkHop asks to wait, the editor says so and tells you when to try again. The key BioHop uses for LinkHop does not count toward your ten API keys, and BioHop makes a new one if you revoke it.
+- **Statistics.** A visitor gets a different code every day, so visits cannot be followed from one day to the next. Your numbers do not change.
+- **Audio and PDF blocks.** Files up to the size the editor names (12 MB for audio, 15 MB for PDF) are accepted again.
+- **Verified check.** A copy of a page no longer gets the check, and bringing back an old version neither adds nor removes it.
+- **Moderation.** An account that the automatic check suspends is suspended in all HOP apps at once. Accounts of moderators and administrators are left for a person to look at.
+- **Safety check.** Every address a block or page can send a visitor to is checked when you save and again every day: link rules, app stores, product variants, embeds, links inside a text, social links, the floating button, the footer link and the address used while a page is unpublished. The daily check used to read only the main address of a block and the social links.
+- **Imperium, findings.** Dismissing a finding covers the addresses and signals it was about. An address added later is checked again. A domain on the block list and child abuse material are never skipped, so take a domain off the block list to allow it.
+- **Uploads.** Uploading a file needs a verified e-mail address, as saving a page already did, and an account can send 120 files in ten minutes.
+
+### Fixed
+
+- **Signing out.** When you change your password or e-mail address, the window you do it in stays signed in on a server where BioHop and the hub share a database. A sign-out that reaches BioHop late no longer ends a sign-in you made after it.
+- **Viber.** A Viber number can be used as an icon or a button on a page. The editor offered Viber, and then every number was refused.
+- **Counts.** In Brazilian Portuguese the word after a number is plural where it should be, and the messages after an import from Linktree also fit a single link.
+- **Menu on a phone.** The closed menu is out of reach of the Tab key. When it opens, the keyboard goes into it, and back to the menu button when it closes.
+- **Installing BioHop.** start.sh stops with a message when a BioHop from before still answers, so there is never a second worker and scheduler. The installer no longer takes a hub with many commands for one that is too old.
+- **Your own server: contact.** The contact, privacy and terms pages show your own support address (SUPPORT_EMAIL, or else the sender address) and not the one of hel.ink.
+- **Your own server: the other apps.** NoteHop, FileHop, PayHop, LinkHop and PixelHop show up in the app switcher once they are installed next to BioHop, Imperium shows up for admins, and "Shorten this URL" uses the LinkHop of your server. Before, the installer switched them off. Signing out also goes past the added apps.
+- **Signing out.** A page you had begun in the setup steps no longer appears for the next person who signs in on the same tab, and the list of names from a sign-up form is no longer kept by the browser after you download it.
+- **Installing and removing BioHop.** Commands the scripts print for copying also work when the folder has a space in its name. The scripts say so when a BioHop from before still runs. Removing everything leaves your own files in the backups folder, uploads on another disk and a database that lies in the BioHop folder, and says that they stay.
+- **Share this page.** The e-mail button writes spaces in the subject as spaces, not as plus signs.
+- **Self-hosting.** A BioHop on a plain http address in your own network no longer writes https into its links. The installer, the update and the removal change the line of a setting that is in use, not a comment above it that starts with the same word.
+- **Small text.** Grey text, labels and coloured hints in the editor, on My pages, in the statistics and on the pages for a password, an age check or a PIN are dark enough to read, or light enough in the dark theme.
+- **Sign-up form on a page.** The message about a field you still have to fix stands under that field, screen readers read it out, and what you typed stays when you sent too often.
+- **Using the keyboard.** The frame that shows where you are is one clear line now, in every colour theme, on public pages of every theme and in the high contrast mode. Before, it was too pale to see on many buttons. The dialog to share a page keeps the keyboard inside, closes with Escape and brings you back to its button.
+- **Page address.** Two people who take the same address at the same moment no longer see an error page; the second one reads that it is taken. An address with an accent or a space at the end no longer opens somebody else's page.
+- **Your page.** A text without words, a goal without a target and a contact card without details no longer show visitors an empty box. The editor asks for them when you save.
+- **New page.** When a link or a social address is refused, the wizard goes back to that step, names the link and marks its field.
+- **An own server without https.** On a home network, for example at http://192.168.1.20:8002, the pages have their styles and scripts. The browser was told to fetch them over https, so the pages were bare text.
+- **Every language.** The message for a reserved page address and the lines about the other HOP apps on the About page are translated.
+- **New page.** What you say the page is for now really picks the starting look, and the phone next to it shows it. Every choice gave the same colours before.
+- **Text blocks and questions on dark or colourful pages.** Light letters now get a dark box. They stood on a nearly white one, so a text block in Sunset, Ocean, Modern or Forest and an open question in any dark theme could not be read. A countdown keeps its coloured box in every theme, and the button on a contact card has the colour of your other buttons.
+- **Editor, archiving and uploading.** Your last change to a block is saved before it goes to the archive, and "Blocks archived" counts only the blocks that really were. A file that arrives after you opened another block no longer lands in that one.
+- **Editor, a page open in two tabs.** A block that you also changed in the other tab is no longer overwritten without a word: you choose which version stays. A block that was deleted or archived in the other tab is named and no longer stops every later save.
+- **Editor, slow or broken connection.** Nothing you change gets lost any more. A new block you edit or delete while it is still being saved stays edited or deleted, and is never made twice. Without a connection the editor says so in your language, keeps your changes and saves them by itself once the connection is back.
+- **Editor, buttons for a platform.** A phone or SMS button can be saved again: the editor refused the number it had just accepted. Addresses BioHop did not know are accepted too, for example WhatsApp groups and channels, threads.com, Amazon shops in every country, and short links such as amzn.to, pin.it and lin.ee.
+- **Statistics of a page.** "Where they came from" counts every click of the period. It stopped at the newest 3,000. The percentages under top links and top countries are shares of all clicks; before, they were shares of the ten rows shown. The chart and the lists are now about the same days. Numbers and dates follow your language here and on the list of your pages.
+- **Counting visits and clicks.** A chat app or a monitor that only asks for the headers of a page or a link is no longer counted as a visitor.
+- **Pictures you upload.** Every picture now loses the GPS position, the camera data and other notes in the file before it is stored. A small picture that BioHop kept as you sent it, an animated GIF and a QR logo still had them, so anybody could read where a phone photo was taken. Pictures that are already online are cleaned with the command bio:strip-picture-data.
+- **Photos taken sideways.** They stand upright on every server, also on one without PHP's exif extension, and mirrored photos too.
+- **Running install.sh again on your own server.** It keeps the name, the port, the address, the hub and the database, unless you give a flag. Before, install.sh --yes on a BioHop that belonged to a hub installed a second, empty hub and connected BioHop to that one, so people could no longer reach their pages. An option without its value gets a clear message, and the check at the start now also looks for the PHP extensions gd and intl, which the packages need.
+- **Trying BioHop with start.sh.** Uploads have the same limits as on a real server (10 MB for a picture in a block). They stopped at 2 MB.
+- **Removing BioHop from your own server.** uninstall.sh --purge no longer says that it deletes the database file. That file is the hub's, and it was never deleted. Older copies of .env, which hold the same secrets, are deleted now. The .gitignore files in the storage folders stay, so update.sh still works afterwards.
+- **Running it yourself, one database for several apps.** The hub, LinkHop and BioHop took jobs from the same queue, so BioHop could take a message of the hub that it cannot read, and the message was lost. BioHop has its own queue now ("biohop", DB_QUEUE), and takes over what still waits in the old one. If your worker runs with --queue=default, change that to --queue=biohop.
+- **Imperium, restoring an account.** Restoring an account the automatic check had suspended now works in every HOP app, and its pages are online again. It only worked in the apps that share a database with the hub, and the pages stayed offline.
+- **Pages a moderator removed.** The address of such a page is closed to everybody for 90 days. It was free at once, so somebody else could take it and catch the visitors of the old page.
+- **Form webhooks, product details and Linktree import.** An address on a private network can no longer be reached in roundabout ways: shared address space (100.64.0.0/10), test networks and IPv6 addresses that carry a private IPv4 address are refused too.
+- **Features.** The label of the button "Create your bio" can be read again. It was violet on violet.
+- **Editor, page name.** The name and address of the page stay readable on narrow laptop windows. The buttons beside them used to push both away.
+- **Forms on your page.** What a visitor still has to fix is shown in the text colour of the block. It was pale pink, which nobody could read on a light block.
+- **Tracking on a page.** Google Analytics also counts visitors from Europe who allowed it. The page's own security rules blocked Google's regional addresses.
+- **Editor, saving.** An emptied colour or option goes back to its default, and a date far in the future or a very long custom CSS is refused with a message. These saves used to fail with a server error.
+- **Statistics.** Clicks from portable media players are counted.
+- **Statistics.** The page says which numbers count since the page was made and which cover the last 7 or 30 days. Country names and dates are in your language, and a block without a title is called by its kind.
+- **Product block, fetching details.** Prices, names and pictures are found on more shops. One wrong address no longer stops everybody from fetching from that shop for ten minutes.
+- **Tracking question on a page.** A visitor's answer holds for the trackers it was given for. When the owner adds another one, the visitor is asked again.
+- **Wizard.** The preview shows the name a link will really get, and an expired session is explained.
+- **Editor, "too many requests".** The message is in your language and says how many seconds to wait. The PixelHop button no longer disappears after it.
+- **Statistics.** A click counts even when the browser sends a very long or broken address of the page it came from.
+- **Public page.** A link button without an address is no longer shown. The editor marks such a block with "No address yet" and refuses to add a new one without an address.
+- **Wizard, new page, import and rename.** An address that is too short is refused as soon as you type it, with the number of characters it needs.
+- **Editor, Versions.** Bringing back a version also brings back its pictures. They used to be deleted as soon as the page stopped using them.
+- **Editor, Build tab.** A closed collection moves together with its blocks. A new collection stays open after it is saved, and one that takes in another block opens, so no block disappears from the list.
+- **Linktree import.** Titles with quotes and special characters come over correctly, a file that is not a picture is refused, and the import stops at the number of blocks a page can have and tells you.
+- **Wizard and Linktree import.** When the connection breaks off halfway, no half-finished page stays behind.
+- **Deleting a page or an account.** Cover, share picture, favicon and wallpaper are deleted too, unless a copy of the page still uses them.
+- **Editor, uploads.** A picture that is too large is refused with the real limit in every place where you can upload one.
+- **Goal bar.** The preview shows units such as "pcs" the way the page does, and no longer as a currency.
+- **My pages.** The greeting follows the clock of your device.
+- **Pictures and files.** A picture that a page still uses is never deleted, wherever it is used. Saving a page could delete its QR code logo or a carousel picture, also when a copy of the page used the same file.
+- **Sign-up forms.** After sending the form, the visitor sees the thank-you message, or what needs to be corrected. Both could get lost on hel.ink.
+- **Pages with a password or content warning.** A click on a block opens it right away. Before, the visitor saw the password or the warning a second time.
+- **Editor, Privacy.** Password protection switches on once you type a password, and the editor says so until then. It could be on without a password while the page stayed open to everybody.
+- **Share window.** "Save QR" works again.
+- **Editor.** The switches keep their shape on a phone.
+- **Editor, new blocks.** Animations you choose for a new block are kept at the first save.
+- **Payment block.** An amount that cannot be used says exactly why, for example that Solana takes at most 9 decimals, and the editor shows the amount when it is rounded. The rules are the same as in PayHop.
+- **Editor, wizard and statistics.** Every label, message, dialog and hint is in your language. Many were only in English.
+- **Editor, commands.** "Toggle dark mode" works in every language, not only in English.
+- **Search engines.** A page with a password is no longer listed in the sitemap.
+- **Reports.** A report about a page stays with that page when its address changes.
+- **Limits and bans on IPv6.** Password tries, form entries, abuse reports and bans now count a whole IPv6 connection (its /64). Before, one connection could use a new address for every try. Bans that already exist cover the connection they were made for. Nothing changes for IPv4.
+- **Editor, imports and lookups.** Moving blocks around, fetching a product and importing a page each have their own limit now. They shared one counter, so sorting your blocks could stop an import with "Too many requests".
+- **Polls and forms.** Votes and entries are counted per page, so a busy page no longer uses up a visitor's tries on another one. One network can add at most 100 votes to a poll and 50 entries to a form in a day. Until now a visitor could vote again and again by changing the name of the browser, and one address could fill a form in a week. A full form says so on the Manage page and in the editor.
+- **Blocks and pages a moderator switched off.** A block a moderator switched off stays off: the editor, the Manage page, an older version, a copy of the page, the wizard and an import cannot bring it back, and its address or text cannot be used again in another block of the same account. A page marked as adult or sensitive by a moderator keeps that warning; you can raise it, not lower it. My pages and the editor say what was switched off and why. What you switch off yourself is still yours to switch on.
+- **Pages a moderator took down.** Such a page no longer sends its visitors to the address set under "While unpublished, send visitors to".
+- **Imperium.** Enabling a block or publishing a page gives back what the owner had: a block or page the owner had off before the moderator stepped in stays off. Blocks switched off by a moderator are never deleted by the cleanup after 30 days.
+- **Uploads.** Files of a deleted account are removed also when its pages were gone before BioHop heard about it. A picture named only in custom CSS or an HTML block is no longer deleted together with another block that used it.
+
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 
 The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.

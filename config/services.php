@@ -35,11 +35,20 @@ return [
         ],
     ],
 
-    // GeoIP for click analytics (country only). The local database is tried first, then the free web APIs.
-    // Put GeoLite2-City.mmdb (and optionally GeoLite2-ASN.mmdb) from MaxMind or DB-IP Lite in storage/app.
+    // Services that are given a visitor's IP address, one switch each, off by default (App\Support\OutsideLookups).
+    // They say where a visitor is and are asked only when the local database has no answer.
+    'visitor_lookups' => [
+        'freeipapi' => env('SEND_VISITOR_IP_TO_FREEIPAPI', false),
+        'ipapico' => env('SEND_VISITOR_IP_TO_IPAPI_CO', false),
+        'ipinfo' => env('SEND_VISITOR_IP_TO_IPINFO', false),
+        'abstractapi' => env('SEND_VISITOR_IP_TO_ABSTRACTAPI', false),
+    ],
+
+    // The country for click statistics and link rules, when Cloudflare is not in front to name it. The file comes from
+    // php artisan geolite:update (DB-IP Lite, or MaxMind GeoLite2 with a license key). A path of your own, such as the
+    // file LinkHop keeps on the same server, is read and never written.
     'geolite' => [
-        // false: never ask a web service; the country stays empty unless the local database answers.
-        'web_providers' => (bool) env('GEOIP_WEB_PROVIDERS', true),
+        'license_key' => env('GEOLITE_LICENSE_KEY'),
         'city_db' => env('GEOLITE_CITY_DB') ?: storage_path('app/GeoLite2-City.mmdb'),
         'asn_db' => env('GEOLITE_ASN_DB') ?: storage_path('app/GeoLite2-ASN.mmdb'),
     ],
@@ -53,6 +62,7 @@ return [
     ],
 
     'turnstile' => [
+        'enabled' => (bool) env('TURNSTILE_ENABLED', true),
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],

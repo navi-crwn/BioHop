@@ -97,6 +97,20 @@ class Webhooks
         $d->save();
     }
 
+    /** A stored reason in the language of whoever reads the list; it is stored in English, often by the scheduler. */
+    public static function errorText(?string $error): ?string
+    {
+        if (preg_match('/^The receiver answered (\d+)$/', (string) $error, $m)) {
+            return __('The receiver answered :code', ['code' => $m[1]]);
+        }
+
+        return match ($error) {
+            'Address not allowed' => __('Address not allowed'),
+            'Could not connect' => __('Could not connect'),
+            default => $error,
+        };
+    }
+
     /** Called by the scheduler every minute: the tries that are due. */
     public static function retryDue(int $limit = 50): int
     {

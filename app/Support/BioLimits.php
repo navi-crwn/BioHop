@@ -20,6 +20,8 @@ final class BioLimits
         'bio.max_pages_per_user' => ['max_pages', 'int', 1, 100],
         'bio.max_blocks_per_page' => ['max_blocks', 'int', 1, 500],
         'bio.allow_custom_css' => ['allow_custom_css', 'bool', 0, 1],
+        'bio.upload_total_mb' => ['upload_total_mb', 'int', 0, 100000],
+        'bio.sweep_uploads' => ['sweep_uploads', 'bool', 0, 1],
     ];
 
     /** The value for a setting key: stored, else the configured default. */

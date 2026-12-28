@@ -62,3 +62,20 @@ test('the editor endpoint fills from a shop, keeps the picture in our own storag
     $other = User::factory()->create();
     $this->actingAs($other)->postJson('/bio/metap/links/fetch-meta', ['url' => 'https://shop.example/p/1'])->assertForbidden();
 });
+
+test('product data in any of its usual shapes is read', function () {
+    $ld = fn (string $json) => ProductMeta::parse('<html><head><script type="application/ld+json">'.$json.'</script></head></html>', 'https://s.example/p');
+    expect($ld('{"@type":"Product","name":["Tote","Bag"],"description":{"@value":"Canvas"},"image":{"@type":"ImageObject","url":"https://s.example/o.jpg"},"offers":{"@type":"AggregateOffer","lowPrice":12,"priceCurrency":"EUR"}}'))
+        ->toBe(['title' => 'Tote', 'description' => 'Canvas', 'image' => 'https://s.example/o.jpg', 'price' => 12.0, 'currency' => 'EUR'])
+        ->and($ld('{"@type":["Product"],"name":"Mug","image":[{"@type":"ImageObject","contentUrl":"/m.jpg"}],"offers":[{"price":["7.50"],"priceCurrency":["USD"]}]}'))
+        ->toBe(['title' => 'Mug', 'description' => null, 'image' => 'https://s.example/m.jpg', 'price' => 7.5, 'currency' => 'USD'])
+        ->and($ld('{"@graph":"broken"}')['title'])->toBeNull()
+        ->and($ld('{"@type":"Product","name":{"x":{"y":1}},"offers":"none"}')['price'])->toBeNull();
+});
+
+test('one wrong address does not close a shop for everybody, a shop that is down does', function (int $status, string $type, bool $closed) {
+    Http::fake(['shop.example/wrong' => Http::response('x', $status, ['Content-Type' => $type]), 'shop.example/p/1' => Http::response(SHOP_HTML, 200, ['Content-Type' => 'text/html'])]);
+    expect(fn () => ProductMeta::fetch('https://shop.example/wrong'))->toThrow(RuntimeException::class);
+    $closed ? expect(fn () => ProductMeta::fetch('https://shop.example/p/1'))->toThrow(RuntimeException::class, 'a moment ago')
+        : expect(ProductMeta::fetch('https://shop.example/p/1')['title'])->toBe('Linen shirt & more');
+})->with([[404, 'text/html', false], [410, 'text/html', false], [200, 'application/pdf', false], [403, 'text/html', true], [429, 'text/html', true], [503, 'text/html', true]]);

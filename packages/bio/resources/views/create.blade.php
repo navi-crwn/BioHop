@@ -1,8 +1,9 @@
 <x-app-layout>
-    <x-slot name="pageTitle">BioHop - New bio page</x-slot>
-    <x-page-header title="New bio page" subtitle="Share all your important links from one page.">
+    <x-slot name="pageTitle">BioHop - {{ __('New bio page') }}</x-slot>
+    @include('bio::partials.script-words')
+    <x-page-header :title="__('New bio page')" :subtitle="__('Share all your important links from one page.')">
         <x-slot name="actions">
-            <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">All bio pages</a>
+            <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">{{ __('All bio pages') }}</a>
         </x-slot>
     </x-page-header>
     <div x-data="{ notification: { show: false, message: '', type: 'success' } }" @notify="notification.show = true; notification.message = $event.detail.message; notification.type = $event.detail.type || 'success'; setTimeout(() => notification.show = false, 3000)">
@@ -10,7 +11,7 @@
         <div x-show="notification.show" x-transition 
              x-cloak
              class="glass-strong fixed right-4 top-24 z-50 rounded-xl px-4 py-3 text-sm"
-             :class="notification.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+             :class="notification.type === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
             <div class="flex items-center gap-2">
                 <svg x-show="notification.type === 'success'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 <svg x-show="notification.type === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -26,7 +27,7 @@
                         <div class="space-y-4">
                             <div>
                                 <label for="slug" class="label">
-                                    Choose Your URL <span class="text-rose-500">*</span>
+                                    {{ __('Choose your address') }} <span class="text-rose-700 dark:text-rose-400">*</span>
                                 </label>
                                 <div class="flex items-center gap-2">
                                     <span class="shrink-0 text-sm text-muted">{{ public_host() }}/b/</span>
@@ -36,32 +37,33 @@
                                         id="slug" 
                                         required
                                         value="{{ old('slug') }}"
-                                        placeholder="yourname"
+                                        placeholder="{{ __('yourname') }}"
                                         pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}"
                                         minlength="{{ \App\Support\BioLimits::slugMin(auth()->user()) }}"
                                         maxlength="20"
                                         x-model="slug"
-                                        @input.debounce.500ms="checkSlug()"
+                                        @input="slugTyped()" @input.debounce.400ms="checkSlug()"
+                                        :aria-invalid="String(available === false)" aria-describedby="slug-problem"
                                         class="input flex-1"
                                     >
                                 </div>
-                                <p class="mt-1 text-xs text-muted">Only letters and numbers ({{ \App\Support\BioLimits::slugMin(auth()->user()) }}-20 characters)</p>
+                                <p class="mt-1 text-xs text-muted">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => \App\Support\BioLimits::slugMin(auth()->user())]) }}</p>
                                 <div class="mt-2 text-sm" x-show="checking">
-                                    <span class="text-muted">Checking availability…</span>
+                                    <span class="text-muted">{{ __('Checking…') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === true" x-cloak>
-                                    <span class="text-emerald-600 dark:text-emerald-400">✓ Available!</span>
+                                    <span class="text-emerald-700 dark:text-emerald-400">✓ {{ __('Available') }}</span>
                                 </div>
                                 <div class="mt-2 text-sm" x-show="!checking && available === false" x-cloak>
-                                    <span class="text-rose-500" x-text="'✗ ' + (message || 'Already taken')">✗ Already taken</span>
+                                    <span class="text-rose-700 dark:text-rose-400" id="slug-problem" aria-live="polite" x-text="'✗ ' + (message || @js(__('Already taken')))"></span>
                                 </div>
                                 @error('slug')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
                                 <label for="title" class="label">
-                                    Page Title <span class="text-rose-500">*</span>
+                                    {{ __('Page title') }} <span class="text-rose-700 dark:text-rose-400">*</span>
                                 </label>
                                 <input 
                                     type="text" 
@@ -69,29 +71,29 @@
                                     id="title" 
                                     required
                                     value="{{ old('title') }}"
-                                    placeholder="Your Name or Brand"
+                                    placeholder="{{ __('Your name or brand') }}"
                                     maxlength="{{ \Hop\Bio\Models\BioPage::TITLE_MAX }}"
                                     class="input"
                                 >
                                 @error('title')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
                                 <label for="bio" class="label">
-                                    Bio Description
+                                    {{ __('Bio description') }}
                                 </label>
                                 <textarea 
                                     name="bio" 
                                     id="bio" 
                                     rows="3"
-                                    placeholder="Tell your visitors about yourself..."
+                                    placeholder="{{ __('Tell visitors about yourself') }}"
                                     maxlength="{{ \Hop\Bio\Models\BioPage::BIO_MAX }}"
                                     class="input"
                                 >{{ old('bio') }}</textarea>
-                                <p class="mt-1 text-xs text-muted">Maximum 155 characters</p>
+                                <p class="mt-1 text-xs text-muted">{{ __('At most 155 characters') }}</p>
                                 @error('bio')
-                                    <p class="mt-1 text-xs text-rose-500">{{ $message }}</p>
+                                    <p class="mt-1 text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                         </div>
@@ -104,23 +106,23 @@
                             </select>
                             <label class="label" for="warning_reason">{{ __('Reason (optional)') }}</label>
                             <input class="input" id="warning_reason" name="warning_reason" maxlength="255" value="{{ old('warning_reason') }}">
-                            @error('content_warning')<p class="text-xs text-rose-500">{{ $message }}</p>@enderror
-                            @error('warning_reason')<p class="text-xs text-rose-500">{{ $message }}</p>@enderror
+                            @error('content_warning')<p class="text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
+                            @error('warning_reason')<p class="text-xs text-rose-700 dark:text-rose-400">{{ $message }}</p>@enderror
                         </fieldset>
                         <div class="mt-6 flex justify-end gap-2">
-                            <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">Cancel</a>
+                            <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">{{ __('Cancel') }}</a>
                             <button 
                                 type="submit" 
                                 :disabled="available === false"
                                 class="btn-primary btn-sm disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                Create bio page
+                                {{ __('Create bio page') }}
                             </button>
                         </div>
                     </form>
                 </div>
                 <div class="glass-card p-6! lg:sticky lg:top-24">
-                    <h2 class="section-title mb-3">QR Code Preview</h2>
+                    <h2 class="section-title mb-3">{{ __('QR code preview') }}</h2>
                     <div x-data="qrGenerator()">
                         <div class="glass-inset relative mb-4 flex items-center justify-center rounded-xl p-4">
                             <div class="relative w-[200px] h-[200px]">
@@ -139,7 +141,7 @@
                                 </div>
                                 <template x-if="!hasSlug">
                                     <div class="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-900/50 backdrop-blur-xs">
-                                        <p class="text-xs font-medium text-white">Enter an address</p>
+                                        <p class="text-xs font-medium text-white">{{ __('Enter an address') }}</p>
                                     </div>
                                 </template>
                                 <template x-if="generating">
@@ -155,11 +157,11 @@
                         <div class="space-y-3">
                             <div>
                                 <label class="label">
-                                     Logo
+                                     {{ __('Logo') }}
                                 </label>
                                 <div class="flex items-center gap-2">
                                     <input 
-                                        type="file" aria-label="Upload QR logo" 
+                                        type="file" aria-label="{{ __('Upload QR logo') }}" 
                                         accept="image/png,image/jpeg,image/gif"
                                         @change="uploadLogo($event)"
                                         class="block w-full text-xs text-muted file:mr-2 file:rounded-sm file:border-0 file:bg-indigo-500/15 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-indigo-700 hover:file:bg-indigo-500/25 dark:file:text-indigo-300"
@@ -170,7 +172,7 @@
                                         @click="removeLogo()"
                                         class="rounded-sm bg-red-100 px-2 py-1.5 text-xs text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400"
                                     >
-                                        Remove
+                                        {{ __('Remove') }}
                                     </button>
                                 </div>
                             </div>
@@ -180,7 +182,7 @@
                                     @click="openColors = !openColors"
                                     data-tile class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-slate-500/10"
                                 >
-                                    <span>Colors (Dots & Background)</span>
+                                    <span>{{ __('Colors (dots and background)') }}</span>
                                     <svg 
                                         class="h-4 w-4 transition-transform" 
                                         :class="{ 'rotate-180': openColors }"
@@ -194,16 +196,16 @@
                                 <div x-show="openColors" x-collapse class="px-3 pb-3 space-y-4">
                                     <div>
                                         <label class="label">
-                                            Dots Color
+                                            {{ __('Dot color') }}
                                         </label>
                                         <div class="flex flex-wrap gap-2">
-                                            <button aria-label="Black" type="button" @click="setColor('#000000')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#000000' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #000000;"></button>
-                                            <button aria-label="Blue" type="button" @click="setColor('#1E40AF')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#1E40AF' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #1E40AF;"></button>
-                                            <button aria-label="Red" type="button" @click="setColor('#EF4444')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#EF4444' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #EF4444;"></button>
-                                            <button aria-label="Green" type="button" @click="setColor('#10B981')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#10B981' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #10B981;"></button>
-                                            <button aria-label="Purple" type="button" @click="setColor('#8B5CF6')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#8B5CF6' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #8B5CF6;"></button>
+                                            <button aria-label="{{ __('Black') }}" type="button" @click="setColor('#000000')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#000000' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #000000;"></button>
+                                            <button aria-label="{{ __('Blue') }}" type="button" @click="setColor('#1E40AF')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#1E40AF' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #1E40AF;"></button>
+                                            <button aria-label="{{ __('Red') }}" type="button" @click="setColor('#EF4444')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#EF4444' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #EF4444;"></button>
+                                            <button aria-label="{{ __('Green') }}" type="button" @click="setColor('#10B981')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#10B981' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #10B981;"></button>
+                                            <button aria-label="{{ __('Purple') }}" type="button" @click="setColor('#8B5CF6')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': qrColor === '#8B5CF6' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-all shadow-xs" style="background-color: #8B5CF6;"></button>
                                             <div class="relative" x-data="{ showColorPicker: false }">
-                                                <button aria-label="Custom color" type="button" @click="showColorPicker = !showColorPicker" class="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-slate-300 bg-linear-to-br from-red-500 via-yellow-500 to-blue-500 hover:scale-110 transition-all shadow-xs">
+                                                <button aria-label="{{ __('Custom color') }}" type="button" @click="showColorPicker = !showColorPicker" class="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-slate-300 bg-linear-to-br from-red-500 via-yellow-500 to-blue-500 hover:scale-110 transition-all shadow-xs">
                                                     <svg class="h-5 w-5 text-white drop-shadow-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
                                                 </button>
                                                 <div x-show="showColorPicker" @click.away="showColorPicker = false" class="glass-strong absolute left-0 top-12 z-10 rounded-xl p-2">
@@ -214,16 +216,16 @@
                                     </div>
                                     <div>
                                         <label class="label">
-                                            Background Color
+                                            {{ __('Background color') }}
                                         </label>
                                         <div class="flex flex-wrap gap-2">
-                                            <button aria-label="White background" type="button" @click="updateBgColor('#ffffff')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#ffffff' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #ffffff;"></button>
-                                            <button aria-label="Gray background" type="button" @click="updateBgColor('#F3F4F6')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#F3F4F6' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #F3F4F6;"></button>
-                                            <button aria-label="Yellow background" type="button" @click="updateBgColor('#FEF3C7')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#FEF3C7' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #FEF3C7;"></button>
-                                            <button aria-label="Light blue background" type="button" @click="updateBgColor('#DBEAFE')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#DBEAFE' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #DBEAFE;"></button>
-                                            <button aria-label="Light red background" type="button" @click="updateBgColor('#FEE2E2')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#FEE2E2' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #FEE2E2;"></button>
+                                            <button aria-label="{{ __('White') }}" type="button" @click="updateBgColor('#ffffff')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#ffffff' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #ffffff;"></button>
+                                            <button aria-label="{{ __('Gray') }}" type="button" @click="updateBgColor('#F3F4F6')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#F3F4F6' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #F3F4F6;"></button>
+                                            <button aria-label="{{ __('Yellow') }}" type="button" @click="updateBgColor('#FEF3C7')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#FEF3C7' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #FEF3C7;"></button>
+                                            <button aria-label="{{ __('Light blue') }}" type="button" @click="updateBgColor('#DBEAFE')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#DBEAFE' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #DBEAFE;"></button>
+                                            <button aria-label="{{ __('Light red') }}" type="button" @click="updateBgColor('#FEE2E2')" :class="{ 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-transparent': bgColor === '#FEE2E2' }" class="h-10 w-10 rounded-lg border-2 border-slate-400/40 hover:scale-110 transition-transform shadow-xs" style="background-color: #FEE2E2;"></button>
                                             <div class="relative" x-data="{ showBgPicker: false }">
-                                                <button aria-label="Custom background color" type="button" @click="showBgPicker = !showBgPicker" class="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-slate-300 bg-linear-to-br from-pink-500 via-purple-500 to-indigo-500 hover:scale-110 transition-all shadow-xs">
+                                                <button aria-label="{{ __('Custom color') }}" type="button" @click="showBgPicker = !showBgPicker" class="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-slate-300 bg-linear-to-br from-pink-500 via-purple-500 to-indigo-500 hover:scale-110 transition-all shadow-xs">
                                                     <svg class="h-5 w-5 text-white drop-shadow-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
                                                 </button>
                                                 <div x-show="showBgPicker" @click.away="showBgPicker = false" class="glass-strong absolute left-0 top-12 z-10 rounded-xl p-2">
@@ -240,7 +242,7 @@
                                     @click="openStyles = !openStyles"
                                     data-tile class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-slate-500/10"
                                 >
-                                    <span>Styles (Dots & Corners)</span>
+                                    <span>{{ __('Shapes (dots and corners)') }}</span>
                                     <svg 
                                         class="h-4 w-4 transition-transform" 
                                         :class="{ 'rotate-180': openStyles }"
@@ -254,34 +256,34 @@
                                 <div x-show="openStyles" x-collapse class="px-3 pb-3 space-y-4">
                                     <div>
                                         <label class="label">
-                                            Dots Style
+                                            {{ __('Dot style') }}
                                         </label>
                                         <div class="grid grid-cols-5 gap-2">
-                                            <button type="button" @click="updateDotsType('rounded-sm')" :class="dotsType === 'rounded-sm' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Round</button>
-                                            <button type="button" @click="updateDotsType('dots')" :class="dotsType === 'dots' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Dots</button>
-                                            <button type="button" @click="updateDotsType('classy')" :class="dotsType === 'classy' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Classy</button>
-                                            <button type="button" @click="updateDotsType('square')" :class="dotsType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Square</button>
-                                            <button type="button" @click="updateDotsType('extra-rounded')" :class="dotsType === 'extra-rounded' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Extra</button>
+                                            <button type="button" @click="updateDotsType('rounded-sm')" :class="dotsType === 'rounded-sm' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Rounded') }}</button>
+                                            <button type="button" @click="updateDotsType('dots')" :class="dotsType === 'dots' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Dots') }}</button>
+                                            <button type="button" @click="updateDotsType('classy')" :class="dotsType === 'classy' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Classy') }}</button>
+                                            <button type="button" @click="updateDotsType('square')" :class="dotsType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Square') }}</button>
+                                            <button type="button" @click="updateDotsType('extra-rounded')" :class="dotsType === 'extra-rounded' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Extra') }}</button>
                                         </div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-4">
                                         <div>
                                             <label class="label">
-                                                Corner Square
+                                                {{ __('Corner frame') }}
                                             </label>
                                             <div class="grid grid-cols-3 gap-2">
-                                                <button type="button" @click="updateCornerSquare('dot')" :class="cornerSquareType === 'dot' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">Dot</button>
-                                                <button type="button" @click="updateCornerSquare('square')" :class="cornerSquareType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">Sqr</button>
-                                                <button type="button" @click="updateCornerSquare('extra-rounded')" :class="cornerSquareType === 'extra-rounded' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">Ext</button>
+                                                <button type="button" @click="updateCornerSquare('dot')" :class="cornerSquareType === 'dot' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">{{ __('Dot') }}</button>
+                                                <button type="button" @click="updateCornerSquare('square')" :class="cornerSquareType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">{{ __('Square') }}</button>
+                                                <button type="button" @click="updateCornerSquare('extra-rounded')" :class="cornerSquareType === 'extra-rounded' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-2 py-2 text-xs font-medium transition-all">{{ __('Extra') }}</button>
                                             </div>
                                         </div>
                                         <div>
                                             <label class="label">
-                                                Corner Dot
+                                                {{ __('Corner dot') }}
                                             </label>
                                             <div class="grid grid-cols-2 gap-2">
-                                                <button type="button" @click="updateCornerDot('dot')" :class="cornerDotType === 'dot' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Dot</button>
-                                                <button type="button" @click="updateCornerDot('square')" :class="cornerDotType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">Square</button>
+                                                <button type="button" @click="updateCornerDot('dot')" :class="cornerDotType === 'dot' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Dot') }}</button>
+                                                <button type="button" @click="updateCornerDot('square')" :class="cornerDotType === 'square' ? 'bg-indigo-600 text-white' : 'bg-slate-500/10 text-muted hover:text-ink'" class="rounded-lg px-3 py-2 text-xs font-medium transition-all">{{ __('Square') }}</button>
                                             </div>
                                         </div>
                                     </div>
@@ -291,16 +293,16 @@
                             <div class="mt-4">
                                 <button 
                                     type="button" 
-                                    @click="syncSettings(); $dispatch('notify', { message: 'QR Settings Applied', type: 'success' })"
+                                    @click="syncSettings(); $dispatch('notify', { message: $tr('QR design saved'), type: 'success' })"
                                     class="btn-primary btn-sm"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                     </svg>
-                                    Set QR Code
+                                    {{ __('Save QR design') }}
                                 </button>
                                 <p class="mt-2 text-center text-xs text-muted">
-                                    Click to ensure your QR design is saved before creating the page.
+                                    {{ __('Save the design before you create the page.') }}
                                 </p>
                             </div>
                         </div>
@@ -309,31 +311,32 @@
             </div>
         </div>
     </div>
+    @include('bio::partials.slug-rule')
     <script nonce="{{ Vite::cspNonce() }}">
         function slugChecker() {
             return {
-                slug: '',
+                slug: @js(old('slug', '')), // a refused form comes back with the address that was typed
                 checking: false,
                 available: null,
                 message: '',
-                checkSlug() {
-                    if (this.slug.length < {{ \App\Support\BioLimits::slugMin(auth()->user()) }}) {
-                        this.available = null;
-                        return;
-                    }
-                    this.checking = true;
-                    fetch(`/bio/check-slug?slug=${this.slug}`)
-                        .then(response => response.json())
-                        .then(data => {
-                            this.available = data.available;
-                            this.message = data.message || '';
-                            this.checking = false;
-                            if (data.available) {
-                                window.dispatchEvent(new CustomEvent('slug-available', { 
-                                    detail: { slug: this.slug } 
-                                }));
-                            }
-                        });
+                turn: 0,
+                // What the address lacks is said while it is typed; "is it free?" once the typing stops.
+                slugTyped() {
+                    const problem = bioSlug.problem(this.slug);
+                    this.turn++;
+                    this.available = problem ? false : null;
+                    this.message = problem;
+                    this.checking = !problem && this.slug.trim() !== '';
+                },
+                async checkSlug() {
+                    const turn = ++this.turn, slug = bioSlug.clean(this.slug);
+                    this.checking = !bioSlug.problem(slug) && slug !== '';
+                    const answer = await bioSlug.check(slug);
+                    if (turn !== this.turn) return; // typed on meanwhile
+                    this.available = answer.available;
+                    this.message = answer.message;
+                    this.checking = false;
+                    if (answer.available) window.dispatchEvent(new CustomEvent('slug-available', { detail: { slug } }));
                 }
             };
         }
@@ -385,10 +388,11 @@
                 uploadLogo(event) {
                     const file = event.target.files[0];
                     if (!file) return;
-                    if (file.size > 1024 * 1024) {
+                    if (file.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['logo'] }}) {
                         const notification = document.createElement('div');
                         notification.className = 'fixed top-4 right-4 z-50 rounded-lg bg-red-600 p-4 text-white shadow-2xl';
-                        notification.innerHTML = '<p class="font-medium">⚠ File size must be less than 1MB</p>';
+                        notification.setAttribute('role', 'alert');
+                        notification.textContent = @js(\Hop\Bio\Support\UploadLimits::message('logo'));
                         document.body.appendChild(notification);
                         setTimeout(() => notification.remove(), 3000);
                         return;

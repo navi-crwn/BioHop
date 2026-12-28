@@ -24,7 +24,7 @@ test('the editor marks the end of a collection and explains what belongs to it',
     $css = file_get_contents(base_path('resources/css/editor.css'));
     $editor = file_get_contents(base_path('packages/bio/resources/views/editor/index.blade.php'));
 
-    expect($links)->toContain(":data-collection-end=\"collectionOf(idx) ? 'End of ' +")
+    expect($links)->toContain(':data-collection-end="collectionEnd(idx)"')
         // the block row's class binding stays one attribute (a stray quote broke every block row's Alpine binding)
         ->toContain(':class="{ \'opacity-50\': item && !item.is_active')->not->toContain('=""{')
         ->and($css)->toContain('.block-item.in-collection.is-last-member::after { content: attr(data-collection-end)')

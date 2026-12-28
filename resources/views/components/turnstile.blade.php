@@ -1,16 +1,18 @@
-{{-- Cloudflare Turnstile for a form whose x-data includes turnstileForm(siteKey). --}}
-@props(['size' => 'normal'])
-@if (config('services.turnstile.site_key'))
+{{-- Cloudflare Turnstile for a form whose x-data includes turnstileForm(siteKey). Without a widget (no keys, or switched off)
+     only the messages are left: a refusal is never silent. problem: the classes of the messages. --}}
+@props(['size' => 'normal', 'problem' => 'text-rose-700 dark:text-rose-400'])
+@if (\App\Services\TurnstileService::missing())
+    <p {{ $attributes->merge(['class' => 'text-sm '.$problem]) }} role="alert">{{ \App\Services\TurnstileService::message() }}</p>
+@elseif (\App\Services\TurnstileService::siteKey())
     @once
         <script nonce="{{ Vite::cspNonce() }}" id="turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     @endonce
     <div {{ $attributes }}>
         <div x-ref="captcha" data-size="{{ $size }}"></div>
-        <p x-cloak x-show="status === 'error'" class="mt-2 text-sm text-rose-500" role="alert">
-            Security check could not load.
-            <button type="button" class="font-semibold underline" @click="retry()">Try again</button>
+        <p x-cloak x-show="status === 'error'" class="mt-2 text-sm {{ $problem }}" role="alert">
+            {{ __('Security check could not load.') }}
+            <button type="button" class="font-semibold underline" @click="retry()">{{ __('Try again') }}</button>
         </p>
-        @error('turnstile')<p class="mt-2 text-sm text-rose-500">{{ $message }}</p>@enderror
         <input type="hidden" name="cf-turnstile-response" :value="token">
     </div>
 @endif

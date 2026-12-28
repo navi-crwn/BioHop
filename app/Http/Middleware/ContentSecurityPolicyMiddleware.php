@@ -41,7 +41,8 @@ class ContentSecurityPolicyMiddleware
             "img-src 'self' data: https: blob: https://www.google-analytics.com https://www.facebook.com".self::plainHttpPixelHop(),
             "media-src 'self'{$assets}",
             "font-src 'self'{$assets} https://hel.ink data:",
-            "connect-src 'self'{$assets} data: blob: https://challenges.cloudflare.com https://www.google-analytics.com https://analytics.google.com https://www.facebook.com https://analytics.tiktok.com",
+            // Google counts visitors from Europe at region1.google-analytics.com and the like
+            "connect-src 'self'{$assets} data: blob: https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://analytics.tiktok.com",
             "frame-src 'self' {$publicHost} https://challenges.cloudflare.com https://maps.google.com https://www.google.com https://youtube.com ".implode(' ', BioEmbed::FRAME_HOSTS),
             "object-src 'none'",
             "base-uri 'self'",
@@ -49,7 +50,9 @@ class ContentSecurityPolicyMiddleware
             // form-action applies to every redirect after a form post, so every HOP host is allowed.
             "form-action 'self' ".self::chainOrigins($hub),
             $embed ? "frame-ancestors 'self' ".self::hopOrigins($hub) : ($isPreviewRoute ? "frame-ancestors 'self'" : "frame-ancestors 'none'"),
-            'upgrade-insecure-requests',
+            // On a home network without https (http://192.168.1.20:8002) this would ask for every style and script over
+            // https, and the page would stay bare.
+            ...($request->isSecure() || str_starts_with(strtolower((string) config('app.url')), 'https://') ? ['upgrade-insecure-requests'] : []),
         ];
         $response->headers->set('Content-Security-Policy', implode('; ', $csp));
         $response->headers->set('X-Content-Type-Options', 'nosniff');

@@ -150,14 +150,13 @@
 .bx-story-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 76px); align-items: center; }
 .bx-story .bx-head { margin-bottom: 18px; }
 .bx-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; counter-reset: bxs; }
-.bx-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; padding: 11px 14px; border-radius: 14px; border: 1px solid transparent; transition: opacity .35s, background .35s, border-color .35s; }
+.bx-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 12px; padding: 11px 14px; border-radius: 14px; border: 1px solid transparent; transition: background .35s, border-color .35s; }
 .bx-steps li::before { content: counter(bxs); counter-increment: bxs; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--home-line); font: 600 11px var(--h-mono); color: var(--home-muted); transition: background .35s, color .35s; }
 .bx-steps li b { font-size: 16px; }
 .bx-steps li span { grid-column: 2; color: var(--home-muted); font-size: 14px; line-height: 1.55; }
-.bx-motion .bx-steps li { opacity: .45; }
-.bx-motion .bx-steps li.done { opacity: .75; }
+.bx-motion .bx-steps li:not(.on) b { color: var(--home-muted); }
 .bx-motion .bx-steps li.done::before { content: "✓"; background: #a855f722; color: #a855f7; border-color: transparent; }
-.bx-motion .bx-steps li.on { opacity: 1; background: var(--home-panel); border-color: var(--home-line); box-shadow: 0 16px 40px -32px #7c3aed; }
+.bx-motion .bx-steps li.on { background: var(--home-panel); border-color: var(--home-line); box-shadow: 0 16px 40px -32px #7c3aed; }
 .bx-motion .bx-steps li.on::before { background: var(--home-text); color: var(--home-panel); }
 .bx-story-vis { min-width: 0; }
 .bx-addr { display: flex; align-items: center; gap: 10px; max-width: 420px; margin: 0 auto 18px; padding: 10px 16px; border: 1px solid var(--home-line); border-radius: 99px; background: var(--home-panel); font: 13px var(--h-mono); }

@@ -10,7 +10,8 @@ interface UrlSafety
 {
     public const WEB_SCHEMES = ['http', 'https'];
 
-    public const BIO_SCHEMES = ['http', 'https', 'mailto', 'tel', 'sms'];
+    /** What a button or an icon on a page may open. Viber has no web address for a chat, only its own scheme. */
+    public const BIO_SCHEMES = ['http', 'https', 'mailto', 'tel', 'sms', 'viber'];
 
     /** Why the URL (and the text around it) may not be published, or null when it may. */
     public function rejectionReason(?string $url, string $text = '', array $schemes = self::WEB_SCHEMES): ?string;

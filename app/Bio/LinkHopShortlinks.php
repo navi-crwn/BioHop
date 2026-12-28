@@ -3,22 +3,34 @@
 namespace App\Bio;
 
 use App\Models\LinkHopToken;
+use App\Models\User;
+use Hop\Auth\ApiLimits;
 use Hop\Auth\Models\ApiToken;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
- * The bio package's ShortlinkCreator, backed by LinkHop's API. The member's
- * service token is created on first use (hop/auth ApiToken::generate, scope
- * link:create, name "BioHop") and remembered in bio_linkhop_tokens; a token
- * revoked at the hub (401), or one without a scope BioHop now needs (403), is
- * deleted and replaced once and the call retried.
+ * The bio package's ShortlinkCreator, backed by LinkHop's API. BioHop makes one
+ * key per member on first use (scopes link:create and link:read, name "BioHop",
+ * api_tokens.service = biohop, so it is not one of the keys a person may have)
+ * and keeps it in bio_linkhop_tokens. A key revoked at the hub (401), or one
+ * without a scope BioHop now needs (403), is deleted and replaced once and the
+ * call retried. There is never more than one: see token() and forget().
  */
 class LinkHopShortlinks implements ShortlinkCreator
 {
     public const TOKEN_NAME = 'BioHop';
 
     public const SCOPES = ['link:create', 'link:read'];
+
+    /** api_tokens.service of BioHop's keys: the hub lists them as made by BioHop. The column comes from a hub migration. */
+    public const SERVICE = 'biohop';
+
+    /** What keys made before that column got as rate_limit. A person's key never has it, so it also tells BioHop's old keys apart. */
+    private const OLD_RATE_LIMIT = 300;
 
     public function __construct(private readonly LinkHopClient $client) {}
 
@@ -42,37 +54,76 @@ class LinkHopShortlinks implements ShortlinkCreator
     private function withToken(Authenticatable $user, callable $call): mixed
     {
         $userId = (int) $user->getAuthIdentifier();
+        $token = $this->token($userId);
         try {
-            return $call($this->token($userId));
+            return $call($token);
         } catch (LinkHopTokenRejected) {
-            $this->forget($userId);
-
-            return $call($this->token($userId));
+            return $call($this->token($userId, $token));
         }
     }
 
-    /** Drops the member's stored token and its api_tokens row, so a refused token never lingers in their token list. */
-    private function forget(int $userId): void
+    /**
+     * The member's plain key, made now if there is none, if the hub revoked it, or if LinkHop refused it ($refused).
+     * The row of the member is locked while it is made: two requests at once end up with the same key, and a key that
+     * cannot be kept is not left behind in api_tokens.
+     */
+    private function token(int $userId, ?string $refused = null): string
     {
-        foreach (LinkHopToken::where('user_id', $userId)->get() as $row) {
-            ApiToken::whereKey($row->api_token_id)->where('user_id', $userId)->where('name', self::TOKEN_NAME)->delete();
-            $row->delete();
+        if ($refused === null && ($token = $this->stored($userId)) !== null) {
+            return $token;
         }
+
+        return DB::transaction(function () use ($userId, $refused) {
+            User::whereKey($userId)->lockForUpdate()->first();
+            $token = $this->stored($userId);
+            if ($token !== null && $token !== $refused) {
+                return $token; // another request made it in the meantime
+            }
+            $this->forget($userId);
+            $made = ApiToken::generate($userId, self::TOKEN_NAME, scopes: self::SCOPES, service: self::SERVICE);
+            LinkHopToken::create(['user_id' => $userId, 'api_token_id' => $made['model']->id, 'token' => $made['plain_token']]);
+
+            return $made['plain_token'];
+        });
     }
 
-    /** The member's plain service token, made now if there is none (or the api_tokens row is gone). */
-    private function token(int $userId): string
+    /** The key BioHop holds, or null when there is none that works. Brings a key from before the service column up to date. */
+    private function stored(int $userId): ?string
     {
         $row = LinkHopToken::with('apiToken')->where('user_id', $userId)->first();
-        if ($row && $row->apiToken && $row->apiToken->isValid()) {
-            return $row->token;
+        $key = $row?->apiToken;
+        if (! $key || ! $key->isValid()) {
+            return null;
         }
-        if ($row) {
-            $this->forget($userId);
+        try {
+            $plain = $row->token;
+        } catch (DecryptException) {
+            return null; // kept with another APP_KEY
         }
-        $made = ApiToken::generate($userId, self::TOKEN_NAME, 300, null, self::SCOPES);
-        LinkHopToken::create(['user_id' => $userId, 'api_token_id' => $made['model']->id, 'token' => $made['plain_token']]);
+        $columns = $key->getAttributes();
+        $old = array_filter([
+            'rate_limit' => (int) $columns['rate_limit'] === self::OLD_RATE_LIMIT ? ApiLimits::NO_OWN_LIMIT : null,
+            'service' => array_key_exists('service', $columns) && $columns['service'] === null ? self::SERVICE : null,
+        ]);
+        if ($old !== []) {
+            $key->forceFill($old)->save();
+        }
 
-        return $made['plain_token'];
+        return $plain;
+    }
+
+    /**
+     * Drops the member's stored key and every other key BioHop ever made for them. A key a person made is never touched,
+     * whatever its name.
+     */
+    public function forget(int $userId): void
+    {
+        $ids = LinkHopToken::where('user_id', $userId)->pluck('api_token_id');
+        ApiToken::where('user_id', $userId)->where(fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q->whereKey($ids)->where('name', self::TOKEN_NAME))
+            ->orWhere(fn (Builder $q) => $q->where('name', self::TOKEN_NAME)->where('rate_limit', self::OLD_RATE_LIMIT))
+            ->when(ApiToken::hasServiceColumn(), fn (Builder $q) => $q->orWhere('service', self::SERVICE))
+        )->delete();
+        LinkHopToken::where('user_id', $userId)->delete();
     }
 }

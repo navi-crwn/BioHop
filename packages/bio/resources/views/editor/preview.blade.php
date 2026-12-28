@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bio Page Preview</title>
+    <title>{{ __('Bio page preview') }}</title>
     <link rel="stylesheet" href="/fonts/bio/all.css">
     <style>
         * {
@@ -15,7 +15,7 @@
             --bg-color: #f8fafc;
             --text-color: #1e293b;
             --bio-color: #64748b;
-            --button-bg: #6366f1;
+            --button-bg: #5f62ec;
             --button-text: #ffffff;
             --button-radius: 12px;
             --button-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -62,7 +62,7 @@
         .profile-section.head-hero .display-name, .profile-section.head-hero .bio-text { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
         .profile-section.head-hero .display-name { font-size: 20px; }
         .profile-section.head-banner { margin-top: -8px; }
-        .profile-section.head-banner .cover { height: 104px; margin: 0 -8px 0; border-radius: 18px 18px 0 0; background: var(--cover, linear-gradient(135deg, var(--button-bg, #6366f1), var(--title-color, #1e293b))); background-size: cover; background-position: center; }
+        .profile-section.head-banner .cover { height: 104px; margin: 0 -8px 0; border-radius: 18px 18px 0 0; background: var(--cover, linear-gradient(135deg, var(--button-bg, #5f62ec), var(--title-color, #1e293b))); background-size: cover; background-position: center; }
         .profile-section.head-banner .avatar-wrapper { margin-top: -36px; position: relative; border: 4px solid rgba(255,255,255,.85); }
         .profile-section.head-cutout .avatar-wrapper { width: 180px; height: 180px; max-width: 78%; border: 0; box-shadow: none; border-radius: 0 !important; margin-bottom: -26px; -webkit-mask-image: radial-gradient(ellipse 72% 86% at 50% 36%, #000 42%, transparent 94%); mask-image: radial-gradient(ellipse 72% 86% at 50% 36%, #000 42%, transparent 94%); }
         .profile-section.head-cutout .display-name { position: relative; font-size: 20px; }
@@ -252,7 +252,7 @@
         .text-block-expand {
             font-size: 14px;
             font-weight: bold;
-            color: #64748b;
+            color: inherit;
             cursor: pointer;
         }
         .text-block-dots {
@@ -336,7 +336,7 @@
         }
         /* VCard Block */
         .vcard-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 16px;
             padding: 20px;
             text-align: center;
@@ -346,7 +346,7 @@
             width: 80px;
             height: 80px;
             margin: 0 auto 12px;
-            background: var(--button-bg, #6366f1);
+            background: var(--button-bg, #5f62ec);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -355,7 +355,7 @@
         .vcard-icon {
             width: 40px;
             height: 40px;
-            color: white;
+            color: var(--button-text, #fff);
         }
         .vcard-name {
             font-size: 18px;
@@ -364,7 +364,6 @@
         }
         .vcard-company {
             font-size: 14px;
-            opacity: 0.7;
             margin-bottom: 12px;
         }
         .vcard-details {
@@ -376,7 +375,6 @@
             justify-content: center;
             gap: 6px;
             font-size: 13px;
-            opacity: 0.8;
             margin-bottom: 4px;
         }
         .vcard-item-icon {
@@ -388,7 +386,7 @@
             align-items: center;
             gap: 6px;
             padding: 10px 20px;
-            background: var(--button-bg, #6366f1);
+            background: var(--button-bg, #5f62ec);
             color: var(--button-text, #fff);
             border: none;
             border-radius: 8px;
@@ -407,7 +405,7 @@
         }
         /* HTML Block */
         .html-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 16px;
             margin-bottom: 8px;
@@ -419,20 +417,20 @@
         /* Countdown Block */
         .divider-dots { text-align: center; letter-spacing: .6em; opacity: .55; font-size: 14px; line-height: 1; padding: 6px 0; }
         .divider-space { height: 24px; }
-        .collection-title { margin: 10px 0 2px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
-        .collection-title small { margin-left: 6px; font-weight: 500; opacity: .7; }
+        .collection-title { margin: 10px 0 2px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        .collection-title small { margin-left: 6px; font-weight: 500; }
         .product-block { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--button-radius, 12px); }
         .product-pic { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,.08); }
         .product-pic img { width: 100%; height: 100%; object-fit: cover; }
         .product-body { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
-        .product-body small { opacity: .8; font-size: 11px; }
+        .product-body small { font-size: 11px; }
         .product-row { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 13px; }
         .product-row em { font-style: normal; }
         .product-row span { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.35); color: #fff; }
         .product-row span.product-amount { font-size: inherit; font-weight: inherit; padding: 0; border-radius: 0; background: none; color: inherit; }
-        .product-row s { font-weight: 500; opacity: .6; }
+        .product-row s { font-weight: 500; }
         .product-variants { display: flex; flex-wrap: wrap; gap: 3px; }
-        .product-variants i { font-style: normal; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
+        .product-variants i { font-style: normal; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; }
         .product-variants i.is-out { opacity: .45; text-decoration: line-through; }
         .pv-facade { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 84px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; text-align: left; font-size: 12px; }
         .pv-facade b { display: block; font-size: 13px; }
@@ -447,8 +445,8 @@
         .preview-carousel { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; }
         .preview-carousel img { flex: 0 0 82%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; scroll-snap-align: center; }
         .profile-status { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 99px; font-size: 10px; font-weight: 600; background: rgba(34,197,94,.16); border: 1px solid rgba(34,197,94,.45); }
-        .preview-fab { position: sticky; bottom: 8px; margin-left: auto; width: max-content; display: block; padding: 8px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: #16a34a; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
-        .product-low { font-size: 10px; font-weight: 600; color: #d97706; }
+        .preview-fab { position: sticky; bottom: 8px; margin-left: auto; width: max-content; display: block; padding: 8px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: #15803d; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
+        .product-low { font-size: 10px; font-weight: 700; }
         .countdown-block {
             /* Background is set via inline style from getCountdownBg() */
             border-radius: 16px;
@@ -464,7 +462,6 @@
             font-size: 14px;
             font-weight: 500;
             margin-bottom: 12px;
-            opacity: 0.9;
         }
         .countdown-timer {
             display: flex;
@@ -487,17 +484,15 @@
         .countdown-name {
             font-size: 9px;
             text-transform: uppercase;
-            opacity: 0.8;
             margin-top: 2px;
         }
         .countdown-separator {
             font-size: 18px;
             font-weight: 700;
-            opacity: 0.6;
         }
         /* Map Block */
         .map-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 12px;
             margin-bottom: 8px;
@@ -509,12 +504,11 @@
         }
         .map-address {
             font-size: 13px;
-            opacity: 0.8;
             text-align: center;
         }
         /* FAQ Block */
         .faq-block {
-            background: rgba(0, 0, 0, 0.05);
+            background: var(--soft-box, rgba(0, 0, 0, 0.05));
             border-radius: 12px;
             padding: 16px;
             margin-bottom: 8px;
@@ -525,7 +519,7 @@
             gap: 8px;
         }
         .faq-item {
-            background: rgba(255, 255, 255, 0.5);
+            background: var(--faq-item, rgba(255, 255, 255, 0.5));
             border-radius: 8px;
             overflow: hidden;
         }
@@ -544,7 +538,7 @@
             color: inherit;
         }
         .faq-question.active {
-            background: rgba(99, 102, 241, 0.1);
+            background: var(--faq-open, rgba(99, 102, 241, 0.1));
         }
         .faq-arrow {
             width: 16px;
@@ -556,7 +550,6 @@
             padding: 0 16px 12px;
             font-size: 13px;
             line-height: 1.5;
-            opacity: 0.8;
         }
         /* Block Title Header */
         .block-title-header {
@@ -583,6 +576,7 @@
             padding: 12px 0;
             font-size: 18px;
             font-weight: 600;
+            text-align: center;
         }
         .header-block:hover {
             transform: none;
@@ -644,12 +638,16 @@
             text-align: center;
             margin-top: 32px;
             padding-top: 16px;
-            opacity: 0.75;
+            color: var(--bio-color, inherit);
             font-size: 12px;
         }
         .footer a {
             color: inherit;
             text-decoration: none;
+        }
+        /* Same soft shadow as the public page, on themes where no single colour can be read on all of the gradient. */
+        .has-halo .display-name, .has-halo .bio-text, .has-halo .header-block, .has-halo .collection-title, .has-halo .footer {
+            text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 8px var(--halo);
         }
         /* Font Families */
         .font-inter { font-family: 'Inter', system-ui, sans-serif; }
@@ -889,6 +887,7 @@
 <body :class="[
     bodyClasses,
     'font-' + (design.fontFamily || 'inter'),
+    activeTheme && activeTheme.halo ? 'has-halo' : '',
     design.hoverEffect && design.hoverEffect !== 'none' ? 'hover-' + design.hoverEffect : ''
 ]" :style="{
     '--bg-color': design.backgroundColor || '#f8fafc',
@@ -898,6 +897,10 @@
     '--button-bg': getEffectiveButtonBg(),
     '--button-text': getEffectiveButtonText(),
     '--button-radius': buttonRadius,
+    '--soft-box': boxColors().soft,
+    '--faq-item': boxColors().item,
+    '--faq-open': boxColors().open,
+    '--halo': (activeTheme && activeTheme.halo) || 'transparent',
     color: getEffectiveTitleColor(),
     background: getEffectiveBackground()
 }">
@@ -913,7 +916,7 @@
         </div>
     </div>
     <!-- Share Button -->
-    <button aria-label="Share" x-show="isLoaded" class="share-button" @click="showShareTooltip = true" title="Share">
+    <button aria-label="{{ __('Share') }}" x-show="isLoaded" class="share-button" @click="showShareTooltip = true" title="{{ __('Share') }}">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
         </svg>
@@ -924,11 +927,11 @@
             <svg width="20" height="20" class="w-5 h-5 text-blue-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <p class="text-sm font-medium text-slate-700">Preview Only</p>
-            <p class="text-xs editor-text-muted mt-1">Share will work on the live page</p>
+            <p class="text-sm font-medium text-slate-700">{{ __('Preview only') }}</p>
+            <p class="text-xs editor-text-muted mt-1">{{ __('Share will work on the live page') }}</p>
         </div>
     </div>
-    <div x-show="isLoaded" class="bio-container">
+    <main x-show="isLoaded" class="bio-container">
         <!-- Profile Section -->
         <div class="profile-section" :class="'head-' + headerLayout()" :style="design.coverImage ? { '--cover': 'url(' + design.coverImage + ')' } : {}">
             <template x-if="headerLayout() === 'hero'">
@@ -948,7 +951,7 @@
             <div :class="headerLayout() === 'hero' ? 'hero-text' : ''">
             <div class="display-name-row" style="text-align: center;">
                 <h1 class="display-name" style="margin-bottom: 0; justify-content: center;">
-                    <span x-text="profile.displayName || 'Your Name'"></span>
+                    <span x-text="profile.displayName || $tr('Your name')"></span>
                     <!-- Badge next to title -->
                     <template x-if="profile.badge">
                         <span class="title-badge" :style="{ color: profile.badgeColor || '#3b82f6' }">
@@ -977,7 +980,7 @@
                     </template>
                 </h1>
             </div>
-            <p class="bio-text" x-text="decodeHtmlEntities(profile.bio) || 'Your bio goes here'"></p>
+            <p class="bio-text" x-text="decodeHtmlEntities(profile.bio) || $tr('Your bio goes here')"></p>
             <span class="profile-status" x-show="profile.status" x-text="profile.status"></span>
             </div>
         </div>
@@ -995,7 +998,7 @@
         </template>
         <!-- Link Blocks -->
         <div class="blocks-container" :class="'shape-' + (design.buttonShape || 'rounded-sm') + ' shadow-' + (design.buttonShadow || 'md')" x-ref="blocksContainer">
-            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b))" :key="block.id">
+            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b) && (b.is_new || !(isDeadButton(b) || isEmptyBlock(b))))" :key="block.id">
                 <div>
                     <!-- Link Block -->
                     <template x-if="['link', 'app'].includes(block.type)">
@@ -1016,7 +1019,7 @@
                             </template>
                             <template x-if="(block.brand || block.custom_icon) && !blockThumb(block)">
                                 <img :src="block.custom_icon || '/images/brands/' + (brandIcons[block.brand] || block.brand + '.svg') + '?v=20251212'" 
-                                     class="block-icon" :alt="block.brand || 'icon'"
+                                     class="block-icon" alt=""
                                      :key="'icon-'+block.id+'-'+(block.brand||'custom')"
                                      :style="{ 
                                          /* Custom icons keep their colours, as on the public page. */
@@ -1027,84 +1030,84 @@
                                                  : (isLightColor(block.btn_bg_color || getEffectiveButtonBg()) ? 'brightness(0)' : 'brightness(0) invert(1)')
                                      }">
                             </template>
-                            <span class="block-title" x-text="block.title || 'Untitled Link'"></span>
+                            <span class="block-title" x-text="block.title || $tr('Untitled')"></span>
                         </a>
                     </template>
                     <!-- Text Block -->
                     <template x-if="block.type === 'text'">
                         <div class="text-block-styled" x-data="{ expanded: false }" @click="expanded = !expanded" :style="{
-                            background: getContentBlockBg(),
-                            borderColor: getContentBlockBorder(),
-                            color: isDarkTheme() ? '#f1f5f9' : '#1e293b',
-                            '--text-block-bg': getContentBlockBg()
+                            background: boxColors().bg,
+                            borderColor: boxColors().border,
+                            color: getEffectiveTitleColor(),
+                            '--text-block-bg': boxColors().bg
                         }">
                             <div class="text-block-header" :style="{
-                                background: getContentBlockHeaderBg(),
-                                borderColor: getContentBlockBorder()
+                                background: boxColors().header,
+                                borderColor: boxColors().border
                             }">
                                 <div class="text-block-dots">
                                     <span class="dot red"></span>
                                     <span class="dot yellow"></span>
                                     <span class="dot green"></span>
                                 </div>
-                                <span class="text-block-expand" :style="{ color: getEffectiveBioColor() }" x-text="expanded ? '−' : '+'"></span>
+                                <span class="text-block-expand" x-text="expanded ? '−' : '+'"></span>
                             </div>
-                            <div class="text-block-content" :class="{ 'truncated': !expanded }" x-html="sanitizeHtml((block.content || 'Text content').replace(/\n/g, '<br>'))"></div>
+                            <div class="text-block-content" :class="{ 'truncated': !expanded }" x-html="sanitizeHtml((block.content || $tr('Text content')).replace(/\n/g, '<br>'))"></div>
                         </div>
                     </template>
                     <template x-if="block.type === 'form'">
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
-                            <b x-text="block.title || 'Stay in touch'"></b>
-                            <template x-if="(block.settings?.ask_name ?? true)"><span class="pv-field">Your name</span></template>
-                            <template x-if="(block.settings?.ask_email ?? true)"><span class="pv-field">Your e-mail</span></template>
-                            <template x-if="block.settings?.ask_phone"><span class="pv-field">Your WhatsApp number</span></template>
-                            <span class="pv-btn" x-text="block.settings?.button || 'Send'"></span>
+                            <b x-text="block.title || $tr('Stay in touch')"></b>
+                            <template x-if="(block.settings?.ask_name ?? true)"><span class="pv-field">{{ __('Your name') }}</span></template>
+                            <template x-if="(block.settings?.ask_email ?? true)"><span class="pv-field">{{ __('Your e-mail') }}</span></template>
+                            <template x-if="block.settings?.ask_phone"><span class="pv-field">{{ __('Your WhatsApp number') }}</span></template>
+                            <span class="pv-btn" x-text="block.settings?.button || $tr('Send')"></span>
                         </div>
                     </template>
                     <template x-if="block.type === 'rss'">
-                        <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }"><b x-text="block.title || 'Latest posts'"></b><small x-text="block.url || 'Add the feed address'"></small></div>
+                        <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }"><b x-text="block.title || $tr('Latest posts')"></b><small x-text="block.url || $tr('Add the feed address')"></small></div>
                     </template>
                     <template x-if="block.type === 'poll'">
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
-                            <b x-text="block.title || 'Poll'"></b>
-                            <template x-for="(o, i) in ((block.settings && block.settings.options) || [])" :key="i"><span class="pv-field" x-text="o.text || ('Option ' + (i + 1))"></span></template>
+                            <b x-text="block.title || $tr('Poll')"></b>
+                            <template x-for="(o, i) in ((block.settings && block.settings.options) || [])" :key="i"><span class="pv-field" x-text="o.text || ($tr('Option :number', { number: i + 1 }))"></span></template>
                         </div>
                     </template>
                     <template x-if="block.type === 'goal'">
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
-                            <div class="goal-top"><b x-text="block.title || 'Goal'"></b><span x-text="goalPercent(block) + '%'"></span></div>
+                            <div class="goal-top"><b x-text="block.title || $tr('Goal')"></b><span x-text="goalPercent(block) + '%'"></span></div>
                             <div class="goal-bar"><i :style="{ width: goalPercent(block) + '%' }"></i></div>
                             <small x-text="goalAmount(block, block.settings?.current) + ' / ' + goalAmount(block, block.settings?.target)"></small>
                         </div>
                     </template>
                     <template x-if="block.type === 'pay'">
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
-                            <div class="goal-top"><b x-text="block.title || 'Pay me'"></b></div>
+                            <div class="goal-top"><b x-text="block.title || $tr('Pay me')"></b></div>
                             <small x-text="payPreview(block)"></small>
                             <small>{{ __('The QR code appears on your public page.') }}</small>
                         </div>
                     </template>
                     <template x-if="block.type === 'audio'">
                         <div class="goal-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
-                            <div class="goal-top"><b x-text="block.title || 'Audio'"></b></div>
+                            <div class="goal-top"><b x-text="block.title || $tr('Audio')"></b></div>
                             <audio controls preload="none" style="width:100%" :src="block.content" x-show="block.content"></audio>
-                            <small x-show="!block.content">Upload a clip in the block form.</small>
+                            <small x-show="!block.content">{{ __('Upload a clip in the block form.') }}</small>
                         </div>
                     </template>
                     <template x-if="block.type === 'pdf'">
-                        <div class="link-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }"><span class="block-title" x-text="'📄 ' + (block.title || 'Document')"></span></div>
+                        <div class="link-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }"><span class="block-title" x-text="'📄 ' + (block.title || $tr('Document'))"></span></div>
                     </template>
                     <template x-if="block.type === 'carousel'">
                         <div class="preview-carousel"><template x-for="(img, i) in ((block.settings && block.settings.images) || [])" :key="i"><img :src="pageImageUrl(img.url)" :alt="img.caption || ''"></template></div>
                     </template>
                     <!-- Header Block -->
                     <template x-if="block.type === 'header'">
-                        <div class="header-block" x-text="block.title || 'Header'"></div>
+                        <div class="header-block" x-text="block.title || $tr('Heading')"></div>
                     </template>
                     <!-- Image Block -->
                     <template x-if="block.type === 'image'">
                         <div class="image-block">
-                            <img :src="block.content || block.thumbnail_url" :alt="block.title || 'Image'" class="image-block-img">
+                            <img :src="block.content || block.thumbnail_url" :alt="block.title || $tr('Image')" class="image-block-img">
                         </div>
                     </template>
                     <!-- Divider Block -->
@@ -1117,35 +1120,35 @@
                     <!-- Video Block -->
                     <template x-if="block.type === 'video'">
                         <div class="video-block" :key="'video-' + block.id + '-' + (block._embedKey || block.embed_url || '')">
-                            <div class="block-title-header" x-text="block.title || 'Video'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Video')" x-show="block.title"></div>
                             <div class="video-embed" x-html="getVideoEmbed(block.embed_url)"></div>
                         </div>
                     </template>
                     <!-- Music Block -->
                     <template x-if="block.type === 'music'">
                         <div class="music-block" :key="'music-' + block.id + '-' + (block._embedKey || block.embed_url || '')">
-                            <div class="block-title-header" x-text="block.title || 'Music'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Music')" x-show="block.title"></div>
                             <div class="music-embed" x-html="getMusicEmbed(block.embed_url)"></div>
                         </div>
                     </template>
                     <!-- YouTube Block -->
                     <template x-if="block.type === 'youtube'">
                         <div class="video-block" :key="'yt-' + block.id + '-' + (block._embedKey || block.embed_url || '')">
-                            <div class="block-title-header" x-text="block.title || 'Video'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Video')" x-show="block.title"></div>
                             <div class="video-embed" x-html="getVideoEmbed(block.embed_url)"></div>
                         </div>
                     </template>
                     <!-- Spotify Block -->
                     <template x-if="block.type === 'spotify'">
                         <div class="music-block" :key="'spotify-' + block.id + '-' + (block._embedKey || block.embed_url || '')">
-                            <div class="block-title-header" x-text="block.title || 'Music'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Music')" x-show="block.title"></div>
                             <div class="music-embed" x-html="getMusicEmbed(block.embed_url)"></div>
                         </div>
                     </template>
                     <!-- SoundCloud Block -->
                     <template x-if="block.type === 'soundcloud'">
                         <div class="music-block" :key="'sc-' + block.id + '-' + (block._embedKey || block.embed_url || '')">
-                            <div class="block-title-header" x-text="block.title || 'Music'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Music')" x-show="block.title"></div>
                             <div class="music-embed" x-html="getMusicEmbed(block.embed_url)"></div>
                         </div>
                     </template>
@@ -1158,7 +1161,7 @@
                                 </svg>
                             </div>
                             <div class="vcard-info">
-                                <div class="vcard-name" x-text="block.vcard_name || 'Contact Name'"></div>
+                                <div class="vcard-name" x-text="block.vcard_name || $tr('Contact name')"></div>
                                 <div class="vcard-details">
                                     <div x-show="block.vcard_company" x-text="block.vcard_company" class="vcard-company"></div>
                                     <div x-show="block.vcard_phone" class="vcard-item">
@@ -1186,18 +1189,18 @@
                     </template>
                     <!-- Collection: a titled group; the public page wraps what follows it -->
                     <template x-if="block.type === 'collection'">
-                        <div class="collection-title" :style="{ color: getEffectiveTitleColor() }"><span x-text="block.title || 'Collection'"></span><small x-text="(block.settings && block.settings.layout) === 'grid' ? 'grid' : ''"></small></div>
+                        <div class="collection-title" :style="{ color: getEffectiveTitleColor() }"><span x-text="block.title || $tr('Collection')"></span><small x-text="(block.settings && block.settings.layout) === 'grid' ? $tr('grid') : ''"></small></div>
                     </template>
                     <!-- Product Block (the public page shows these on a Shop tab) -->
                     <template x-if="block.type === 'product'">
                         <div class="product-block" :style="{ background: block.btn_bg_color || getEffectiveButtonBg(), color: block.btn_text_color || getEffectiveButtonText() }">
                             <div class="product-pic"><template x-if="blockThumb(block)"><img :src="blockThumb(block)" alt=""></template></div>
                             <div class="product-body">
-                                <b x-text="block.title || 'Product'"></b>
+                                <b x-text="block.title || $tr('Product')"></b>
                                 <small x-show="block.description" x-text="block.description"></small>
                                 <div class="product-variants" x-show="productVariants(block).length"><template x-for="(v, i) in productVariants(block)" :key="i"><i :class="{ 'is-out': v.sold_out }" x-text="v.name"></i></template></div>
-                                <small class="product-low" x-show="lowStock(block)" x-text="'Only ' + lowStock(block) + ' left'"></small>
-                                <div class="product-row"><em><s x-show="comparePriceLabel(block)" x-text="comparePriceLabel(block)"></s> <span class="product-amount" x-text="priceLabel(block)"></span></em><span x-show="isSoldOut(block)">Sold out</span></div>
+                                <small class="product-low" x-show="lowStock(block)" x-text="$tr('Only :count left', { count: lowStock(block) })"></small>
+                                <div class="product-row"><em><s x-show="comparePriceLabel(block)" x-text="comparePriceLabel(block)"></s> <span class="product-amount" x-text="priceLabel(block)"></span></em><span x-show="isSoldOut(block)">{{ __('Sold out') }}</span></div>
                             </div>
                         </div>
                     </template>
@@ -1207,26 +1210,26 @@
                             background: getCountdownBg(),
                             color: getEffectiveButtonText()
                         }">
-                            <div class="countdown-label" x-text="block.countdown_label || 'Countdown'"></div>
+                            <div class="countdown-label" x-text="block.countdown_label || $tr('Countdown')"></div>
                             <div class="countdown-timer" x-data="{ remaining: calculateCountdown(block.countdown_date) }" x-init="setInterval(() => remaining = calculateCountdown(block.countdown_date), 1000)">
                                 <div class="countdown-unit">
                                     <span class="countdown-value" x-text="remaining.days"></span>
-                                    <span class="countdown-name">Days</span>
+                                    <span class="countdown-name">{{ __('Days') }}</span>
                                 </div>
                                 <div class="countdown-separator">:</div>
                                 <div class="countdown-unit">
                                     <span class="countdown-value" x-text="remaining.hours"></span>
-                                    <span class="countdown-name">Hours</span>
+                                    <span class="countdown-name">{{ __('Hours') }}</span>
                                 </div>
                                 <div class="countdown-separator">:</div>
                                 <div class="countdown-unit">
                                     <span class="countdown-value" x-text="remaining.minutes"></span>
-                                    <span class="countdown-name">Min</span>
+                                    <span class="countdown-name">{{ __('Minutes') }}</span>
                                 </div>
                                 <div class="countdown-separator">:</div>
                                 <div class="countdown-unit">
                                     <span class="countdown-value" x-text="remaining.seconds"></span>
-                                    <span class="countdown-name">Sec</span>
+                                    <span class="countdown-name">{{ __('Seconds') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -1234,23 +1237,23 @@
                     <!-- Map Block -->
                     <template x-if="block.type === 'map'">
                         <div class="map-block" :key="'map-' + block.id + '-' + (block._embedKey || block.map_address || '')">
-                            <div class="block-title-header" x-text="block.title || 'Location'" x-show="block.title"></div>
-                            <div class="map-embed"><div class="pv-facade"><span class="pv-play">▶</span><span><b>Show map</b><small>Loads from Google Maps when tapped</small></span></div></div>
+                            <div class="block-title-header" x-text="block.title || $tr('Location')" x-show="block.title"></div>
+                            <div class="map-embed"><div class="pv-facade"><span class="pv-play">▶</span><span><b>{{ __('Show map') }}</b><small>{{ __('Loads from :site when tapped', ['site' => 'Google Maps']) }}</small></span></div></div>
                             <div class="map-address" x-text="block.map_address"></div>
                         </div>
                     </template>
                     <!-- FAQ Block -->
                     <template x-if="block.type === 'faq'">
                         <div class="faq-block">
-                            <div class="block-title-header" x-text="block.title || 'FAQ'" x-show="block.title"></div>
+                            <div class="block-title-header" x-text="block.title || $tr('FAQ')" x-show="block.title"></div>
                             <div class="faq-items">
                                 <template x-for="(item, idx) in (block.faq_items || [])" :key="idx">
                                     <div class="faq-item" x-data="{ open: false }">
                                         <button class="faq-question" @click="open = !open" :class="{ 'active': open }">
-                                            <span x-text="item.question || 'Question'"></span>
+                                            <span x-text="item.question || $tr('Question')"></span>
                                             <svg :class="{ 'rotate-180': open }" class="faq-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                                         </button>
-                                        <div class="faq-answer" x-show="open" x-collapse x-text="item.answer || 'Answer'"></div>
+                                        <div class="faq-answer" x-show="open" x-collapse x-text="item.answer || $tr('Answer')"></div>
                                     </div>
                                 </template>
                             </div>
@@ -1271,12 +1274,13 @@
                 </template>
             </div>
         </template>
-        <span class="preview-fab" x-show="settings.fab && settings.fab.type !== 'none'" x-text="(settings.fab && settings.fab.label) || (settings.fab && settings.fab.type === 'whatsapp' ? 'Chat' : 'Open')"></span>
+        <span class="preview-fab" x-show="settings.fab && settings.fab.type !== 'none'" x-text="(settings.fab && settings.fab.label) || (settings.fab && settings.fab.type === 'whatsapp' ? $tr('Chat') : $tr('Open'))"></span>
         <!-- Footer -->
         <div class="footer">
-            <a href="/">Powered by BioHop</a>
+            <a href="/">{{ __('Powered by BioHop') }}</a>
         </div>
-    </div>
+    </main>
+    @include('bio::partials.script-words')
     @vite('resources/js/preview.js')
     <script nonce="{{ Vite::cspNonce() }}">
         // Brand colors from config
@@ -1497,7 +1501,7 @@
                 // Same rules as BioLink::goalAmount(): money when the unit is a currency code, else a number and the unit.
                 goalAmount(block, value) {
                     const unit = String((block.settings && block.settings.unit) || '').trim(), n = Number(value || 0);
-                    if (/^[A-Za-z]{3}$/.test(unit)) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
+                    if (@js(\Hop\Bio\Models\BioLink::GOAL_CURRENCIES).includes(unit.toUpperCase())) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
                     return new Intl.NumberFormat(document.documentElement.lang || 'en').format(n) + (unit ? ' ' + unit : '');
                 },
                 formatPrice(block, amount) {
@@ -1518,7 +1522,7 @@
                     if (!(p === undefined || p === null || p === '')) prices.push(Number(p));
                     if (!prices.length) return '';
                     const label = this.formatPrice(block, Math.min(...prices));
-                    return new Set(prices).size > 1 ? 'from ' + label : label;
+                    return new Set(prices).size > 1 ? @js(__('from :price')).replace(':price', label) : label;
                 },
                 comparePriceLabel(block) {
                     const was = block.settings && block.settings.compare_price, p = block.settings && block.settings.price;
@@ -1573,18 +1577,17 @@
                     const darkThemes = ['dark', 'minimal-dark', 'galaxy', 'neon', 'cyberpunk', 'aurora', 'midnight', 'matrix'];
                     return darkThemes.includes(this.design.theme);
                 },
-                getContentBlockBg() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.7)';
-                },
-                getContentBlockBorder() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)';
-                },
-                getContentBlockHeaderBg() {
-                    return this.isDarkTheme() ? 'rgba(255, 255, 255, 0.05)' : 'rgba(241, 245, 249, 0.5)';
+                // Same rule as BioThemes::boxes() on the public page: light glass under dark letters, dark glass under light ones.
+                boxColors() {
+                    if (this.isLightColor(this.getEffectiveTitleColor())) {
+                        const dark = this.isDarkTheme(), glass = dark ? 'rgba(255, 255, 255, 0.08)' : (this.activeTheme && this.activeTheme.halo ? this.activeTheme.link_bg : 'rgba(15, 23, 42, 0.45)');
+                        return { bg: glass, border: 'rgba(255, 255, 255, 0.15)', header: 'rgba(255, 255, 255, 0.05)', soft: dark ? 'rgba(0, 0, 0, 0.05)' : glass, item: 'rgba(255, 255, 255, 0.08)', open: 'rgba(255, 255, 255, 0.05)' };
+                    }
+                    return { bg: 'rgba(255, 255, 255, 0.7)', border: 'rgba(0, 0, 0, 0.1)', header: 'rgba(241, 245, 249, 0.5)', soft: 'rgba(0, 0, 0, 0.05)', item: 'rgba(255, 255, 255, 0.5)', open: 'rgba(99, 102, 241, 0.1)' };
                 },
                 getCountdownBg() {
                     const linkBg = this.getEffectiveButtonBg();
-                    return `linear-gradient(135deg, ${linkBg}, ${linkBg}cc)`;
+                    return `linear-gradient(135deg, ${linkBg}, color-mix(in srgb, ${linkBg} 88%, ${this.isLightColor(this.getEffectiveButtonText()) ? 'black' : 'white'}))`;
                 },
                 getInitials(name) {
                     if (!name) return '?';
@@ -1629,9 +1632,9 @@
                 playerFacade(url, kind) {
                     const hosts = [['youtu', 'YouTube'], ['vimeo', 'Vimeo'], ['tiktok', 'TikTok'], ['spotify', 'Spotify'], ['soundcloud', 'SoundCloud'], ['music.apple', 'Apple Music']];
                     const h = hosts.find(([k]) => String(url || '').toLowerCase().includes(k));
-                    if (!url) return '<div class="text-center opacity-50 p-4">' + (kind === 'music' ? 'Paste a Spotify, SoundCloud or Apple Music address' : 'Paste a YouTube, Vimeo or TikTok address') + '</div>';
-                    if (!h) return '<div class="text-center opacity-50 p-4">This address is not a supported player</div>';
-                    return '<div class="pv-facade"><span class="pv-play">▶</span><span><b>' + (kind === 'music' ? 'Play music' : 'Play video') + '</b><small>Loads from ' + h[1] + ' when tapped</small></span></div>';
+                    if (!url) return '<div class="text-center opacity-50 p-4">' + (kind === 'music' ? @js(__('Paste a Spotify, SoundCloud or Apple Music address')) : @js(__('Paste a YouTube, Vimeo or TikTok address'))) + '</div>';
+                    if (!h) return '<div class="text-center opacity-50 p-4">' + @js(__('This address is not a supported player')) + '</div>';
+                    return '<div class="pv-facade"><span class="pv-play">▶</span><span><b>' + (kind === 'music' ? @js(__('Play music')) : @js(__('Play video'))) + '</b><small>' + @js(__('Loads from :site when tapped')).replace(':site', h[1]) + '</small></span></div>';
                 },
                 getVideoEmbed(url) { return this.playerFacade(url, 'video'); },
                 getMusicEmbed(url) { return this.playerFacade(url, 'music'); },

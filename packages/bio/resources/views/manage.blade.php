@@ -66,7 +66,7 @@
                                     <div class="manage-act">
                                         <button type="submit" class="btn-primary btn-sm" :disabled="!dirty || busy">{{ __('Save') }}</button>
                                     </div>
-                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : (state ? 'text-rose-600 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
+                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : (state ? 'text-rose-700 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
                                     <p class="manage-msg text-xs" x-show="state === 'conflict'" x-cloak><button type="button" class="underline" data-reload>{{ __('Reload the page') }}</button></p>
                                 </form>
                             @endforeach
@@ -100,7 +100,7 @@
                                     <div class="manage-act">
                                         <button type="submit" class="btn-primary btn-sm" :disabled="!dirty || busy">{{ __('Save') }}</button>
                                     </div>
-                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : (state ? 'text-rose-600 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
+                                    <p class="manage-msg text-xs" role="status" aria-live="polite" :class="state === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : (state ? 'text-rose-700 dark:text-rose-400' : 'text-muted')" x-show="msg" x-text="msg" x-cloak></p>
                                     <p class="manage-msg text-xs" x-show="state === 'conflict'" x-cloak><button type="button" class="underline" data-reload>{{ __('Reload the page') }}</button></p>
                                 </form>
                             @endforeach
@@ -128,6 +128,9 @@
                                     <p class="text-sm font-medium text-ink">{{ $form->title ?: __('Form') }} <span class="chip-gray ml-1">{{ trans_choice(':count entry|:count entries', $form->leads_count, ['count' => $form->leads_count]) }}</span></p>
                                     @if ($form->leads_count > 0)
                                         <a href="{{ route('bio.links.leads.csv', [$page, $form]) }}" class="btn-soft btn-sm">{{ __('Download CSV') }}</a>
+                                    @endif
+                                    @if ($form->leads_count >= \Hop\Bio\Http\Controllers\PublicBioController::MAX_LEADS_PER_FORM)
+                                        <p class="w-full text-xs text-muted" role="status">{{ __('This form is full and takes no new entries. Download the entries, then delete them in the editor.') }}</p>
                                     @endif
                                 </div>
                             @endforeach

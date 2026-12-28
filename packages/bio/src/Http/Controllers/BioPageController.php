@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\AbuseFlag;
 use App\Support\BioLimits;
 use App\Support\CssValue;
+use App\Support\Moderation;
 use App\Support\Reminders;
 use App\Support\ReservedSlugs;
+use App\Support\UnusedUploads;
 use Carbon\Carbon;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Models\BioClick;
@@ -17,15 +19,25 @@ use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioThemes;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\Brands;
+use Hop\Bio\Support\EditorTab;
 use Hop\Bio\Support\ImageOptimizer;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
+use Hop\Bio\Support\PictureData;
 use Hop\Bio\Support\PixelHopMedia;
+use Hop\Bio\Support\SlugHold;
+use Hop\Bio\Support\StorableDate;
 use Hop\Bio\Support\SvgSanitizer;
+use Hop\Bio\Support\UploadLedger;
+use Hop\Bio\Support\UploadLimits;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\UrlGuard;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -46,11 +58,26 @@ class BioPageController extends Controller
             && Reminders::hidden((int) auth()->id(), 'setup-checklist', $checklist['done'] >= count($checklist['items']));
 
         // Pages a moderator switched off: no Duplicate button (the copy would escape the lock) and the right badge.
-        $lockedIds = AbuseFlag::where('subject_type', 'bio_page')->whereIn('subject_id', $bioPages->pluck('id'))
-            ->where('action', AbuseFlag::ACTION_DISABLED)->where('status', '!=', AbuseFlag::STATUS_DISMISSED)
-            ->pluck('subject_id')->map(fn ($id) => (int) $id)->all();
+        $moderation = $bioPages->mapWithKeys(fn (BioPage $page) => [$page->id => Moderation::forOwner($page)])->all();
 
-        return view('bio::index', compact('bioPages', 'checklistHidden', 'lockedIds') + $home);
+        $uploads = UploadLedger::notice((int) auth()->id());
+
+        return view('bio::index', compact('bioPages', 'checklistHidden', 'moderation', 'uploads') + $home);
+    }
+
+    /** The button on My pages: removes this member's files that the last daily check found on no page, after looking again. */
+    public function cleanUploads(Request $request)
+    {
+        $paths = DB::table('bio_uploads')->where('user_id', $request->user()->id)->whereNotNull('unused_since')->orderBy('id')->limit(200)->pluck('path');
+        foreach ($paths as $path) {
+            if (UnusedUploads::remove($path)) {
+                UploadLedger::forget($path);
+            } else {
+                DB::table('bio_uploads')->where('path', $path)->update(['unused_since' => null]);
+            }
+        }
+
+        return redirect()->route('bio.index')->with('success', __('Unused files removed.'));
     }
 
     /**
@@ -124,9 +151,11 @@ class BioPageController extends Controller
         }
 
         return view('bio::create-wizard', [
-            'platforms' => collect(config('brands.platforms', []))->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
+            'platforms' => collect(Brands::platforms())->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
+            'hosts' => array_map(fn ($id) => Brands::platforms()[$id]['name'], self::brandHosts(Brands::platforms())),
             'palettes' => self::WIZARD_PALETTES,
             'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'text', 'bio', 'link_bg', 'link_text']))])->filter()->all(),
+            'looks' => ['none' => BioThemes::plain()] + array_map(fn ($id) => config('bio-themes.presets.'.$id), self::GOAL_THEMES),
             'slugMin' => BioLimits::slugMin(auth()->user()),
             'atLimit' => auth()->user()->bioPages()->count() >= BioLimits::maxPages(),
             'max' => BioLimits::maxPages(),
@@ -135,6 +164,9 @@ class BioPageController extends Controller
 
     /** The themes the wizard's last step offers next to the plain colours; the editor has them all. */
     public const WIZARD_THEMES = ['dark', 'minimal', 'ocean', 'sunset', 'forest', 'galaxy', 'pastel', 'midnight'];
+
+    /** The look a goal starts with, until the member picks colours or a theme. */
+    public const GOAL_THEMES = ['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'];
 
     /** The platforms the wizard offers first; everything else can be added in the editor. */
     public const WIZARD_PLATFORMS = ['instagram', 'whatsapp', 'tiktok', 'youtube', 'website', 'spotify', 'threads', 'facebook', 'x', 'telegram', 'email', 'linkedin'];
@@ -152,7 +184,7 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return response()->json(['message' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])], 422);
         }
-        $request->merge(['slug' => strtolower((string) $request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'slug' => $this->slugRules(),
             'title' => 'required|string|max:'.BioPage::TITLE_MAX,
@@ -166,12 +198,12 @@ class BioPageController extends Controller
             'palette' => 'nullable|integer|min:0|max:'.(count(self::WIZARD_PALETTES) - 1),
             'theme' => ['nullable', 'string', Rule::in(self::WIZARD_THEMES)],
             'avatar_shape' => 'nullable|in:circle,rounded,square',
-            'avatar' => 'nullable|image|max:8192',
+            'avatar' => 'nullable|image|max:'.UploadLimits::kb('avatar'),
             'content_warning' => 'nullable|in:none,sensitive,adult',
-        ]);
+        ], UploadLimits::messages('avatar', 'avatar'));
         $this->assertSafeContent($validated);
         $safety = app(UrlSafety::class);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         $socials = [];
         foreach ($validated['platforms'] ?? [] as $i => $social) {
             $platform = $social['platform'];
@@ -186,12 +218,12 @@ class BioPageController extends Controller
             $socials[] = ['platform' => $platform, 'value' => $value, 'enabled' => true];
         }
         $links = [];
-        foreach (array_values(array_filter($validated['links'] ?? [], fn ($u) => trim((string) $u) !== '')) as $i => $url) {
+        foreach (array_filter($validated['links'] ?? [], fn ($u) => trim((string) $u) !== '') as $i => $url) {
             $url = trim($url);
             if (! preg_match('#^https?://#i', $url)) {
                 $url = 'https://'.$url;
             }
-            if ($reason = $safety->rejectionReason($url)) {
+            if ($reason = $safety->rejectionReason($url) ?? Moderation::refusal(new BioLink(['type' => 'link', 'url' => $url]), auth()->id())) {
                 throw ValidationException::withMessages(["links.{$i}" => $reason]);
             }
             $brand = self::brandForUrl($url, $brands);
@@ -199,7 +231,7 @@ class BioPageController extends Controller
         }
         // A named theme wins over a palette; neither means "theme by goal".
         $palette = ! isset($validated['theme']) && isset($validated['palette']) ? self::WIZARD_PALETTES[(int) $validated['palette']] : null;
-        $goalTheme = ['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'][$validated['goal'] ?? ''] ?? 'default';
+        $goalTheme = self::GOAL_THEMES[$validated['goal'] ?? ''] ?? 'default';
 
         // A palette sets every colour by hand; "Theme by goal" leaves them to the theme (the columns keep
         // their defaults: background_type is NOT NULL, so it must not be set to null).
@@ -219,26 +251,68 @@ class BioPageController extends Controller
 
         // The picture is stored before the page exists: a picture refused here (too many pixels) must not leave
         // a page without it behind, holding the address and one of the member's pages.
-        $avatar = $request->hasFile('avatar') ? $this->storeImageOrSvg($request, 'avatar', 'avatars') : null;
-        $bioPage = auth()->user()->bioPages()->create([
-            'slug' => $validated['slug'],
-            'title' => $validated['title'],
-            'bio' => $validated['bio'] ?? null,
-            'content_warning' => $validated['content_warning'] ?? 'none',
-            'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
-            ...$colours,
-            'social_links' => $socials,
-            'button_shape' => 'pill',
-            'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
-            'avatar_url' => $avatar,
-        ]);
-        foreach ($links as $i => $link) {
-            $bioPage->links()->create(['type' => 'link', 'title' => $link['title'], 'url' => $link['url'], 'brand' => $link['brand'], 'order' => $i, 'is_active' => true]);
-        }
+        $avatar = $request->hasFile('avatar') ? UploadLedger::add($request->user()->id, $this->storeImageOrSvg($request, 'avatar', 'avatars'), 'avatar') : null;
+        $bioPage = self::wholePage($avatar, function () use ($validated, $colours, $socials, $avatar, $links) {
+            $bioPage = auth()->user()->bioPages()->create([
+                'slug' => $validated['slug'],
+                'title' => $validated['title'],
+                'bio' => $validated['bio'] ?? null,
+                'content_warning' => $validated['content_warning'] ?? 'none',
+                'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
+                ...$colours,
+                'social_links' => $socials,
+                'button_shape' => 'pill',
+                'avatar_shape' => $validated['avatar_shape'] ?? 'circle',
+                'avatar_url' => $avatar,
+            ]);
+            foreach ($links as $i => $link) {
+                $bioPage->links()->create(['type' => 'link', 'title' => $link['title'], 'url' => $link['url'], 'brand' => $link['brand'], 'order' => $i, 'is_active' => true]);
+            }
+
+            return $bioPage;
+        });
 
         session()->flash('bio_indexing_notice', true);
 
         return response()->json(['success' => true, 'redirect' => route('bio.edit', $bioPage), 'url' => public_url('b/'.$bioPage->slug)]);
+    }
+
+    /**
+     * A page together with its blocks, or nothing: a request that breaks off halfway must not leave an empty page that
+     * holds the address and one of the member's pages. The picture stored for it goes too.
+     */
+    private static function wholePage(?string $picture, \Closure $make): BioPage
+    {
+        try {
+            return self::orTaken(fn () => DB::transaction($make));
+        } catch (\Throwable $e) {
+            BioUploads::deleteIfUnused($picture);
+            throw $e;
+        }
+    }
+
+    /**
+     * Two requests at the same moment can both find an address free; the database lets one of them have it. The other
+     * one gets the answer it would have had a moment later: taken.
+     */
+    private static function orTaken(\Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException $e) {
+            // SQLite names the column (bio_pages.slug), MariaDB the index (bio_pages_slug_unique).
+            throw preg_match('/bio_pages[._]slug/', (string) $e->getPrevious()?->getMessage())
+                ? ValidationException::withMessages(['slug' => __('validation.unique', ['attribute' => __('validation.attributes.slug')])])
+                : $e;
+        }
+    }
+
+    /** Page addresses are lower case. Anything that is not text is left for the rules to refuse. */
+    private static function lowerSlug(Request $request): void
+    {
+        if (is_string($request->input('slug'))) {
+            $request->merge(['slug' => strtolower($request->input('slug'))]);
+        }
     }
 
     public function importForm()
@@ -252,7 +326,7 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withInput()->withErrors(['linktree' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        $request->merge(['slug' => strtolower((string) $request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'linktree' => 'required|string|max:200',
             'slug' => $this->slugRules(),
@@ -267,7 +341,7 @@ class BioPageController extends Controller
             return back()->withInput()->withErrors(['linktree' => $e->getMessage()]);
         }
         $safety = app(UrlSafety::class);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
         $socials = [];
         foreach ($page['socials'] as $social) {
             $url = SocialUrlHelper::buildUrl($social['platform'], $social['value']);
@@ -275,50 +349,84 @@ class BioPageController extends Controller
                 $socials[] = ['platform' => $social['platform'], 'value' => $social['value'], 'enabled' => true];
             }
         }
-        $bioPage = auth()->user()->bioPages()->create([
-            'slug' => $validated['slug'],
-            'title' => NoteKeys::scrub($page['title']),
-            'bio' => $page['bio'] === null ? null : NoteKeys::scrub($page['bio']),
-            'theme' => 'default',
-            'social_links' => $socials,
-            'is_published' => false,
-            'content_warning' => 'none',
-        ]);
-        if ($picture = LinktreeImport::storePicture($page['picture'])) {
-            $bioPage->update(['avatar_url' => $picture]);
-        }
+        // Downloaded first: this can take seconds, and a request cut off there must not leave half a page.
+        $picture = LinktreeImport::storePicture($page['picture'], $request->user()->id);
         $order = 0;
         $skipped = 0;
-        $make = function (array $link, string $type) use ($bioPage, $safety, $brands, &$order, &$skipped) {
-            if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url']))) {
-                $skipped++;
-
-                return;
-            }
-            $bioPage->links()->create([
-                'type' => $type,
-                'title' => Str::limit(NoteKeys::scrub($link['title'] ?: ($link['url'] ? self::hostTitle($link['url']) : '')), 100, ''),
-                'url' => $link['url'],
-                'brand' => $link['url'] ? self::brandForUrl($link['url'], $brands) : null,
-                'thumbnail_url' => $link['thumbnail'] ?? null,
-                'order' => $order++,
-                'is_active' => true,
-                'settings' => $type === 'collection' ? ['layout' => 'stack'] : null,
+        $tooMany = 0;
+        $maxBlocks = BioLimits::maxBlocks();
+        $bioPage = self::wholePage($picture, function () use ($validated, $page, $socials, $picture, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
+            $bioPage = auth()->user()->bioPages()->create([
+                'slug' => $validated['slug'],
+                'title' => NoteKeys::scrub($page['title']),
+                'bio' => $page['bio'] === null ? null : NoteKeys::scrub($page['bio']),
+                'theme' => 'default',
+                'social_links' => $socials,
+                'is_published' => false,
+                'content_warning' => 'none',
+                ...($picture ? ['avatar_url' => $picture] : []),
             ]);
-        };
-        foreach ($page['links'] as $link) {
-            $make($link, $link['type']);
-            foreach ($link['children'] as $child) {
-                $make($child + ['children' => []], 'link');
+            $make = function (array $link, string $type) use ($bioPage, $safety, $brands, $maxBlocks, &$order, &$skipped, &$tooMany) {
+                if ($order >= $maxBlocks) {
+                    $tooMany++;
+
+                    return;
+                }
+                if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url'])
+                    || Moderation::holdsAddress((int) $bioPage->user_id, [$link['url']]))) {
+                    $skipped++;
+
+                    return;
+                }
+                $bioPage->links()->create([
+                    'type' => $type,
+                    'title' => Str::limit(NoteKeys::scrub($link['title'] ?: ($link['url'] ? self::hostTitle($link['url']) : '')), 100, ''),
+                    'url' => $link['url'],
+                    'brand' => $link['url'] ? self::brandForUrl($link['url'], $brands) : null,
+                    'thumbnail_url' => $link['thumbnail'] ?? null,
+                    'order' => $order++,
+                    'is_active' => true,
+                    'settings' => $type === 'collection' ? ['layout' => 'stack'] : null,
+                ]);
+            };
+            foreach ($page['links'] as $link) {
+                $make($link, $link['type']);
+                foreach ($link['children'] as $child) {
+                    $make($child + ['children' => []], 'link');
+                }
             }
-        }
+
+            return $bioPage;
+        });
         $count = $bioPage->links()->count();
-        $message = __('Imported :links blocks and :socials social icons from linktr.ee/:name. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
+        $message = __('Imported from linktr.ee/:name. Blocks: :links, social icons: :socials. The page stays a draft until you publish it.', ['links' => $count, 'socials' => count($socials), 'name' => $page['username']]);
         if ($skipped) {
-            $message .= ' '.__(':count links were left out because their addresses are blocked here.', ['count' => $skipped]);
+            $message .= ' '.trans_choice(':count link was left out because its address is blocked here.|:count links were left out because their addresses are blocked here.', $skipped, ['count' => $skipped]);
+        }
+        if ($tooMany) {
+            $message .= ' '.trans_choice(':count link was left out because a page can have at most :max blocks.|:count links were left out because a page can have at most :max blocks.', $tooMany, ['count' => $tooMany, 'max' => $maxBlocks]);
         }
 
         return redirect()->route('bio.edit', $bioPage)->with('success', $message)->with('bio_indexing_notice', true);
+    }
+
+    /** @return array<string, string> host => brand id, the well-known ones first; the wizard's preview uses the same list */
+    public static function brandHosts(array $brands): array
+    {
+        // hosts whose placeholder is a handle rather than an address
+        $hosts = array_filter(['youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'instagram.com' => 'instagram', 'tiktok.com' => 'tiktok', 'x.com' => 'x', 'twitter.com' => 'x',
+            'facebook.com' => 'facebook', 'fb.com' => 'facebook', 'threads.net' => 'threads', 'threads.com' => 'threads', 'open.spotify.com' => 'spotify', 'spotify.com' => 'spotify',
+            'linkedin.com' => 'linkedin', 't.me' => 'telegram', 'telegram.me' => 'telegram', 'wa.me' => 'whatsapp', 'whatsapp.com' => 'whatsapp', 'github.com' => 'github',
+            'twitch.tv' => 'twitch', 'pinterest.com' => 'pinterest', 'snapchat.com' => 'snapchat', 'discord.gg' => 'discord', 'discord.com' => 'discord', 'soundcloud.com' => 'soundcloud',
+            'medium.com' => 'medium', 'substack.com' => 'substack', 'behance.net' => 'behance', 'dribbble.com' => 'dribbble', 'patreon.com' => 'patreon', 'gumroad.com' => 'gumroad', 'etsy.com' => 'etsy', 'shopee.co.id' => 'shop', 'tokopedia.com' => 'shop'], fn ($id) => isset($brands[$id]));
+        foreach ($brands as $id => $brand) {
+            $of = preg_replace('/^(www|m)\./', '', strtolower((string) parse_url($brand['placeholder'] ?? '', PHP_URL_HOST)));
+            if ($of !== '') {
+                $hosts[$of] ??= $id;
+            }
+        }
+
+        return $hosts;
     }
 
     /** The brand whose placeholder host matches the address, so "youtube.com/@x" becomes a YouTube button. */
@@ -329,21 +437,8 @@ class BioPageController extends Controller
         if ($host === '') {
             return null;
         }
-        // hosts whose placeholder is a handle rather than an address
-        $known = ['youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'instagram.com' => 'instagram', 'tiktok.com' => 'tiktok', 'x.com' => 'x', 'twitter.com' => 'x',
-            'facebook.com' => 'facebook', 'fb.com' => 'facebook', 'threads.net' => 'threads', 'threads.com' => 'threads', 'open.spotify.com' => 'spotify', 'spotify.com' => 'spotify',
-            'linkedin.com' => 'linkedin', 't.me' => 'telegram', 'telegram.me' => 'telegram', 'wa.me' => 'whatsapp', 'whatsapp.com' => 'whatsapp', 'github.com' => 'github',
-            'twitch.tv' => 'twitch', 'pinterest.com' => 'pinterest', 'snapchat.com' => 'snapchat', 'discord.gg' => 'discord', 'discord.com' => 'discord', 'soundcloud.com' => 'soundcloud',
-            'medium.com' => 'medium', 'substack.com' => 'substack', 'behance.net' => 'behance', 'dribbble.com' => 'dribbble', 'patreon.com' => 'patreon', 'gumroad.com' => 'gumroad', 'etsy.com' => 'etsy', 'shopee.co.id' => 'shop', 'tokopedia.com' => 'shop'];
-        foreach ($known as $kh => $kid) {
-            if (($host === $kh || str_ends_with($host, '.'.$kh)) && isset($brands[$kid])) {
-                return $kid;
-            }
-        }
-        foreach ($brands as $id => $brand) {
-            $bh = strtolower((string) parse_url($brand['placeholder'] ?? '', PHP_URL_HOST));
-            $bh = preg_replace('/^(www|m)\./', '', $bh);
-            if ($bh !== '' && $bh !== null && ($host === $bh || str_ends_with($host, '.'.$bh))) {
+        foreach (self::brandHosts($brands) as $of => $id) {
+            if ($host === $of || str_ends_with($host, '.'.$of)) {
                 return $id;
             }
         }
@@ -388,6 +483,7 @@ class BioPageController extends Controller
         $min = BioLimits::slugMin(auth()->user());
 
         return [
+            'bail',
             'required',
             'string',
             'max:20',
@@ -396,14 +492,15 @@ class BioPageController extends Controller
             fn ($attribute, $value, $fail) => $value !== $current?->slug && strlen((string) $value) < $min
                 ? $fail(__('Use at least :min letters or numbers.', ['min' => $min])) : null,
             Rule::unique('bio_pages', 'slug')->ignore($current?->id),
+            SlugHold::rule(auth()->id(), $current?->slug),
             // Reserved words are refused for new slugs; an existing slug is left alone.
             ReservedSlugs::rule($current?->slug),
         ];
     }
 
-    private function handleQrImage($settings, $oldSettings = null)
+    private function handleQrImage($settings, int $userId)
     {
-        if (isset($settings['image']) && str_starts_with($settings['image'], 'data:image')) {
+        if (is_string($settings['image'] ?? null) && str_starts_with($settings['image'], 'data:image')) {
             $base64Image = $settings['image'];
             if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
                 $data = substr($base64Image, strpos($base64Image, ',') + 1);
@@ -411,10 +508,12 @@ class BioPageController extends Controller
                 $data = base64_decode($data, true);
                 $size = $data === false ? false : @getimagesizefromstring($data);
                 ImageOptimizer::assertFits($size, 'qr_settings.image');
-                // Only store real images up to 1 MB.
-                if (in_array($extension, ['jpg', 'jpeg', 'gif', 'png']) && $data !== false && strlen($data) <= 1048576 && $size) {
+                // Only store real images up to 1 MB, without what they say about place and camera.
+                $clean = in_array($extension, ['jpg', 'jpeg', 'gif', 'png', 'webp']) && $data !== false && strlen($data) <= 1048576 && $size ? PictureData::strip($data) : null;
+                if ($clean !== null) {
                     $filename = 'qr-logos/'.uniqid().'.'.$extension;
-                    Storage::disk('public')->put($filename, $data);
+                    Storage::disk('public')->put($filename, $clean);
+                    UploadLedger::add($userId, $filename, 'qr_settings.image');
                     $settings['image'] = '/storage/'.$filename;
                 }
             }
@@ -443,27 +542,23 @@ class BioPageController extends Controller
         $errors = [];
         $text = implode(' ', array_filter([$data['slug'] ?? null, $data['title'] ?? null, $data['bio'] ?? null, $data['seo_title'] ?? null, $data['seo_description'] ?? null]));
         if ($text !== '' && array_intersect($safety->assess(null, $text)['signals'], config('safety.block_categories', [])) !== []) {
-            $errors['title'] = 'This content is not allowed due to our security policy.';
+            $errors['title'] = __('This content is not allowed due to our security policy.');
         }
-        foreach ((array) ($data['social_links'] ?? []) as $i => $social) {
-            $value = trim((string) ($social['value'] ?? ''));
-            if ($value === '') {
-                continue;
-            }
-            // Check the URL the page will actually link to: some platforms turn a bare
-            // "host.tld/path" handle into https://host.tld/path.
-            $url = SocialUrlHelper::buildUrl((string) ($social['platform'] ?? ''), $value);
-            if ($safety->scheme($url) !== null && ($reason = $safety->rejectionReason($url, '', UrlSafety::BIO_SCHEMES))) {
-                $errors["social_links.{$i}.value"] = $reason;
+        // Every address the page would link to after this save, of the fields that are being saved. The editor sends only what
+        // changed, so the floating button's type or address can be the one already on the page.
+        $after = (new BioPage)->forceFill(Arr::only($data, ['social_links', 'fallback_url', 'footer_url', 'fab_type', 'fab_url']) + [
+            'fab_type' => $page?->fab_type, 'fab_url' => $page?->fab_url,
+        ]);
+        foreach ($after->destinations() as $field => $url) {
+            if (($field !== 'fab_url' || Arr::hasAny($data, ['fab_type', 'fab_url'])) && $reason = $safety->rejectionReason($url, '', UrlSafety::BIO_SCHEMES)) {
+                $errors[$field] = $reason;
             }
         }
-        // An uploaded background is a path on our own disk (bio-images/…); only an outside address is checked.
-        // The editor saves only what changed, so the type or the address can be the one already on the page. An
-        // address without a scheme is not published (BioPage::fabHref), and a WhatsApp number stays usable when switching.
-        $fabType = array_key_exists('fab_type', $data) ? $data['fab_type'] : $page?->fab_type;
-        $fabUrl = array_key_exists('fab_url', $data) ? $data['fab_url'] : $page?->fab_url;
-        if (! empty($fabUrl) && $fabType === 'custom' && (isset($data['fab_type'], $data['fab_url']) || $safety->scheme($fabUrl) !== null)
-            && ($reason = $safety->rejectionReason($fabUrl, '', UrlSafety::BIO_SCHEMES))) {
+        // A custom button also refuses what the page would leave out (javascript:). An address without a scheme is left out too,
+        // and a WhatsApp number stays usable when switching; saved together with "custom" it is refused, so the member hears about it.
+        if (Arr::hasAny($data, ['fab_type', 'fab_url']) && $after->fab_type === 'custom' && ! empty($after->fab_url)
+            && (isset($data['fab_type'], $data['fab_url']) || $safety->scheme($after->fab_url) !== null)
+            && ($reason = $safety->rejectionReason($after->fab_url, '', UrlSafety::BIO_SCHEMES))) {
             $errors['fab_url'] = $reason;
         }
         if (! empty($data['webhook_url'])) {
@@ -471,14 +566,10 @@ class BioPageController extends Controller
                 $errors['webhook_url'] = $reason;
             } elseif (! app(UrlGuard::class)->isSafe($data['webhook_url'])) {
                 // our server must be able to reach it over the internet: no private or internal addresses
-                $errors['webhook_url'] = 'This address is not reachable from the internet. Use a public https address.';
+                $errors['webhook_url'] = __('This address is not reachable from the internet. Use a public https address.');
             }
         }
-        foreach (['fallback_url', 'footer_url'] as $field) {
-            if (! empty($data[$field]) && ($reason = $safety->rejectionReason($data[$field], '', UrlSafety::BIO_SCHEMES))) {
-                $errors[$field] = $reason;
-            }
-        }
+        // An uploaded background is a path on our own disk (bio-images/…); only an outside address is checked.
         // A picture picked from PixelHop is on a host the operator allowed (bio.pixelhop_hosts): not an outside address either.
         foreach (['background_image', 'cover_image', 'og_image', 'favicon'] as $field) {
             if (! empty($data[$field]) && ! str_starts_with($data[$field], '/')
@@ -493,12 +584,31 @@ class BioPageController extends Controller
         }
     }
 
+    /** The owner may raise the content warning a moderator set, not lower it. */
+    private function assertKeepsMark(array $data, BioPage $page): void
+    {
+        if (! array_key_exists('content_warning', $data) && ! array_key_exists('is_adult_content', $data)) {
+            return;
+        }
+        $wanted = array_key_exists('content_warning', $data) ? ($data['content_warning'] ?? 'none') : (empty($data['is_adult_content']) ? 'none' : 'adult');
+        $mark = Moderation::markLevel($page->id);
+        if (Moderation::isLower($wanted, $mark)) {
+            throw ValidationException::withMessages(['content_warning' => self::markMessage($mark)]);
+        }
+    }
+
+    public static function markMessage(string $mark): string
+    {
+        return ($mark === 'adult' ? __('A moderator marked this page as adult content, so you cannot lower the warning.') : __('A moderator marked this page as sensitive content, so you cannot lower the warning.'))
+            .' '.__('Contact support if you think this is a mistake.');
+    }
+
     public function store(Request $request)
     {
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        $request->merge(['slug' => strtolower($request->slug)]);
+        self::lowerSlug($request);
         $validated = $request->validate([
             'slug' => $this->slugRules(),
             'title' => 'required|string|max:'.BioPage::TITLE_MAX,
@@ -510,9 +620,9 @@ class BioPageController extends Controller
         $this->assertSafeContent($validated);
         $qrSettings = $request->filled('qr_settings') ? json_decode($request->qr_settings, true) : null;
         if ($qrSettings) {
-            $qrSettings = $this->handleQrImage($qrSettings);
+            $qrSettings = $this->handleQrImage($qrSettings, (int) auth()->id());
         }
-        $bioPage = auth()->user()->bioPages()->create([
+        $bioPage = self::orTaken(fn () => auth()->user()->bioPages()->create([
             'slug' => $validated['slug'],
             'title' => $validated['title'],
             'bio' => $validated['bio'] ?? null,
@@ -521,9 +631,9 @@ class BioPageController extends Controller
             'is_adult_content' => ($validated['content_warning'] ?? 'none') === 'adult',
             'theme' => 'default',
             'qr_settings' => $qrSettings,
-        ]);
+        ]));
 
-        return redirect()->route('bio.edit', $bioPage)->with('success', 'Bio page created successfully!')->with('bio_indexing_notice', true);
+        return redirect()->route('bio.edit', $bioPage)->with('success', __('Your page has been created.'))->with('bio_indexing_notice', true);
     }
 
     public function edit(BioPage $bioPage)
@@ -532,30 +642,23 @@ class BioPageController extends Controller
         $bioPage->load(['links' => function ($query) {
             $query->orderBy('order')->orderBy('id')->withCount('leads');
         }]);
-        $brands = config('brands.platforms', []);
+        $brands = Brands::platforms();
 
         // Use the new editor view
-        return view('bio::editor.index', compact('bioPage', 'brands'));
+        return view('bio::editor.index', compact('bioPage', 'brands') + ['moderation' => Moderation::forOwner($bioPage)]);
     }
 
     public function update(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
         // Two editor tabs: the later save must not silently overwrite the earlier one (L2).
-        $base = $request->input('base_updated_at');
-        if (is_string($base) && $base !== '' && $bioPage->updated_at
-            && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
-            return response()->json([
-                'message' => 'This page was changed in another tab or window. Reload the editor to get the latest version.',
-                'conflict' => true,
-            ], 409);
+        if (! EditorTab::isCurrent($request, $bioPage, $request->input('base_updated_at'))) {
+            return EditorTab::pageConflict();
         }
         BioRevisions::maybeSnapshot($bioPage);
-        if ($request->has('slug')) {
-            $request->merge(['slug' => strtolower($request->slug)]);
-        }
+        self::lowerSlug($request);
         // An uploaded file, an https picture address, or one of the member's own PixelHop pictures (the media picker).
-        $image = ['nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match(CssValue::IMAGE, (string) $value)
+        $image = ['bail', 'nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match(CssValue::IMAGE, (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
         $validated = $request->validate([
             'slug' => ['sometimes', ...$this->slugRules($bioPage)],
@@ -566,7 +669,7 @@ class BioPageController extends Controller
             'header_layout' => 'nullable|in:'.implode(',', BioPage::HEADER_LAYOUTS),
             'cover_image' => $image,
             'background_type' => 'nullable|in:color,gradient,image,solid',
-            'background_value' => ['nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => CssValue::isBackground($value) ? null : $fail('Use a colour, a gradient or an uploaded image.')],
+            'background_value' => ['bail', 'nullable', 'string', 'max:500', fn ($attribute, $value, $fail) => CssValue::isBackground($value) ? null : $fail('Use a colour, a gradient or an uploaded image.')],
             'background_color' => CssValue::color(20),
             'background_gradient' => ['nullable', 'string', 'max:255', 'regex:'.CssValue::GRADIENT],
             'background_image' => $image,
@@ -577,9 +680,9 @@ class BioPageController extends Controller
             'link_text_color' => CssValue::color(50),
             'button_bg_color' => CssValue::color(100),
             'button_text_color' => CssValue::color(50),
-            'button_shape' => CssValue::keyword(50),
-            'button_shadow' => CssValue::keyword(50),
-            'header_bg_color' => ['nullable', 'string', 'max:50', fn ($attribute, $value, $fail) => preg_match(CssValue::COLOR, (string) $value) || preg_match(CssValue::GRADIENT, (string) $value) ? null : $fail('Use a colour or a gradient.')],
+            'button_shape' => 'nullable|in:rounded,square,pill,soft',
+            'button_shadow' => 'nullable|in:none,soft,medium,hard',
+            'header_bg_color' => ['bail', 'nullable', 'string', 'max:50', fn ($attribute, $value, $fail) => preg_match(CssValue::COLOR, (string) $value) || preg_match(CssValue::GRADIENT, (string) $value) ? null : $fail('Use a colour or a gradient.')],
             'font_family' => CssValue::keyword(50),
             'block_shape' => CssValue::keyword(20),
             'block_shadow' => CssValue::keyword(20),
@@ -601,7 +704,7 @@ class BioPageController extends Controller
             'seo_title' => 'nullable|string|max:60',
             'seo_description' => 'nullable|string|max:160',
             'seo_noindex' => 'nullable|boolean',
-            'custom_css' => 'nullable|string',
+            'custom_css' => ['bail', 'nullable', 'string', fn ($attribute, $value, $fail) => strlen($value) <= 65535 ? null : $fail(__('Custom CSS is too long. Keep it under :max KB.', ['max' => 64]))],
             'is_published' => 'nullable|boolean',
             'is_adult_content' => 'nullable|boolean',
             'content_warning' => 'nullable|in:none,sensitive,adult',
@@ -612,7 +715,8 @@ class BioPageController extends Controller
             'auto_utm' => 'nullable|boolean',
             'privacy_mode' => 'nullable|boolean',
             'status_text' => 'nullable|string|max:60',
-            'status_until' => 'nullable|date',
+            // a time the database can keep
+            'status_until' => ['nullable', 'date', new StorableDate],
             'webhook_url' => ['nullable', 'string', 'max:500', 'regex:#^https://#i'],
             'fab_type' => 'nullable|in:'.implode(',', BioPage::FAB_TYPES),
             'fab_label' => 'nullable|string|max:30',
@@ -626,7 +730,7 @@ class BioPageController extends Controller
             'google_analytics_id' => 'nullable|string|max:50',
             'facebook_pixel_id' => 'nullable|string|max:50',
             'tiktok_pixel_id' => ['nullable', 'regex:/^[A-Z0-9]{20,30}$/'],
-            'avatar' => 'nullable|image|max:8192',
+            'avatar' => 'nullable|image|max:'.UploadLimits::kb('avatar'),
             'avatar_url' => 'nullable|string|max:255',
             'password_enabled' => 'nullable|boolean',
             'password' => 'nullable|string|max:50',
@@ -634,7 +738,7 @@ class BioPageController extends Controller
             'qr_settings' => 'nullable|array',
             'hover_effect' => CssValue::keyword(30),
             'background_animation' => CssValue::keyword(30),
-        ]);
+        ], UploadLimits::messages('avatar', 'avatar'));
         if (($validated['avatar_shape'] ?? null) === 'rounded-sm') {
             $validated['avatar_shape'] = 'rounded';
         }
@@ -643,26 +747,31 @@ class BioPageController extends Controller
         if (! empty($validated['custom_css']) && $validated['custom_css'] !== $bioPage->custom_css && ! BioLimits::allowCustomCss()) {
             throw ValidationException::withMessages(['custom_css' => __('Custom CSS is turned off on this site.')]);
         }
-        if (! empty($validated['is_published']) && ! $bioPage->is_published && AbuseFlag::locks('bio_page', $bioPage->id)) {
-            throw ValidationException::withMessages(['is_published' => 'This page was disabled by moderation. Contact support to appeal.']);
+        if (! empty($validated['is_published']) && ! $bioPage->is_published && $lock = Moderation::standingLock('bio_page', $bioPage->id)) {
+            throw ValidationException::withMessages(['is_published' => Moderation::reason($lock)]);
         }
+        $this->assertKeepsMark($validated, $bioPage);
         // The avatar path is set by uploads only; clients may clear it but not point it elsewhere, except at one of
         // the member's own pictures in PixelHop (the media picker): an https address on an allowed PixelHop host.
         if (array_key_exists('avatar_url', $validated) && $validated['avatar_url'] !== null && $validated['avatar_url'] !== $bioPage->avatar_url
             && ! (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($validated['avatar_url']))) {
             unset($validated['avatar_url']);
         }
-        $oldFiles = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->cover_image, $bioPage->og_image, $bioPage->favicon, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
+        $oldFiles = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->background_value, $bioPage->cover_image, $bioPage->og_image, $bioPage->favicon, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
         if ($request->hasFile('avatar')) {
-            $validated['avatar_url'] = ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar');
+            $validated['avatar_url'] = UploadLedger::add($bioPage->user_id, ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar'), 'avatar');
         }
         // socials is cast to array on the model; encoding it here stored a JSON string inside JSON (L1).
         if (isset($validated['qr_settings'])) {
-            $validated['qr_settings'] = $this->handleQrImage($validated['qr_settings'], $bioPage->qr_settings);
+            $validated['qr_settings'] = $this->handleQrImage($validated['qr_settings'], $bioPage->user_id);
         }
         // Ensure theme is not null (database doesn't allow null)
         if (array_key_exists('theme', $validated) && $validated['theme'] === null) {
             $validated['theme'] = 'default';
+        }
+        // Protection without a password would protect nothing, and the owner would think it does.
+        if (! empty($validated['password_enabled']) && blank($validated['password'] ?? null) && blank($bioPage->password)) {
+            throw ValidationException::withMessages(['password' => __('Not protected yet: type a password. Until then everybody can open the page.')]);
         }
         // Hash bio-page password on write; never store plaintext. An empty
         // submission leaves the existing password untouched.
@@ -693,7 +802,7 @@ class BioPageController extends Controller
             $validated['status_until'] = ! empty($validated['status_until']) ? Carbon::parse($validated['status_until'])->setTimezone(config('app.timezone')) : null;
         }
         $oldSlug = $bioPage->slug;
-        $bioPage->update($validated);
+        self::orTaken(fn () => $bioPage->update($validated));
         if (! empty($bioPage->webhook_url) && ! $bioPage->webhook_secret) {
             $bioPage->forceFill(['webhook_secret' => Webhooks::newSecret()])->save();
         }
@@ -702,16 +811,17 @@ class BioPageController extends Controller
             Cache::forget('bio-stateless:'.strtolower($forgetSlug));
         }
         BioUploads::deleteUnused($oldFiles);
+        EditorTab::wrote($request, $bioPage);
         // Return JSON for AJAX requests
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Bio page updated successfully!',
+                'message' => __('Your changes are saved.'),
                 'bioPage' => $bioPage->fresh(),
             ]);
         }
 
-        return back()->with('success', 'Bio page updated successfully!');
+        return back()->with('success', __('Your changes are saved.'));
     }
 
     public function destroy(BioPage $bioPage)
@@ -721,7 +831,7 @@ class BioPageController extends Controller
         $bioPage->delete();
         BioUploads::deleteUnused($files);
 
-        return redirect()->route('bio.index')->with('success', 'Bio page deleted successfully!');
+        return redirect()->route('bio.index')->with('success', __('The page has been deleted.'));
     }
 
     public function analytics(BioPage $bioPage)
@@ -730,20 +840,16 @@ class BioPageController extends Controller
         // Only the ranges the page offers; click logs are kept 30 days (privacy policy).
         $days = (int) request('days', 30);
         $days = in_array($days, self::ANALYTICS_RANGES, true) ? $days : 30;
-        $clicksData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->selectRaw('DATE(clicked_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
+        // Whole days, the same ones for the chart and the lists, so their numbers add up.
+        $links = $bioPage->links->pluck('id');
+        $log = fn () => BioClick::query()->whereIn('bio_link_id', $links)->where('clicked_at', '>=', now()->startOfDay()->subDays($days - 1));
+        $perDay = $log()->selectRaw('DATE(clicked_at) as date, COUNT(*) as n')->groupBy('date')->pluck('n', 'date');
+        $periodClicks = (int) $perDay->sum();
         $viewsChartLabels = [];
         $viewsChartData = [];
         for ($i = $days - 1; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
-            $viewsChartLabels[] = now()->subDays($i)->format('M d');
-            $clickCount = $clicksData->firstWhere('date', $date);
-            $viewsChartData[] = $clickCount ? $clickCount->count : 0;
+            $viewsChartLabels[] = now()->subDays($i)->translatedFormat('j M');
+            $viewsChartData[] = (int) ($perDay[now()->subDays($i)->format('Y-m-d')] ?? 0);
         }
         // reorder(): the relation sorts by position, which would win over click_count.
         $topLinks = $bioPage->links()
@@ -753,52 +859,29 @@ class BioPageController extends Controller
             ->orderByDesc('click_count')
             ->limit(10)
             ->get();
-        $countriesData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->whereNotNull('country')
-            ->selectRaw('country, COUNT(*) as clicks')
-            ->groupBy('country')
-            ->orderByDesc('clicks')
-            ->limit(10)
-            ->get();
-        $totalCountryClicks = $countriesData->sum('clicks');
-        $topCountries = $countriesData->map(function ($item) use ($totalCountryClicks) {
-            $item->percentage = $totalCountryClicks > 0 ? round(($item->clicks / $totalCountryClicks) * 100, 1) : 0;
-            $item->country_name = $item->country;
-            $item->flag = $this->getCountryFlag($item->country);
-
-            return $item;
-        });
-        $devicesData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->whereNotNull('device')
-            ->selectRaw('device, COUNT(*) as count')
-            ->groupBy('device')
-            ->orderByDesc('count')
-            ->get();
+        $topCountries = $log()->whereNotNull('country')
+            ->selectRaw('country, COUNT(*) as clicks')->groupBy('country')->orderByDesc('clicks')->limit(10)->get();
+        $devicesData = $log()->whereNotNull('device')
+            ->selectRaw('device, COUNT(*) as count')->groupBy('device')->orderByDesc('count')->get();
         $deviceChartLabels = $devicesData->pluck('device')->map(function ($device) {
-            return ucfirst($device);
+            return self::deviceName($device);
         })->toArray();
         $deviceChartData = $devicesData->pluck('count')->toArray();
-        $sourceLabels = ['qr' => 'QR code', 'nfc' => 'NFC tag', 'pwa' => 'Home-screen app'];
-        $sources = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->selectRaw('source, COUNT(*) as n')->groupBy('source')->orderByDesc('n')->get()
-            ->map(fn ($r) => ['label' => $sourceLabels[$r->source] ?? 'Link in bio', 'value' => (int) $r->n])->values();
+        $sourceLabels = ['qr' => __('QR code'), 'nfc' => __('NFC tag'), 'pwa' => __('Home-screen app')];
+        $sources = $log()->selectRaw('source, COUNT(*) as n')->groupBy('source')->orderByDesc('n')->get()
+            ->map(fn ($r) => ['label' => $sourceLabels[$r->source] ?? __('Link in bio'), 'value' => (int) $r->n])->values();
         // where the visitor came from, by site (the browser tells us only the address of the previous page)
-        $referrers = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->latest('clicked_at')->limit(3000)->pluck('referrer')
-            ->map(fn ($r) => $r ? preg_replace('/^(www|m|l|lm)\./', '', strtolower((string) parse_url($r, PHP_URL_HOST))) : '')
-            ->map(fn ($h) => $h === '' || $h === preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST))) ? 'Direct or unknown' : $h)
-            ->countBy()->sortDesc()->map(fn ($n, $host) => ['label' => $host, 'value' => $n])->values();
+        $ownHost = preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST)));
+        $sites = [];
+        foreach ($log()->selectRaw('referrer, COUNT(*) as n')->groupBy('referrer')->toBase()->cursor() as $row) {
+            $host = preg_replace('/^(www|m|l|lm)\./', '', strtolower((string) parse_url((string) $row->referrer, PHP_URL_HOST)));
+            $label = $host === '' || $host === $ownHost ? __('Direct or unknown') : $host;
+            $sites[$label] = ($sites[$label] ?? 0) + (int) $row->n;
+        }
+        $referrers = collect($sites)->sortDesc()->map(fn ($n, $host) => ['label' => (string) $host, 'value' => $n])->values();
         $recentClicks = BioClick::query()
             ->with('bioLink')
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
+            ->whereIn('bio_link_id', $links)
             ->orderByDesc('clicked_at')
             ->limit(20)
             ->get();
@@ -807,6 +890,7 @@ class BioPageController extends Controller
         $stats = [
             'totalViews' => $bioPage->view_count,
             'totalClicks' => $totalClicks,
+            'periodClicks' => $periodClicks,
             'ctr' => $ctr,
             'activeLinks' => $bioPage->links()->where('is_active', true)->whereNotIn('type', BioLink::INERT_TYPES)->count(),
             'viewsChart' => [
@@ -827,15 +911,22 @@ class BioPageController extends Controller
         return view('bio::analytics', compact('bioPage', 'stats', 'days'));
     }
 
-    private function getCountryFlag($countryCode)
+    /** What the analytics call a kind of device. */
+    public static function deviceName(?string $device): string
     {
-        $flags = [
-            'US' => '🇺🇸', 'ID' => '🇮🇩', 'GB' => '🇬🇧', 'CA' => '🇨🇦', 'AU' => '🇦🇺',
-            'DE' => '🇩🇪', 'FR' => '🇫🇷', 'JP' => '🇯🇵', 'CN' => '🇨🇳', 'IN' => '🇮🇳',
-            'SG' => '🇸🇬', 'MY' => '🇲🇾', 'TH' => '🇹🇭', 'PH' => '🇵🇭', 'VN' => '🇻🇳',
-        ];
+        return match (strtolower((string) $device)) {
+            'mobile', 'phone' => __('Phone'),
+            'tablet' => __('Tablet'),
+            'desktop' => __('Computer'),
+            'bot' => __('Bot'),
+            default => __('Unknown'),
+        };
+    }
 
-        return $flags[$countryCode] ?? '🌍';
+    /** "Kopi Senja (copy)" in the member's language: visitors of the copy read it too. A long name is cut, not the mark. */
+    private static function copyTitle(string $title): string
+    {
+        return __(':title (copy)', ['title' => rtrim(mb_substr($title, 0, BioPage::TITLE_MAX - mb_strlen(__(':title (copy)', ['title' => '']))))]);
     }
 
     public function duplicate(BioPage $bioPage)
@@ -849,27 +940,42 @@ class BioPageController extends Controller
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
             return back()->withErrors(['slug' => __('You have reached the maximum limit of :max bio pages.', ['max' => BioLimits::maxPages()])]);
         }
-        // Slugs are alphanumeric only (max 20), so no "-copy" suffix.
-        // Trim the base so the suffix always fits; truncating the suffix instead
-        // repeated the same slug forever for long slugs.
-        $counter = 1;
-        do {
-            $suffix = 'copy'.($counter > 1 ? $counter : '');
-            $newSlug = substr($bioPage->slug, 0, 20 - strlen($suffix)).$suffix;
-            $counter++;
-        } while (BioPage::where('slug', $newSlug)->exists());
-        $newBioPage = $bioPage->replicate(['view_count']);
-        $newBioPage->slug = $newSlug;
-        $newBioPage->title = $bioPage->title.' (Copy)';
-        $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
-        $newBioPage->save();
-        foreach ($bioPage->links as $link) {
-            $newLink = $link->replicate(['click_count', 'public_id']);
-            $newLink->bio_page_id = $newBioPage->id;
-            $newLink->save();
-        }
+        // The whole copy or nothing. Two copies made at the same moment can pick the same address: the later one tries again.
+        $newBioPage = retry(3, fn () => DB::transaction(function () use ($bioPage) {
+            // The base is trimmed so the suffix always fits in 20 characters; cutting the suffix instead repeated the same
+            // address forever for long ones. A short base gets a longer number, so the copy meets the minimum length too.
+            $counter = 1;
+            $min = BioLimits::slugMin(auth()->user());
+            do {
+                $suffix = 'copy'.($counter > 1 ? $counter : '');
+                $newSlug = substr($bioPage->slug, 0, 20 - strlen($suffix)).$suffix;
+                if (strlen($newSlug) < $min) {
+                    $base = $bioPage->slug.'copy';
+                    $newSlug = $base.str_pad((string) $counter, $min - strlen($base), '0', STR_PAD_LEFT);
+                }
+                $counter++;
+            } while (BioPage::where('slug', $newSlug)->exists() || SlugHold::until($newSlug, auth()->id()));
+            $newBioPage = $bioPage->replicate(['view_count']);
+            $newBioPage->slug = $newSlug;
+            $newBioPage->title = self::copyTitle($bioPage->title);
+            if ($newBioPage->badge === 'verified' && ! auth()->user()->isAdmin()) {
+                $newBioPage->badge = null; // an admin gives the check to one page, not to its copies
+            }
+            $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
+            $newBioPage->save();
+            // The copy is under the same decisions of a moderator as the original: its mark, and its blocks that are switched off.
+            Moderation::inherit('bio_page', $bioPage->id, $newBioPage);
+            foreach ($bioPage->links as $link) {
+                $newLink = $link->replicate(['click_count', 'public_id']);
+                $newLink->bio_page_id = $newBioPage->id;
+                $newLink->save();
+                Moderation::inherit('bio_link', $link->id, $newLink);
+            }
 
-        return redirect()->route('bio.edit', $newBioPage)->with('success', 'Bio page duplicated successfully!')->with('bio_indexing_notice', true);
+            return $newBioPage;
+        }), 0, fn ($e) => $e instanceof UniqueConstraintViolationException);
+
+        return redirect()->route('bio.edit', $newBioPage)->with('success', __('The page has been copied.'))->with('bio_indexing_notice', true);
     }
 
     /**
@@ -878,12 +984,10 @@ class BioPageController extends Controller
     public function uploadImage(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate([
-            'image' => 'required|image|max:10240', // 10 MB: it is shrunk to WebP before it is stored
-        ]);
+        $request->validate(['image' => 'required|image|max:'.UploadLimits::kb('image')], UploadLimits::messages('image', 'image'));
         try {
             $favicon = $request->input('format') === 'png';
-            $path = ImageOptimizer::store($request->file('image'), 'bio-images', $favicon ? 128 : null, 'image', $favicon ? 'png' : 'webp');
+            $path = UploadLedger::add($bioPage->user_id, ImageOptimizer::store($request->file('image'), 'bio-images', $favicon ? 128 : null, 'image', $favicon ? 'png' : 'webp'), 'image');
 
             return response()->json([
                 'success' => true,
@@ -896,24 +1000,25 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload image: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
 
-    /** Audio clips (mp3, m4a, ogg, wav; 12 MB) and PDF files (15 MB) for the audio and pdf blocks. */
+    /** Audio clips (mp3, m4a, ogg, wav) and PDF files (sizes: UploadLimits) for the audio and pdf blocks. */
     public function uploadMedia(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate(['file' => ['required', 'file', 'max:15360', 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,application/pdf']]);
+        $request->validate(['file' => ['required', 'file', 'max:'.UploadLimits::kb('pdf'), 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,application/pdf']], UploadLimits::messages('file', 'pdf'));
         $file = $request->file('file');
         $isPdf = $file->getMimeType() === 'application/pdf';
-        if (! $isPdf && $file->getSize() > 12 * 1024 * 1024) {
-            throw ValidationException::withMessages(['file' => 'Audio clips can be up to 12 MB.']);
+        if (! $isPdf && $file->getSize() > UploadLimits::kb('audio') * 1024) {
+            throw ValidationException::withMessages(['file' => UploadLimits::message('audio')]);
         }
         $ext = $isPdf ? 'pdf' : (['audio/mpeg' => 'mp3', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'audio/ogg' => 'ogg', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav'][$file->getMimeType()] ?? 'mp3');
         $path = ($isPdf ? 'bio-files/' : 'bio-audio/').Str::random(40).'.'.$ext;
         Storage::disk('public')->putFileAs(dirname($path), $file, basename($path));
+        UploadLedger::add($bioPage->user_id, $path, 'file');
 
         return response()->json(['success' => true, 'path' => $path, 'url' => '/storage/'.$path, 'kind' => $isPdf ? 'pdf' : 'audio', 'size' => $file->getSize()]);
     }
@@ -924,13 +1029,12 @@ class BioPageController extends Controller
     public function uploadAvatar(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
-        $request->validate([
-            'avatar' => 'required|image|max:8192', // 8 MB: it is shrunk to WebP before it is stored
-        ]);
+        $request->validate(['avatar' => 'required|image|max:'.UploadLimits::kb('avatar')], UploadLimits::messages('avatar', 'avatar'));
         try {
             $oldAvatar = $bioPage->avatar_url;
-            $path = ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar');
+            $path = UploadLedger::add($bioPage->user_id, ImageOptimizer::store($request->file('avatar'), 'avatars', null, 'avatar'), 'avatar');
             $bioPage->update(['avatar_url' => $path]);
+            EditorTab::wrote($request, $bioPage);
             BioUploads::deleteIfUnused($oldAvatar);
 
             return response()->json([
@@ -944,7 +1048,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload avatar: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -956,7 +1060,7 @@ class BioPageController extends Controller
     {
         $this->authorize('update', $bioPage);
         try {
-            $path = $this->storeImageOrSvg($request, 'thumbnail', 'bio-thumbnails');
+            $path = UploadLedger::add($bioPage->user_id, $this->storeImageOrSvg($request, 'thumbnail', 'bio-thumbnails'), 'thumbnail');
 
             return response()->json([
                 'success' => true,
@@ -967,7 +1071,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload thumbnail: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -983,20 +1087,21 @@ class BioPageController extends Controller
         if ($file && $file->isValid() && (strtolower($file->getClientOriginalExtension()) === 'svg' || $file->getClientMimeType() === 'image/svg+xml')) {
             $svg = $file->getSize() <= SvgSanitizer::MAX_BYTES ? SvgSanitizer::clean((string) file_get_contents($file->getRealPath())) : null;
             if ($svg === null) {
-                throw ValidationException::withMessages([$field => 'This SVG cannot be used. Use a plain SVG without scripts or external files, up to 1 MB.']);
+                throw ValidationException::withMessages([$field => __('This SVG cannot be used. Use a plain SVG without scripts or external files, up to 1 MB.')]);
             }
             $path = $directory.'/'.Str::random(40).'.svg';
             Storage::disk('public')->put($path, $svg);
 
             return $path;
         }
-        $request->validate([$field => 'required|image|max:'.($directory === 'avatars' ? 8192 : 4096)]);
+        $kind = ['avatars' => 'avatar', 'bio-thumbnails' => 'thumbnail', 'bio-icons' => 'icon', 'qr-logos' => 'logo'][$directory];
+        $request->validate([$field => 'required|image|max:'.UploadLimits::kb($kind)], UploadLimits::messages($field, $kind));
 
-        // the QR logo is read back by the QR generator as it is; everything else is shrunk (WebP, right size)
+        // the QR logo keeps its format and size for the QR generator; everything else is shrunk (WebP, right size)
         if ($directory === 'qr-logos') {
             ImageOptimizer::assertFits(@getimagesize($request->file($field)->getRealPath()), $field);
 
-            return $request->file($field)->store($directory, 'public');
+            return ImageOptimizer::storeAsSent($request->file($field), $directory) ?? ImageOptimizer::store($request->file($field), $directory, null, $field);
         }
 
         return ImageOptimizer::store($request->file($field), $directory, null, $field);
@@ -1009,7 +1114,7 @@ class BioPageController extends Controller
     {
         $this->authorize('update', $bioPage);
         try {
-            $path = $this->storeImageOrSvg($request, 'icon', 'bio-icons');
+            $path = UploadLedger::add($bioPage->user_id, $this->storeImageOrSvg($request, 'icon', 'bio-icons'), 'icon');
 
             return response()->json([
                 'success' => true,
@@ -1020,7 +1125,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload icon: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -1033,10 +1138,11 @@ class BioPageController extends Controller
         $this->authorize('update', $bioPage);
         try {
             $oldLogo = $bioPage->qr_settings['logo_url'] ?? null;
-            $path = $this->storeImageOrSvg($request, 'logo', 'qr-logos');
+            $path = UploadLedger::add($bioPage->user_id, $this->storeImageOrSvg($request, 'logo', 'qr-logos'), 'logo');
             $qrSettings = $bioPage->qr_settings ?? [];
             $qrSettings['logo_url'] = '/storage/'.$path;
             $bioPage->update(['qr_settings' => $qrSettings]);
+            EditorTab::wrote($request, $bioPage);
             BioUploads::deleteIfUnused($oldLogo);
 
             return response()->json([
@@ -1049,7 +1155,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload QR logo: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }

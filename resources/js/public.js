@@ -14,6 +14,14 @@ if (document.querySelector('[data-pay]')) import('./pay-block.js');
 // An app block whose address belongs to a known app opens the app on a phone (app-links.js); the link works without it.
 if (document.querySelector('[data-app]')) import('./app-links.js');
 
+// After a sign-up form was sent, the keyboard and the screen reader go to the answer: the first refused field, or the thank-you.
+// After the load event, because the form comes back to an address with a #part: going there takes the focus away again.
+const answer = document.querySelector('.bio-form :is([aria-invalid], [data-form-answer])');
+if (answer) {
+    const go = () => setTimeout(() => answer.focus(), 50);
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+}
+
 // Called by the vCard block's data-call button.
 window.downloadVCard = downloadVCard;
 

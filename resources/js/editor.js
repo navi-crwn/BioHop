@@ -1,12 +1,17 @@
 // The bio editor (Alpine component). Loaded as a module only on the editor page and cached by the browser;
 // the page's data comes in as JSON from <script id="bio-editor-config"> instead of being printed into the page.
 import { confirmDialog } from './dialogs';
+import { tr } from './words';
+import { browserZone, hasHours, zoneList, zoneOf, zoneToStore } from './rule-zone';
 import { payCheck, emptyPay } from './pay-shared.js';
 import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFailure } from './drop-move.js';
-import { addOnce, removeById, postToPreview } from './editor-safe.js';
+import { addOnce, postToPreview } from './editor-safe.js';
+import { blockSaves, failureText, nextWait, noAnswer, tabHeader, TEMPORARY } from './block-saves.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
+import { isDeadButton, isEmptyBlock } from './block-address.js';
+import { brandAddress, addressProblem } from './brand-address.js';
 import PAY_FORMATS from '../pay/formats.json';
-import { loadOpenCollections, saveOpenCollections, withCollection } from './open-collections.js';
+import { loadOpenCollections, saveOpenCollections, withCollection, keepTogether, stepOver, toReveal } from './open-collections.js';
 
 const CONFIG = JSON.parse(document.getElementById('bio-editor-config').textContent);
 // Titles and messages of the editor's dialogs, already in the member's language (editor/index.blade.php).
@@ -20,14 +25,19 @@ const csrf = () => document.head.querySelector('meta[name="csrf-token"]')?.conte
 // Profile picture, pictures, cover, background, share picture and favicon are raster only (the server refuses SVG):
 // say so before the upload, in the member's language. Icons and the QR logo take SVG and do not use this.
 const isSvg = (file) => !!file && (file.type === 'image/svg+xml' || /\.svgz?$/i.test(file.name || ''));
-const RASTER_ONLY = () => (CONFIG.uploads || {}).rasterOnly || 'SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.';
-// A picture over the server's limit, said before the upload in the member's language.
-const tooBig = (mb) => String((CONFIG.uploads || {}).tooBig || 'Pictures can be up to :size MB.').replace(':size', mb);
+const RASTER_ONLY = () => tr('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.');
+// A file over the server's limit (Hop\Bio\Support\UploadLimits, the same numbers), said before the upload in the member's
+// language: tooBig(file, 'icon') is the sentence to show, or '' when the size is fine.
+const tooBig = (file, kind) => {
+    const up = CONFIG.uploads || {}, max = (up.max || {})[kind];
+    return max && file.size > max ? (up.tooBig || {})[kind] || up.tooLarge || tr('The file is too large.') : '';
+};
 // The reason an upload was refused (422 names the field), not only "Upload failed".
-const uploadError = (data, field, status) => data?.errors?.[field]?.[0] || data?.message
-    || (status === 413 ? (CONFIG.uploads || {}).tooLarge || 'The file is too large.' : (CONFIG.uploads || {}).failed || 'Upload failed');
+// 413 comes from PHP or the web server in front of it, so its text is not ours.
+const uploadError = (data, field, status) => data?.errors?.[field]?.[0]
+    || (status === 413 ? tr('The file is too large.') : data?.message || tr('Upload failed'));
 // The screen-reader line after a block or social icon moved, in the member's language (CONFIG.reorder.moved).
-const movedTo = (name, position, total) => String((CONFIG.reorder || {}).moved || ':name moved to position :position of :total')
+const movedTo = (name, position, total) => String((CONFIG.reorder || {}).moved || tr(':name moved to position :position of :total'))
     .replace(/:(name|position|total)/g, (m, k) => ({ name, position, total })[k]);
 // Static lookups are frozen: Alpine skips frozen objects, so ~400 brands are not made reactive and not watched.
 const PLATFORMS = Object.freeze(CONFIG.platforms);
@@ -42,32 +52,32 @@ window.bioEditorUrl = (path = '') => '/bio/' + encodeURIComponent(window.bioEdit
 // The block picker and the command palette read the same list: [group, [type, label, hint, colour, icon path, action, keywords]].
 // action: add = open the block form, quick = text/image quick editors, divider = add at once.
 const BLOCK_CATALOG = [
-    ['Essentials', [
-        ['link', 'Link', 'A button to any address', '#2563eb', 'M13.8 10.2a4 4 0 00-5.7 0l-4 4a4 4 0 105.7 5.7l1.1-1.1m-.8-4.9a4 4 0 005.7 0l4-4a4 4 0 00-5.7-5.7l-1.1 1.1', 'add', 'url website button'],
-        ['text', 'Text', 'A paragraph with formatting', '#16a34a', 'M4 6h16M4 12h10M4 18h14', 'quick', 'paragraph note about'],
-        ['header', 'Header', 'A title that splits the page', '#7c3aed', 'M5 5v14M19 5v14M5 12h14', 'add', 'heading title section'],
-        ['image', 'Image', 'A picture, tap to enlarge', '#e11d48', 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'quick', 'photo picture'],
-        ['divider', 'Divider', 'A line between groups', '#475569', 'M20 12H4', 'divider', 'line separator'],
+    [tr('Essentials'), [
+        ['link', tr('Link'), tr('A button to any address'), '#2563eb', 'M13.8 10.2a4 4 0 00-5.7 0l-4 4a4 4 0 105.7 5.7l1.1-1.1m-.8-4.9a4 4 0 005.7 0l4-4a4 4 0 00-5.7-5.7l-1.1 1.1', 'add', 'url website button'],
+        ['text', tr('Text'), tr('A paragraph with formatting'), '#16a34a', 'M4 6h16M4 12h10M4 18h14', 'quick', 'paragraph note about'],
+        ['header', tr('Heading'), tr('A title that splits the page'), '#7c3aed', 'M5 5v14M19 5v14M5 12h14', 'add', 'heading title section'],
+        ['image', tr('Image'), tr('A picture, tap to enlarge'), '#e11d48', 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'quick', 'photo picture'],
+        ['divider', tr('Divider'), tr('A line between groups'), '#475569', 'M20 12H4', 'divider', 'line separator'],
     ]],
-    ['Media & embeds', [
-        ['youtube', 'YouTube', 'A video that plays on the page', '#dc2626', 'M14.7 12L10 9v6l4.7-3zM21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'video'],
-        ['music', 'Music', 'Spotify, SoundCloud, Apple Music or YouTube Music', '#16a34a', 'M9 19V6l12-3v13M9 19a3 3 0 11-6 0 3 3 0 016 0zm12-3a3 3 0 11-6 0 3 3 0 016 0z', 'add', 'spotify soundcloud apple youtube music podcast audio track album playlist'],
-        ['audio', 'Audio clip', 'Your own recording, up to 12 MB', '#c026d3', 'M12 3v10m0 0a3 3 0 100 6 3 3 0 000-6zm0 0V3m6 6v4a6 6 0 01-12 0V9', 'add', 'voice podcast sample mp3'],
-        ['carousel', 'Picture carousel', 'Swipe through up to 10 pictures', '#ea580c', 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'add', 'gallery slider photos'],
-        ['pdf', 'PDF document', 'A menu, price list or catalogue', '#dc2626', 'M7 21h10a2 2 0 002-2V9l-6-6H7a2 2 0 00-2 2v14a2 2 0 002 2zm6-18v6h6', 'add', 'file menu catalogue'],
+    [tr('Media'), [
+        ['youtube', 'YouTube', tr('A video that plays on the page'), '#dc2626', 'M14.7 12L10 9v6l4.7-3zM21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'video'],
+        ['music', tr('Music'), tr('Spotify, SoundCloud, Apple Music or YouTube Music'), '#16a34a', 'M9 19V6l12-3v13M9 19a3 3 0 11-6 0 3 3 0 016 0zm12-3a3 3 0 11-6 0 3 3 0 016 0z', 'add', 'spotify soundcloud apple youtube music podcast audio track album playlist'],
+        ['audio', tr('Audio clip'), tr('Your own recording, up to 12 MB'), '#c026d3', 'M12 3v10m0 0a3 3 0 100 6 3 3 0 000-6zm0 0V3m6 6v4a6 6 0 01-12 0V9', 'add', 'voice podcast sample mp3'],
+        ['carousel', tr('Picture carousel'), tr('Swipe through up to 10 pictures'), '#ea580c', 'M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'add', 'gallery slider photos'],
+        ['pdf', tr('PDF document'), tr('A menu, price list or catalogue'), '#dc2626', 'M7 21h10a2 2 0 002-2V9l-6-6H7a2 2 0 00-2 2v14a2 2 0 002 2zm6-18v6h6', 'add', 'file menu catalogue'],
     ]],
-    ['Shop & promotion', [
-        ['product', 'Product', 'Picture, price, variants and stock', '#db2777', 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z', 'add', 'shop sell price store'],
-        ['collection', 'Collection', 'A titled group of blocks', '#d97706', 'M4 6h16M4 12h16M4 18h7', 'add', 'group section category'],
-        ['goal', 'Goal bar', 'A progress bar toward a target', '#059669', 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'add', 'progress fundraising'],
-        ['pay', 'Receive payment', 'A QR code for your bank or wallet', '#0d9488', 'M3 7h18v10H3V7zm0 3h18M7 14h3', 'add', 'payment qr bank wallet donate tip paypal'],
+    [tr('Shop and promotion'), [
+        ['product', tr('Product'), tr('Picture, price, variants and stock'), '#db2777', 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z', 'add', 'shop sell price store'],
+        ['collection', tr('Collection'), tr('A titled group of blocks'), '#d97706', 'M4 6h16M4 12h16M4 18h7', 'add', 'group section category'],
+        ['goal', tr('Goal bar'), tr('A progress bar toward a target'), '#059669', 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', 'add', 'progress fundraising'],
+        ['pay', tr('Receive payment'), tr('A QR code for your bank or wallet'), '#0d9488', 'M3 7h18v10H3V7zm0 3h18M7 14h3', 'add', 'payment qr bank wallet donate tip paypal'],
     ]],
-    ['Smart & conversion', [
-        ['form', 'Sign-up form', 'Collect names, e-mails or numbers', '#4f46e5', 'M3 8l7.9 5.3a2 2 0 002.2 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', 'add', 'lead newsletter subscribe contact'],
-        ['countdown', 'Countdown', 'Time left to a launch or sale', '#0891b2', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'timer event launch'],
-        ['vcard', 'Contact card', 'A button that saves you to contacts', '#0d9488', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', 'add', 'vcard phone address book'],
-        ['map', 'Location', 'A map with an address', '#0d9488', 'M17.7 16.7L13.4 20.9a2 2 0 01-2.8 0l-4.2-4.2a8 8 0 1111.3 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z', 'add', 'address place'],
-        ['faq', 'FAQ', 'Questions that open to answers', '#6366f1', 'M8.2 9a3 3 0 115.8 1c-.7 1-2 1.3-2 2.5M12 17h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'questions answers help'],
+    [tr('More'), [
+        ['form', tr('Sign-up form'), tr('Collect names, e-mails or numbers'), '#4f46e5', 'M3 8l7.9 5.3a2 2 0 002.2 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', 'add', 'lead newsletter subscribe contact'],
+        ['countdown', tr('Countdown'), tr('Time left to a launch or sale'), '#0891b2', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'timer event launch'],
+        ['vcard', tr('Contact card'), tr('A button that saves you to contacts'), '#0d9488', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', 'add', 'vcard phone address book'],
+        ['map', tr('Location'), tr('A map with an address'), '#0d9488', 'M17.7 16.7L13.4 20.9a2 2 0 01-2.8 0l-4.2-4.2a8 8 0 1111.3 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z', 'add', 'address place'],
+        ['faq', tr('FAQ'), tr('Questions that open to answers'), '#6366f1', 'M8.2 9a3 3 0 115.8 1c-.7 1-2 1.3-2 2.5M12 17h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'add', 'questions answers help'],
     ]],
 ];
 // Names and hints the server translated (CONFIG.blockText: type => [name, hint]) replace the English ones.
@@ -76,7 +86,7 @@ BLOCK_CATALOG.forEach(([, items]) => items.forEach((i) => { const t = (CONFIG.bl
 // The Design tab: six sub-tabs, one section at a time; the last one used is remembered per browser.
 window.designTab = function() {
     const KEY = 'bio-design-section';
-    const sections = [['header', 'Header'], ['theme', 'Theme'], ['wallpaper', 'Wallpaper'], ['text', 'Text'], ['buttons', 'Buttons']];
+    const sections = [['header', tr('Header')], ['theme', tr('Theme')], ['wallpaper', tr('Wallpaper')], ['text', tr('Text')], ['buttons', tr('Buttons')]];
     let saved = '';
     try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
     return {
@@ -98,7 +108,7 @@ window.designTab = function() {
 // The Settings tab: its cards are grouped into sub-tabs; the last one used is remembered.
 window.settingsTab = function() {
     const KEY = 'bio-settings-section';
-    const sections = [['search', 'Search & sharing'], ['privacy', 'Privacy'], ['tools', 'Tools'], ['safety', 'Versions']];
+    const sections = [['search', tr('Search & sharing')], ['privacy', tr('Privacy')], ['tools', tr('Tools')], ['safety', tr('Versions')]];
     let saved = '';
     try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
     return {
@@ -166,11 +176,9 @@ window.bioEditorV2 = function() {
         textEditorBlock: null,
         iconPickerBlock: null,
         editingTextBlock: null,
-        urlInputTimeout: null,
         previewUrl: CONFIG.previewUrl,
         previewReady: false,
         previewHeight: 0, // the preview page's own height: the editor scrolls the frame, the frame does not scroll
-        deletedBlockIds: [],
         // Last server revision this tab has seen; a save from another tab makes the next save fail with 409 (L2).
         _baseUpdatedAt: null,
         _saveInFlight: false,
@@ -185,14 +193,16 @@ window.bioEditorV2 = function() {
         libraryLoading: false,
         linkInputMode: 'create', // 'create' or 'existing'
         shortening: false, // "Shorten this URL" is waiting for LinkHop
-        dirtyBlockIds: new Set(), // Track which blocks have been modified
         // Data
         platforms: PLATFORMS,
         bioPage: CONFIG.bioPage,
         blocks: CONFIG.blocks,
+        // What a moderator decided about this page and its blocks: { page, mark, markText, blocks: { id: reason } }.
+        moderation: CONFIG.moderation || { page: null, mark: 'none', markText: null, blocks: {} },
         archived: CONFIG.archived || [],
         selectMode: false,
         selectedIds: [],
+        ...blockSaves(),
         // Collections open in the Build list (by block id). Closed by default; remembered in this browser.
         openCollections: {},
         showArchived: false,
@@ -204,7 +214,7 @@ window.bioEditorV2 = function() {
         socialsSortable: null,
         // Computed
         get filteredPlatforms() {
-            const search = this.socialSearch.toLowerCase();
+            const search = (this.socialSearch || '').toLowerCase();
             if (!search) return this.platforms;
             return Object.fromEntries(
                 Object.entries(this.platforms).filter(([key, val]) => 
@@ -232,15 +242,12 @@ window.bioEditorV2 = function() {
         },
         blockTabLabel(key) {
             const words = CONFIG.ui || {};
-            return { content: words.tabContent || 'Content', look: words.tabLook || 'Look', schedule: words.tabSchedule || 'Schedule', advanced: words.tabAdvanced || 'Advanced', aria: words.blockTabs || 'Block sections' }[key] || key;
+            return { content: words.tabContent || tr('Content'), look: words.tabLook || tr('Look'), schedule: words.tabSchedule || tr('Schedule'), advanced: words.tabAdvanced || tr('Advanced'), aria: words.blockTabs || tr('Block sections') }[key] || key;
         },
         get isBlockValid() {
             if (!this.editingBlock) return false;
             if (this.editingBlock._urlError) return false;
-            if (this.editingBlock.type === 'link') {
-                return !!(this.editingBlock.url && String(this.editingBlock.url).trim());
-            }
-            return true;
+            return !isDeadButton(this.editingBlock);
         },
         init() {
             // Expose bioPage to window for child components (like qrGenerator)
@@ -264,7 +271,6 @@ window.bioEditorV2 = function() {
             if (this.indexingLocked()) this.bioPage.allow_indexing = false;
             // What the server has, per page field: a save sends only the fields that differ from this.
             this._pageSnap = this.pageSnapshot();
-            this._blockSnap = {};
             this.blocks.forEach(b => { this._blockSnap[b.id] = this.blockKey(b); });
             try { this.autosave = localStorage.getItem('bio-autosave') !== 'off'; } catch (e) {}
             // Listen for preview ready
@@ -303,6 +309,7 @@ window.bioEditorV2 = function() {
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && this.hasUnsavedChanges && !this._autoBlocked) this.saveBioPage();
             });
+            window.addEventListener('online', () => this.tryAgain());
             document.addEventListener('keydown', (e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                     e.preventDefault();
@@ -311,7 +318,7 @@ window.bioEditorV2 = function() {
                 }
             });
             // A block form always opens on its first section.
-            this.$watch(() => this.editingBlock?.id, () => { this.blockTab = 'content'; });
+            this.$watch(() => this.editingBlock?._key ?? this.editingBlock?.id, () => { this.blockTab = 'content'; });
             this.$watch('previewOpen', open => { document.documentElement.style.overflow = open ? 'hidden' : ''; });
             // A page that becomes adult or sensitive in the editor goes out of search at once (the server refuses it otherwise).
             this.$watch(() => this.indexingLocked(), locked => { if (locked) this.bioPage.allow_indexing = false; });
@@ -351,36 +358,25 @@ window.bioEditorV2 = function() {
             }
             return out;
         },
+        // Protection switched on, but there is no password yet: the page is still open to everybody.
+        passwordMissing() {
+            return !!this.bioPage.password_enabled && !CONFIG.hasPassword && !String(this.bioPage.password || '').trim();
+        },
         changedPageKeys() {
             const now = this.pageSnapshot(), changed = [];
-            for (const key of Object.keys(now)) if (now[key] !== this._pageSnap[key]) changed.push(key);
+            for (const key of Object.keys(now)) {
+                if (key === 'password_enabled' && this.passwordMissing()) continue; // saved together with the password
+                if (now[key] !== this._pageSnap[key]) changed.push(key);
+            }
             return changed;
         },
-        // A block counts as changed when its content differs from what the server has (order has its own endpoint),
-        // so a missing markBlockDirty() call can no longer make an edit silently not save.
-        blockKey(block) {
-            const out = {};
-            for (const key of Object.keys(block)) {
-                if (key[0] === '_' || key === 'is_new' || key === 'order' || key === 'id' || key === 'content_version') continue;
-                out[key] = block[key];
-            }
-            return JSON.stringify(out);
-        },
-        changedBlocks() {
-            return this.blocks.filter(b => b.id < 1000000000 && !b.is_new
-                && (this.dirtyBlockIds.has(b.id) || this.blockKey(Alpine.raw(b)) !== this._blockSnap[b.id]));
-        },
         hasPending() {
-            return this.changedPageKeys().length > 0
-                || this.changedBlocks().length > 0
-                || this.deletedBlockIds.length > 0
-                || this._orderDirty
-                || this.blocks.some(b => b.id >= 1000000000 && !b.is_new);
+            return this.changedPageKeys().length > 0 || this.blocksPending() || this._orderDirty;
         },
         // Called after every edit (not every frame: microtask-coalesced), and by code that changes data off to the side.
         checkForChanges() {
-            this.hasUnsavedChanges = this.hasPending();
-            if (this.saveState !== 'saving') this.saveState = this.hasUnsavedChanges ? (this.saveError && this._autoBlocked ? 'error' : 'dirty') : 'saved';
+            this.hasUnsavedChanges = this.hasPending() || this.conflicts.length > 0;
+            if (this.saveState !== 'saving') this.saveState = !this.hasUnsavedChanges ? 'saved' : this.conflicts.length || (this.saveError && this._autoBlocked) ? 'error' : 'dirty';
         },
         onModelChanged() {
             this._autoBlocked = false;
@@ -396,7 +392,7 @@ window.bioEditorV2 = function() {
         },
         scheduleAutosave() {
             clearTimeout(this._autoTimeout);
-            if (!this.autosave || !this.hasUnsavedChanges || this._autoBlocked) return;
+            if (!this.autosave || this._autoBlocked || !this.hasPending()) return;
             this._autoTimeout = setTimeout(() => {
                 if (this.isComposing()) { this.scheduleAutosave(); return; }
                 this.saveBioPage();
@@ -416,10 +412,12 @@ window.bioEditorV2 = function() {
         debouncedCheckForChanges() { this.onModelChanged(); },
         async handleNavigation(url) {
             // Pending edits are saved first; only a failed save asks what to do.
-            if (this.hasUnsavedChanges) {
+            await this.inSaveLane(() => {}); // a save that is on the way first
+            if (this.hasPending()) {
                 this._autoBlocked = false;
                 await this.saveBioPage();
             }
+            this.checkForChanges();
             if (!this.hasUnsavedChanges) { window.location.href = url; return; }
             this.pendingNavigation = url;
             this.showDiscardModal = true;
@@ -452,28 +450,27 @@ window.bioEditorV2 = function() {
             let score = 100;
             const ext = v => (String(v || '').split('?')[0].match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
             const embeds = count(['youtube', 'spotify', 'soundcloud', 'video', 'music']);
-            if (embeds > 5) { score -= (embeds - 5) * 2; tips.push(`${embeds} videos or players. They load only when tapped, but a long page of them is tiring to scroll: keep the best five.`); }
+            if (embeds > 5) { score -= (embeds - 5) * 2; tips.push(tr('Videos and players: :count. They load only when tapped, but a long page of them is tiring to scroll: keep the best five.', { count: embeds })); }
             const maps = count(['map']);
-            if (maps > 1) { score -= (maps - 1) * 2; tips.push(`${maps} maps. One map is enough for most pages.`); }
+            if (maps > 1) { score -= (maps - 1) * 2; tips.push(tr('Maps: :count. One is enough for most pages.', { count: maps })); }
             const pictures = count(['image']) + active.filter(b => b.type === 'carousel').reduce((n, b) => n + ((b.settings?.images || []).length), 0);
-            if (pictures > 10) { score -= Math.min(15, (pictures - 10)); tips.push(`${pictures} pictures. Every one is downloaded on a phone: show fewer or move some into a carousel.`); }
-            if (active.length > 40) { score -= Math.min(15, active.length - 40); tips.push(`${active.length} blocks on one page. Group them in collections or split the page.`); }
+            if (pictures > 10) { score -= Math.min(15, (pictures - 10)); tips.push(tr('Pictures: :count. Every one is downloaded on a phone: show fewer or move some into a carousel.', { count: pictures })); }
+            if (active.length > 40) { score -= Math.min(15, active.length - 40); tips.push(tr('Blocks on this page: :count. Group them in collections or split the page.', { count: active.length })); }
             const anim = this.bioPage.background_animation;
-            if (anim && anim !== 'none') { score -= anim === 'matrix' ? 10 : 6; tips.push('The background animation makes weak phones stutter. Visitors who save data or have little memory get a calm page automatically, but others see it.'); }
+            if (anim && anim !== 'none') { score -= anim === 'matrix' ? 10 : 6; tips.push(tr('The background animation makes weak phones stutter. Visitors who save data or have little memory get a calm page automatically, but others see it.')); }
             const pixels = ['google_analytics_id', 'facebook_pixel_id', 'tiktok_pixel_id', 'gtm_id'].filter(k => this.bioPage[k]).length;
-            if (pixels) { score -= pixels * 3; tips.push(`${pixels} tracking script${pixels > 1 ? 's' : ''}. They load only after the visitor agrees, but each one costs data.`); }
+            if (pixels) { score -= pixels * 3; tips.push(tr('Tracking scripts: :count. They load only after the visitor agrees, but each one costs data.', { count: pixels })); }
             const heavyFiles = [this.bioPage.avatar_url, this.bioPage.cover_image, this.bioPage.background_image, ...active.map(b => b.thumbnail_url)].filter(v => v && /^(\/?storage\/)?(avatars|bio-images|bio-thumbnails)\//.test(v));
             const gifs = heavyFiles.filter(v => ext(v) === 'gif').length;
             const old = heavyFiles.filter(v => ['png', 'jpg', 'jpeg'].includes(ext(v))).length;
-            if (gifs) { score -= gifs * 8; tips.push(`${gifs} animated picture${gifs > 1 ? 's' : ''} (GIF). They are heavy for a phone: use a still picture where you can.`); }
-            if (old) { score -= Math.min(8, old * 2); tips.push(`${old} older picture${old > 1 ? 's' : ''} not yet shrunk. New uploads are shrunk automatically; upload these again to make them light.`); }
-            if (!this.bioPage.avatar_url && !this.bioPage.cover_image && !this.bioPage.background_image) score = Math.min(100, score + 0);
+            if (gifs) { score -= gifs * 8; tips.push(tr('Animated pictures (GIF): :count. They are heavy for a phone: use a still picture where you can.', { count: gifs })); }
+            if (old) { score -= Math.min(8, old * 2); tips.push(tr('Older pictures not yet made smaller: :count. New uploads are made smaller automatically; upload these again to make them light.', { count: old })); }
             score = Math.max(40, Math.round(score));
             const level = score >= 90 ? 'good' : score >= 70 ? 'ok' : 'heavy';
             return {
                 score, level, tips,
-                label: level === 'good' ? 'Fast' : level === 'ok' ? 'Good, could be lighter' : 'Heavy for a phone',
-                summary: 'A rough estimate from what is on the page, not a measurement.',
+                label: level === 'good' ? tr('Fast') : level === 'ok' ? tr('Good, could be lighter') : tr('Heavy for a phone'),
+                summary: tr('A rough estimate from what is on the page, not a measurement.'),
             };
         },
         // ---- block picker (bento) and command palette --------------------------------------------------------
@@ -481,7 +478,7 @@ window.bioEditorV2 = function() {
             const q = this.blockSearch.trim().toLowerCase();
             return BLOCK_CATALOG.map(([title, items]) => ({
                 title,
-                items: items.filter(i => !q || (i[1] + ' ' + i[2] + ' ' + i[6] + ' ' + title).toLowerCase().includes(q)),
+                items: items.filter(i => !q || (i[0] + ' ' + i[1] + ' ' + i[2] + ' ' + i[6] + ' ' + title).toLowerCase().includes(q)),
             })).filter(g => g.items.length);
         },
         runCatalogItem(item) {
@@ -502,18 +499,18 @@ window.bioEditorV2 = function() {
         closePalette() { this.paletteOpen = false; },
         paletteCommands() {
             const cmds = [];
-            BLOCK_CATALOG.forEach(([group, items]) => items.forEach(i => cmds.push({ group: 'Add a block', label: 'Add ' + i[1], hint: i[2], keys: i[6], run: () => { this.activeTab = 'links'; this.runCatalogItem(i); } })));
-            [['profile', 'Profile'], ['links', 'Build (your blocks)'], ['socials', 'Socials'], ['appearance', 'Design'], ['settings', 'Settings']].forEach(([id, name]) =>
-                cmds.push({ group: 'Go to', label: 'Open ' + name, hint: '', keys: id, run: () => { this.activeTab = id; } }));
-            cmds.push({ group: 'Page', label: 'Copy the page link', hint: '', keys: 'share url', run: () => this.copyPageUrl() });
-            if (this.bioPage.is_published) cmds.push({ group: 'Page', label: 'Open the page in a new tab', hint: '', keys: 'visit preview visitor', run: () => window.open(this.visitUrl(), '_blank', 'noopener') });
-            cmds.push({ group: 'Page', label: 'Save now', hint: '', keys: 'store', run: () => { this._autoBlocked = false; this.saveBioPage(); } });
-            cmds.push({ group: 'Page', label: this.autosave ? 'Turn autosave off' : 'Turn autosave on', hint: '', keys: 'auto save', run: () => this.toggleAutosave() });
-            cmds.push({ group: 'Page', label: 'Sort blocks by clicks', hint: 'Most clicked first, inside each group', keys: 'order popular', run: () => { this.activeTab = 'links'; this.sortByClicks(); } });
-            cmds.push({ group: 'Page', label: 'Select several blocks', hint: 'Show, hide, archive, move or delete together', keys: 'bulk', run: () => { this.activeTab = 'links'; if (!this.selectMode) this.toggleSelectMode(); } });
-            cmds.push({ group: 'Page', label: 'Toggle dark mode', hint: '', keys: 'theme light night', run: () => document.querySelector('button[aria-label*="theme" i], button[aria-label*="dark" i], button[aria-label*="mode" i]')?.click() });
+            BLOCK_CATALOG.forEach(([group, items]) => items.forEach(i => cmds.push({ group: tr('Add a block'), label: tr('Add :name', { name: i[1] }), hint: i[2], keys: i[6], run: () => { this.activeTab = 'links'; this.runCatalogItem(i); } })));
+            [['profile', tr('Profile')], ['links', tr('Build (your blocks)')], ['socials', tr('Socials')], ['appearance', tr('Design')], ['settings', tr('Settings')]].forEach(([id, name]) =>
+                cmds.push({ group: tr('Go to'), label: tr('Open :name', { name }), hint: '', keys: id, run: () => { this.activeTab = id; } }));
+            cmds.push({ group: tr('Page'), label: tr('Copy the page link'), hint: '', keys: 'share url', run: () => this.copyPageUrl() });
+            if (this.bioPage.is_published) cmds.push({ group: tr('Page'), label: tr('Open the page in a new tab'), hint: '', keys: 'visit preview visitor', run: () => window.open(this.visitUrl(), '_blank', 'noopener') });
+            cmds.push({ group: tr('Page'), label: tr('Save now'), hint: '', keys: 'store', run: () => { this._autoBlocked = false; this.saveBioPage(); } });
+            cmds.push({ group: tr('Page'), label: this.autosave ? tr('Turn autosave off') : tr('Turn autosave on'), hint: '', keys: 'auto save', run: () => this.toggleAutosave() });
+            cmds.push({ group: tr('Page'), label: tr('Sort blocks by clicks'), hint: tr('Most clicked first, inside each group'), keys: 'order popular', run: () => { this.activeTab = 'links'; this.sortByClicks(); } });
+            cmds.push({ group: tr('Page'), label: tr('Select several blocks'), hint: tr('Show, hide, archive, move or delete together'), keys: 'bulk', run: () => { this.activeTab = 'links'; if (!this.selectMode) this.toggleSelectMode(); } });
+            cmds.push({ group: tr('Page'), label: tr('Toggle dark mode'), hint: '', keys: 'theme light night', run: () => window.toggleTheme?.() });
             (CONFIG.pages || []).filter(pg => pg.slug !== this.bioPage.slug).forEach(pg =>
-                cmds.push({ group: 'Switch page', label: 'Edit ' + (pg.title || pg.slug), hint: '/b/' + pg.slug, keys: pg.slug, run: () => this.handleNavigation('/bio/' + encodeURIComponent(pg.slug) + '/edit') }));
+                cmds.push({ group: tr('Switch page'), label: tr('Edit :block', { block: pg.title || pg.slug }), hint: '/b/' + pg.slug, keys: pg.slug, run: () => this.handleNavigation('/bio/' + encodeURIComponent(pg.slug) + '/edit') }));
             return cmds;
         },
         paletteResults() {
@@ -547,8 +544,8 @@ window.bioEditorV2 = function() {
             this.blocks.splice(0, this.blocks.length, ...out);
             this.blocks.forEach((b, i) => b.order = i);
             this._orderDirty = true; this.onModelChanged();
-            this.announce('Blocks sorted by clicks');
-            this.showNotification('Sorted by clicks. Undo is in the list header.', 'success');
+            this.announce(tr('Blocks sorted by clicks'));
+            this.showNotification(tr('Sorted by clicks. Undo is in the list header.'), 'success');
         },
         undoSort() {
             if (!this._beforeSort) return;
@@ -574,7 +571,7 @@ window.bioEditorV2 = function() {
             this.blocks.forEach((b, i) => b.order = i);
             this._orderDirty = true; this.onModelChanged();
             this.setCollectionOpen(target, true);
-            this.announce(moving.length + ' blocks moved to ' + this.getBlockDisplayTitle(target));
+            this.announce(tr('Blocks moved to :collection: :count', { collection: this.getBlockDisplayTitle(target), count: moving.length }));
             this.selectedIds = [];
         },
         // Collections group what follows them until the next collection or divider: the same rule as the public page.
@@ -627,7 +624,7 @@ window.bioEditorV2 = function() {
             this.blocks.splice(to, 0, moved);
             this.blocks.forEach((b, i) => b.order = i);
             this._orderDirty = true; this.onModelChanged();
-            this.announce(`${this.getBlockDisplayTitle(moved)} moved out of ${this.getBlockDisplayTitle(owner)}`);
+            this.announce(tr(':name moved out of :collection', { name: this.getBlockDisplayTitle(moved), collection: this.getBlockDisplayTitle(owner) }));
         },
         // Puts a divider after the collection's last member, so blocks added later start outside it.
         closeCollection(index) {
@@ -639,15 +636,21 @@ window.bioEditorV2 = function() {
             this.blocks.forEach((b, i) => b.order = i);
             this.markBlockDirty(divider.id);
             this._orderDirty = true; this.onModelChanged();
-            this.announce(`${this.getBlockDisplayTitle(this.blocks[index])} closed with a divider`);
+            this.announce(tr(':name closed with a divider', { name: this.getBlockDisplayTitle(this.blocks[index]) }));
+        },
+        // Opens every closed collection that a move put another block into.
+        revealTaken(before) {
+            const ids = toReveal(before, Alpine.raw(this.blocks), this.openCollections);
+            ids.forEach(id => this.setCollectionOpen({ id }, true));
         },
         moveBlock(index, step) {
-            const to = index + step;
-            if (to < 0 || to >= this.blocks.length) return;
-            const [moved] = this.blocks.splice(index, 1);
-            this.blocks.splice(to, 0, moved);
+            const before = [...Alpine.raw(this.blocks)], moved = this.blocks[index];
+            const next = stepOver(before, index, step, this.openCollections);
+            if (!next) return;
+            this.blocks.splice(0, this.blocks.length, ...next);
             this.blocks.forEach((b, i) => b.order = i);
-            this.revealBlock(moved);
+            const to = next.findIndex(b => b.id === moved.id);
+            this.revealTaken(before);
             this._orderDirty = true; this.onModelChanged();
             this.announce(movedTo(this.getBlockDisplayTitle(moved), to + 1, this.blocks.length));
             this.$nextTick(() => document.querySelectorAll('#blocks-list .block-drag-handle')[to]?.focus());
@@ -680,10 +683,12 @@ window.bioEditorV2 = function() {
                 if (blocksEl && !this.blocksSortable) {
                     this.blocksSortable = this.makeSortable(blocksEl, '.block-drag-handle', (ids) => {
                         const raw = Alpine.raw(this.blocks); // raw entries: the preview message cannot carry Alpine proxies
-                        const next = orderByIds(raw, ids);
-                        if (!next) return sameOrder(raw, ids) ? 'same' : this.dropRefused(blocksEl, raw, () => { this.blocks = [...raw]; });
-                        this.blocks = next;
+                        const dropped = orderByIds(raw, ids);
+                        if (!dropped) return sameOrder(raw, ids) ? 'same' : this.dropRefused(blocksEl, raw, () => { this.blocks = [...raw]; });
+                        const before = [...raw];
+                        this.blocks = keepTogether(before, dropped, this._draggedId, this.openCollections);
                         this.blocks.forEach((b, i) => b.order = i);
+                        this.$nextTick(() => this.revealTaken(before));
                         this._orderDirty = true; this.onModelChanged();
                         const moved = this.blocks.find(b => String(b.id) === String(this._draggedId));
                         if (moved) this.announce(movedTo(this.getBlockDisplayTitle(moved), this.blocks.indexOf(moved) + 1, this.blocks.length));
@@ -711,7 +716,7 @@ window.bioEditorV2 = function() {
             dropStray(el, list, keyOf);
             rerender();
             console.warn('Reorder: the list did not match its data; it was refreshed.');
-            this.showNotification((CONFIG.reorder || {}).refused || 'That move could not be applied. The list was refreshed; try again.', 'error');
+            this.showNotification((CONFIG.reorder || {}).refused || tr('That move could not be applied. The list was refreshed; try again.'), 'error');
             return 'refused';
         },
         makeSortable(el, handle, onDrop) {
@@ -760,7 +765,7 @@ window.bioEditorV2 = function() {
                 };
                 const previewData = {
                         profile: {
-                            displayName: bioPageData.title || 'Your Name',
+                            displayName: bioPageData.title || tr('Your name'),
                             bio: bioPageData.bio || '',
                             avatar: formatAvatarUrl(bioPageData.avatar_url),
                             avatarShape: bioPageData.avatar_shape || 'circle',
@@ -879,46 +884,53 @@ window.bioEditorV2 = function() {
         },
         // The name a person knows a block by, for the block editor's header ("Edit YouTube video", not "youtube youtube").
         blockTypeName(type, brand) {
-            if (brand && this.brands?.[brand]?.name) return this.brands[brand].name + ' link';
+            if (brand && this.brands?.[brand]?.name) return tr(':brand link', { brand: this.brands[brand].name });
             return ({
-                link: 'link button', youtube: 'YouTube video', video: 'video', spotify: 'Spotify player', soundcloud: 'SoundCloud player',
-                music: 'music player', text: 'text', image: 'picture', header: 'heading', divider: 'divider', spacer: 'space',
-                vcard: 'contact card', html: 'custom HTML', countdown: 'countdown', map: 'map', faq: 'questions and answers',
-                email: 'email button', code: 'code or coupon', product: 'product', collection: 'collection', app: 'app download',
-                goal: 'goal bar', audio: 'audio file', carousel: 'picture carousel', pdf: 'PDF file', form: 'sign-up form',
-                rss: 'latest posts', poll: 'poll', pay: 'payment', whatsapp: 'WhatsApp button (retired)',
-            })[type] || 'block';
+                link: tr('link button'), youtube: tr('YouTube video'), video: tr('video'), spotify: tr('Spotify player'), soundcloud: tr('SoundCloud player'),
+                music: tr('music player'), text: tr('text'), image: tr('picture'), header: tr('heading'), divider: tr('divider'), spacer: tr('space'),
+                vcard: tr('contact card'), html: tr('custom HTML'), countdown: tr('countdown'), map: tr('map'), faq: tr('questions and answers'),
+                email: tr('email button'), code: tr('code or coupon'), product: tr('product'), collection: tr('collection'), app: tr('app download'),
+                goal: tr('goal bar'), audio: tr('audio file'), carousel: tr('picture carousel'), pdf: tr('PDF file'), form: tr('sign-up form'),
+                rss: tr('latest posts'), poll: tr('poll'), pay: tr('payment'), whatsapp: tr('WhatsApp button (retired)'),
+            })[type] || tr('block');
+        },
+        editTitle(block) {
+            return tr('Edit :block', { block: this.blockTypeName(block?.type, block?.brand) });
+        },
+        collectionEnd(index) {
+            const owner = this.collectionOf(index);
+            return owner ? tr('End of :collection', { collection: this.getBlockDisplayTitle(owner) }) : null;
         },
         // One line under the name: what the block does on the page.
         blockTypeHint(type) {
             return ({
-                link: 'A button that opens an address', youtube: 'Plays a YouTube video on your page', video: 'Plays a YouTube or Vimeo video on your page',
-                spacer: 'Empty space between blocks', divider: 'A line between blocks; it also ends a collection',
-                collection: 'Groups the blocks right below it', header: 'A title above a group of blocks',
+                link: tr('A button that opens an address'), youtube: tr('Plays a YouTube video on your page'), video: tr('Plays a YouTube or Vimeo video on your page'),
+                spacer: tr('Empty space between blocks'), divider: tr('A line between blocks; it also ends a collection'),
+                collection: tr('Groups the blocks right below it'), header: tr('A title above a group of blocks'),
             })[type] || '';
         },
         getDefaultBlockTitle(type) {
             const titles = {
-                'header': 'Header',
-                'text': 'Text Block',
-                'video': 'Video',
-                'music': 'Music',
-                'vcard': 'Contact Card',
-                'html': 'Custom HTML',
-                'countdown': 'Countdown Timer',
-                'map': 'Location',
-                'faq': 'FAQ',
-                'product': 'Product',
-                'collection': 'Collection',
-                'app': 'Get the app',
-                'goal': 'Our goal',
-                'audio': 'Listen',
-                'carousel': 'Pictures',
-                'pdf': 'Menu (PDF)',
-                'form': 'Stay in touch',
-                'rss': 'Latest posts',
-                'poll': 'Quick poll',
-                'pay': 'Pay me'
+                'header': tr('Heading'),
+                'text': tr('Text'),
+                'video': tr('Video'),
+                'music': tr('Music'),
+                'vcard': tr('Contact card'),
+                'html': tr('Custom HTML'),
+                'countdown': tr('Countdown timer'),
+                'map': tr('Location'),
+                'faq': tr('FAQ'),
+                'product': tr('Product'),
+                'collection': tr('Collection'),
+                'app': tr('Get the app'),
+                'goal': tr('Our goal'),
+                'audio': tr('Listen'),
+                'carousel': tr('Pictures'),
+                'pdf': tr('Menu (PDF)'),
+                'form': tr('Stay in touch'),
+                'rss': tr('Latest posts'),
+                'poll': tr('Quick poll'),
+                'pay': tr('Pay me')
             };
             return titles[type] || '';
         },
@@ -945,7 +957,7 @@ window.bioEditorV2 = function() {
             const newBlock = {
                 id: Date.now(),
                 type: 'divider',
-                title: 'Divider',
+                title: tr('Divider'),
                 url: '',
                 content: '',
                 thumbnail_url: null,
@@ -953,7 +965,7 @@ window.bioEditorV2 = function() {
                 order: this.blocks.length
             };
             this.blocks.push(newBlock);
-            this.showNotification('Divider added!', 'success');
+            this.showNotification(tr('Divider added'), 'success');
         },
         openLinkLibrary() {
             this.showLinkLibraryModal = true;
@@ -1012,33 +1024,33 @@ window.bioEditorV2 = function() {
         },
         // Asks LinkHop for a short link of the address in the form, on request only; Undo brings the long address back.
         async shortenEditingUrl() {
-            if (!this.editingBlock || this.shortening) return;
-            let url = String(this.editingBlock.url || '').trim();
+            const block = this.editingBlock;
+            if (!block || this.shortening) return;
+            let url = String(block.url || '').trim();
             if (!/^[a-z][a-z0-9+.\-]*:/i.test(url)) url = 'https://' + url;
             this.shortening = true;
             try {
                 const response = await fetch('/api/bio/shorten', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
-                    body: JSON.stringify({ url, title: this.editingBlock.title })
+                    body: JSON.stringify({ url, title: block.title })
                 });
                 const data = await response.json().catch(() => ({}));
+                if (this.editingBlock !== block) return; // closed meanwhile
                 if (response.ok && data.short_url) {
-                    this.editingBlock._longUrl = url;
-                    this.editingBlock._shortened = true;
-                    this.editingBlock.url = data.short_url;
-                    this.editingBlock._urlError = null;
-                    this.showNotification(`Short link ready: ${data.short_url}`, 'success');
+                    block._longUrl = url;
+                    block._shortened = true;
+                    block.url = data.short_url;
+                    block._urlError = null;
+                    this.showNotification(tr('Short link ready: :url', { url: data.short_url }), 'success');
                 } else if (response.status === 422) {
-                    this.editingBlock._urlError = data.message || 'This URL is not allowed.';
-                    this.showNotification(this.editingBlock._urlError, 'error');
-                } else if (response.status === 429) {
-                    this.showNotification('Too many links created. Please wait a moment.', 'error');
+                    block._urlError = data.message || tr('This URL is not allowed.');
+                    this.showNotification(block._urlError, 'error');
                 } else {
-                    this.showNotification(data.message || 'The shortener could not make a short link right now. Your original URL was kept.', 'info');
+                    this.showNotification(data.message || tr('The shortener could not make a short link right now. Your original URL was kept.'), 'info');
                 }
             } catch (e) {
-                this.showNotification('The shortener could not be reached. Your original URL was kept.', 'info');
+                this.showNotification(tr('The shortener could not be reached. Your original URL was kept.'), 'info');
             } finally {
                 this.shortening = false;
             }
@@ -1084,88 +1096,101 @@ window.bioEditorV2 = function() {
             const b = this.editingBlock;
             if (b.publish_at && b.expire_at && new Date(b.expire_at).getTime() <= new Date(b.publish_at).getTime()) {
                 this.blockTab = 'schedule';
-                this.showNotification((CONFIG.ui || {}).scheduleOrder || 'The end time must be after the time it goes live.', 'error');
+                this.showNotification((CONFIG.ui || {}).scheduleOrder || tr('The end time must be after the time it goes live.'), 'error');
                 return;
             }
             if (this.editingBlock.type === 'link') {
                 if (!this.editingBlock.title || !String(this.editingBlock.title).trim()) {
-                    this.showNotification('Title is required', 'error');
+                    this.showNotification(tr('Enter a title first.'), 'error');
                     return;
                 }
-                this.processUrl(this.editingBlock, true);
+                this.editingBlock.url = brandAddress(this.editingBlock.brand, this.editingBlock.url);
                 let urlToCheck = String(this.editingBlock.url || '').trim();
                 if (!urlToCheck) {
-                    this.showNotification('URL is required', 'error');
+                    this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
-                if (!/^[a-z][a-z0-9+.\-]*:/i.test(urlToCheck)) {
+                if (!b.brand && !/^[a-z][a-z0-9+.\-]*:/i.test(urlToCheck)) {
                     urlToCheck = 'https://' + urlToCheck;
                 }
                 this.editingBlock.url = urlToCheck;
                 // The address is saved as typed. A short link is made only by the "Shorten this URL" button
                 // (shortenEditingUrl): saving used to shorten every edit, even a title change, and that made a
                 // new LinkHop link each time without asking.
-                if (this.editingBlock.brand && !this.validateBrandUrl(this.editingBlock)) {
-                    const brandName = this.brands[this.editingBlock.brand]?.name || this.editingBlock.brand;
-                    this.showNotification(`URL doesn't match ${brandName}. Please enter a valid ${brandName} URL.`, 'error');
+                const problem = this.brandUrlProblem(b);
+                if (problem) {
+                    b._urlError = problem;
+                    this.showNotification(problem, 'error');
                     return;
                 }
             }
+            if (this.editingBlock.type === 'app' && isDeadButton(this.editingBlock)) {
+                this.showNotification((CONFIG.ui || {}).needsAddress || tr('Add an address first. A button without one opens nothing.'), 'error');
+                return;
+            }
+            if (isEmptyBlock(this.editingBlock)) {
+                this.showNotification({
+                    text: tr('Write the text first.'),
+                    vcard: tr('Enter a name, a phone number or an e-mail address first.'),
+                    goal: tr('Enter the target first.'),
+                }[this.editingBlock.type], 'error');
+                return;
+            }
             if (this.editingBlock.type === 'youtube') {
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
-                    this.showNotification('YouTube URL is required', 'error');
+                    this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/youtube\.com|youtu\.be/i)) {
-                    this.showNotification('Please enter a valid YouTube URL', 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'YouTube' }), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'spotify') {
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
-                    this.showNotification('Spotify URL is required', 'error');
+                    this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/spotify\.com/i)) {
-                    this.showNotification('Please enter a valid Spotify URL', 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'Spotify' }), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'soundcloud') {
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
-                    this.showNotification('SoundCloud URL is required', 'error');
+                    this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/soundcloud\.com/i)) {
-                    this.showNotification('Please enter a valid SoundCloud URL', 'error');
+                    this.showNotification(tr('This address is not from :name. Enter one from :name.', { name: 'SoundCloud' }), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'music') {
                 const words = CONFIG.ui || {};
                 if (!this.editingBlock.embed_url || !this.editingBlock.embed_url.trim()) {
-                    this.showNotification(words.musicRequired || 'Music URL is required', 'error');
+                    this.showNotification(words.musicRequired || tr('Music URL is required'), 'error');
                     return;
                 }
                 if (!this.editingBlock.embed_url.match(/(spotify|soundcloud|music.apple|music.youtube).com/i)) {
-                    this.showNotification(words.musicInvalid || 'Please enter a Spotify, SoundCloud, Apple Music or YouTube Music URL', 'error');
+                    this.showNotification(words.musicInvalid || tr('Please enter a Spotify, SoundCloud, Apple Music or YouTube Music URL'), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'map') {
                 if (!this.editingBlock.map_address || !this.editingBlock.map_address.trim()) {
-                    this.showNotification('Address is required for map block', 'error');
+                    this.showNotification(tr('Enter the address first.'), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'countdown') {
                 if (!this.editingBlock.countdown_date) {
-                    this.showNotification('Target date is required for countdown', 'error');
+                    this.showNotification(tr('Choose the date first.'), 'error');
                     return;
                 }
             }
             if (this.editingBlock.type === 'header' && (!this.editingBlock.title || !this.editingBlock.title.trim())) {
-                this.showNotification('Header title is required', 'error');
+                this.showNotification(tr('Enter a title first.'), 'error');
                 return;
             }
             if (this.editingBlock.type === 'faq') {
@@ -1174,7 +1199,7 @@ window.bioEditorV2 = function() {
                     .map(it => ({ question: String(it.question || '').trim(), answer: String(it.answer || '').trim() }))
                     .filter(it => it.question);
                 if (!items.length) {
-                    this.showNotification('Add at least one question', 'error');
+                    this.showNotification(tr('Add at least one question'), 'error');
                     return;
                 }
                 this.editingBlock.faq_items = items;
@@ -1186,7 +1211,7 @@ window.bioEditorV2 = function() {
                 this.payAttempted = true;
                 if (!r.ok) {
                     const m = CONFIG.pay?.msgs || {};
-                    this.showNotification(m[r.code] || m.other || 'Check the payment details', 'error');
+                    this.showNotification(m[r.code] || m.other || tr('Check the payment details'), 'error');
                     return;
                 }
                 this.payAttempted = false;
@@ -1203,7 +1228,10 @@ window.bioEditorV2 = function() {
             }
             this.editingBlock = null;
         },
+        // Why a block is off and cannot be switched on by its owner; null when nothing stands on it.
+        heldReason(block) { return (block && this.moderation.blocks[block.id]) || null; },
         toggleBlock(index) {
+            if (this.heldReason(this.blocks[index])) return;
             this.blocks[index].is_active = !this.blocks[index].is_active;
             this.markBlockDirty(this.blocks[index].id);
         },
@@ -1213,7 +1241,7 @@ window.bioEditorV2 = function() {
                 this.bioPage.social_links = [];
             }
             if (this.bioPage.social_links.length >= (CONFIG.socialMax || 5)) {
-                this.showNotification(`Maximum ${CONFIG.socialMax || 5} social icons allowed`, 'error');
+                this.showNotification(tr('A page can have at most :max social icons.', { max: CONFIG.socialMax || 5 }), 'error');
                 return;
             }
             // Create temporary social object for editing
@@ -1229,7 +1257,7 @@ window.bioEditorV2 = function() {
         // Social Icons - Step 2: Save the social link
         saveSocialEdit() {
             if (!this.editingSocial?.value?.trim()) {
-                this.showNotification('Please enter a username or URL', 'error');
+                this.showNotification(tr('Enter a user name or address first.'), 'error');
                 return;
             }
             if (!this.bioPage.social_links) {
@@ -1243,7 +1271,7 @@ window.bioEditorV2 = function() {
             });
             this.showSocialEditor = false;
             this.editingSocial = null;
-            this.showNotification('Social icon added!', 'success');
+            this.showNotification(tr('Social icon added'), 'success');
         },
         // Social Icons - Cancel editing
         cancelSocialEdit() {
@@ -1257,42 +1285,31 @@ window.bioEditorV2 = function() {
         removeSocial(index) {
             this.bioPage.social_links.splice(index, 1);
         },
-        get filteredPlatforms() {
-            const search = (this.socialSearch || '').toLowerCase();
-            if (!this.platforms) return {};
-            if (!search) return this.platforms;
-            return Object.fromEntries(
-                Object.entries(this.platforms).filter(([key, val]) => 
-                    (val.name && val.name.toLowerCase().includes(search)) || key.includes(search)
-                )
-            );
-        },
         async uploadAvatar(event) {
             const file = event.target.files[0];
             if (!file) return;
-            // The server takes up to 8 MB and shrinks it (uploadAvatar)
-            if (file.size > 8 * 1024 * 1024) {
-                this.showNotification(tooBig(8), 'error');
+            if (tooBig(file, 'avatar')) {
+                this.showNotification(tooBig(file, 'avatar'), 'error');
                 event.target.value = '';
                 return;
             }
             // Validate file type
             if (!file.type.startsWith('image/') || isSvg(file)) {
-                this.showNotification(isSvg(file) ? RASTER_ONLY() : 'Please select an image file', 'error');
+                this.showNotification(isSvg(file) ? RASTER_ONLY() : tr('Choose a picture file.'), 'error');
                 event.target.value = '';
                 return;
             }
             // The avatar changes the page revision too. Keep it in the same
             // save lane so the following page save cannot use an older token.
             if (this._saveInFlight) {
-                this.showNotification('Please wait for the current save, then upload the avatar.', 'info');
+                this.showNotification(tr('Please wait for the current save, then try again.'), 'info');
                 event.target.value = '';
                 return;
             }
             this._saveInFlight = true;
             const formData = new FormData();
             formData.append('avatar', file);
-            this.showNotification('Uploading avatar...', 'info');
+            this.showNotification(tr('Uploading…'), 'info');
             await fetch(bioEditorUrl('/upload-avatar'), {
                 method: 'POST',
                 headers: {
@@ -1317,14 +1334,14 @@ window.bioEditorV2 = function() {
                     this.bioPage.avatar_url = avatarPath;
                     this._pageSnap.avatar_url = JSON.stringify(avatarPath); // the server already has it
                     this.noteRevision(data.page_updated_at);
-                    this.showNotification('Avatar uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else if (data.success === false) {
-                    throw new Error(data.message || 'Upload failed');
+                    throw new Error(data.message || tr('Upload failed'));
                 }
             })
             .catch(err => {
                 console.error('Avatar upload error:', err);
-                this.showNotification('Failed to upload: ' + err.message, 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(err, tr('Upload failed')) }), 'error');
             })
             .finally(() => {
                 event.target.value = '';
@@ -1355,6 +1372,12 @@ window.bioEditorV2 = function() {
         setPayFormat(id) { if (PAY_FORMATS[id]) { const keep = this.editingBlock.settings.pay; this.setProductSetting('pay', Object.assign(emptyPay(PAY_FORMATS, id), { amount: keep.amount || '', note: keep.note || '', open_amount: !!keep.open_amount })); } },
         setPayField(key, value) { this.setPay((p) => { p.fields = Object.assign({}, p.fields, { [key]: value }); return p; }); },
         setPayTop(key, value) { this.setPay((p) => { p[key] = value; if (key === 'amount' && String(value).trim() !== '') p.open_amount = false; return p; }); },
+        // More decimals than the currency has: the code holds the rounded amount, so say which one.
+        payRounded() {
+            const pay = this.editingBlock?.settings?.pay;
+            const r = pay && String(pay.amount || '').trim() !== '' ? payCheck(pay, PAY_FORMATS) : null;
+            return r?.ok && r.warnings.includes('amount_rounded') ? (CONFIG.pay?.rounded || '') + ' ' + r.display.amount + ' ' + r.display.currency : '';
+        },
         // The message under a field: only for what the member has typed (or after a save attempt), so an empty form is not red.
         payError(field) {
             const pay = this.editingBlock?.settings?.pay;
@@ -1389,30 +1412,33 @@ window.bioEditorV2 = function() {
             try {
                 const res = await fetch(bioEditorUrl('/links/fetch-meta'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' }, body: JSON.stringify({ url: b.url }) });
                 const d = await res.json().catch(() => ({}));
-                if (!res.ok || !d.success) throw new Error(d.message || 'The shop did not answer. Type the details yourself.');
+                if (this.editingBlock !== b) { this.productFetch = { busy: false, ok: false, message: '' }; return; } // closed meanwhile
+                if (!res.ok || !d.success) throw new Error(d.message || tr('The shop did not answer. Type the details yourself.'));
                 const filled = [];
-                if (d.title && !String(b.title || '').trim()) { b.title = d.title; filled.push('name'); }
-                if (d.description && !String(b.description || '').trim()) { b.description = d.description; filled.push('description'); }
-                if (d.thumbnail_url && !b.thumbnail_url) { b.thumbnail_url = d.thumbnail_url; b.content = d.thumbnail_url; filled.push('picture'); }
-                if (d.price != null && !String(b.settings?.price ?? '').trim()) { this.setProductSetting('price', String(d.price)); if (d.currency) this.setProductSetting('currency', d.currency); filled.push('price'); }
-                this.productFetch = { busy: false, ok: true, message: filled.length ? 'Filled: ' + filled.join(', ') + '. Check them before you save.' : 'Nothing new to fill: the fields already have values.' };
+                if (d.title && !String(b.title || '').trim()) { b.title = d.title; filled.push(tr('Name')); }
+                if (d.description && !String(b.description || '').trim()) { b.description = d.description; filled.push(tr('Description')); }
+                if (d.thumbnail_url && !b.thumbnail_url) { b.thumbnail_url = d.thumbnail_url; b.content = d.thumbnail_url; filled.push(tr('picture')); }
+                if (d.price != null && !String(b.settings?.price ?? '').trim()) { this.setProductSetting('price', String(d.price)); if (d.currency) this.setProductSetting('currency', d.currency); filled.push(tr('Price')); }
+                this.productFetch = { busy: false, ok: true, message: filled.length ? tr('Filled: :fields. Check them before you save.', { fields: filled.join(', ') }) : tr('Nothing new to fill: the fields already have values.') };
             } catch (e) {
-                this.productFetch = { busy: false, ok: false, message: e.message };
+                this.productFetch = { busy: false, ok: false, message: failureText(e, tr('The shop did not answer. Type the details yourself.')) };
             }
         },
         pollResults: null,
         async loadPollResults() {
             this.pollResults = null;
-            if (!this.editingBlock || this.editingBlock.id >= 1000000000) return;
+            const id = this.editingBlock?.id;
+            if (!id || id >= TEMPORARY) return;
             try {
-                const res = await fetch(bioEditorUrl('/links/' + this.editingBlock.id + '/poll'), { headers: { 'Accept': 'application/json' } });
-                if (res.ok) this.pollResults = await res.json();
+                const res = await fetch(bioEditorUrl('/links/' + id + '/poll'), { headers: { 'Accept': 'application/json' } });
+                const results = res.ok ? await res.json() : null;
+                if (this.editingBlock?.id === id) this.pollResults = results;
             } catch (e) { /* the form still works without counts */ }
         },
         async resetPoll(event) {
             if (!(await confirmDialog({ ...say('resetPoll'), danger: true, anchor: event?.currentTarget }))) return;
             const res = await fetch(bioEditorUrl('/links/' + this.editingBlock.id + '/poll'), { method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-            if (res.ok) { await this.loadPollResults(); this.showNotification('Votes deleted', 'success'); } else { this.showNotification('Could not delete the votes', 'error'); }
+            if (res.ok) { await this.loadPollResults(); this.showNotification(tr('Votes deleted'), 'success'); } else { this.showNotification(tr('Could not delete the votes'), 'error'); }
         },
         addPollOption() {
             this.setProductSetting('options', [...(this.editingBlock.settings?.options || []), { text: '' }]);
@@ -1427,12 +1453,12 @@ window.bioEditorV2 = function() {
             if (!(await confirmDialog({ ...say('deleteLeads'), danger: true, anchor: event?.currentTarget }))) return;
             try {
                 const res = await fetch(bioEditorUrl('/links/' + this.editingBlock.id + '/leads'), { method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-                if (!res.ok) throw new Error('Could not delete the entries');
+                if (!res.ok) throw new Error(tr('Could not delete the entries'));
                 this.editingBlock.leads_count = 0;
                 const b = this.blocks.find(x => x.id === this.editingBlock.id);
                 if (b) b.leads_count = 0;
-                this.showNotification('Entries deleted', 'success');
-            } catch (e) { this.showNotification(e.message, 'error'); }
+                this.showNotification(tr('Entries deleted'), 'success');
+            } catch (e) { this.showNotification(failureText(e, tr('Could not delete the entries')), 'error'); }
         },
         addRule() {
             this.setProductSetting('rules', [...(this.editingBlock.settings?.rules || []), { country: '', device: 'any', os: 'any', from: '', to: '', url: '' }]);
@@ -1441,8 +1467,15 @@ window.bioEditorV2 = function() {
             this.setProductSetting('rules', (this.editingBlock.settings?.rules || []).filter((_, k) => k !== i));
         },
         setRule(i, key, value) {
-            this.setProductSetting('rules', (this.editingBlock.settings?.rules || []).map((r, k) => k === i ? Object.assign({}, r, { [key]: value }) : r));
+            const before = this.editingBlock.settings || {};
+            this.setProductSetting('rules', (before.rules || []).map((r, k) => k === i ? Object.assign({}, r, { [key]: value }) : r));
+            const zone = zoneToStore(before, this.editingBlock.settings);
+            if (zone) this.setProductSetting('rules_timezone', zone);
         },
+        // The zone the hours are read in (rule-zone.js)
+        ruleHours() { return hasHours(this.editingBlock?.settings); },
+        ruleZone() { return zoneOf(this.editingBlock?.settings, CONFIG.rulesZone); },
+        ruleZones() { return zoneList(this.ruleZone(), browserZone()); },
         // FAQ block: a list of question/answer pairs, edited as plain copies like the WhatsApp numbers.
         addFaqItem() {
             this.editingBlock.faq_items = [...(this.editingBlock.faq_items || []), { question: '', answer: '' }];
@@ -1453,32 +1486,43 @@ window.bioEditorV2 = function() {
         setFaqItem(i, key, value) {
             this.editingBlock.faq_items = (this.editingBlock.faq_items || []).map((item, k) => k === i ? Object.assign({}, item, { [key]: value }) : item);
         },
+        // An upload belongs to the block it was started from. By the time the file has arrived, the form may show another
+        // block or none.
+        uploadStillWanted(block) {
+            if (this.editingBlock === block) return true;
+            this.showNotification(tr('The block was closed before the upload was done. Open it and upload the file again.'), 'error');
+            return false;
+        },
         // Audio clip / PDF: uploaded to bio-audio/ or bio-files/; the block keeps the /storage address in content.
         uploadBlockMedia(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const block = this.editingBlock, kind = block?.type === 'pdf' ? 'pdf' : 'audio';
+            if (tooBig(file, kind)) { this.showNotification(tooBig(file, kind), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('file', file);
             formData.append('_token', csrf());
             fetch(bioEditorUrl('/upload-media'), { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData })
-            .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
-            .then(({ ok, data }) => {
+            .then(async res => ({ ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) }))
+            .then(({ ok, status, data }) => {
                 if (ok && data.url) {
-                    this.editingBlock.content = data.url;
-                    this.showNotification('Uploaded!', 'success');
+                    if (!this.uploadStillWanted(block)) return;
+                    block.content = data.url;
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
-                    throw new Error(data.errors?.file?.[0] || data.message || 'Upload failed');
+                    throw new Error(uploadError(data, 'file', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         // Carousel pictures: the same image upload as thumbnails, up to 10.
         uploadCarouselImage(event) {
-            const files = Array.from(event.target.files || []).slice(0, 10 - (this.editingBlock.settings?.images || []).length);
+            const block = this.editingBlock;
+            const files = Array.from(event.target.files || []).slice(0, 10 - (block.settings?.images || []).length);
             event.target.value = '';
             files.forEach(file => {
-                if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); return; }
+                if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); return; }
                 const formData = new FormData();
                 formData.append('image', file);
                 formData.append('_token', csrf());
@@ -1486,9 +1530,10 @@ window.bioEditorV2 = function() {
                 .then(async res => ({ status: res.status, data: await res.json().catch(() => ({})) }))
                 .then(({ status, data }) => {
                     if (!data.success || !data.url) throw new Error(uploadError(data, 'image', status));
-                    this.setProductSetting('images', [...(this.editingBlock.settings?.images || []), { url: data.url, caption: '' }]);
+                    if (!this.uploadStillWanted(block)) return;
+                    this.setProductSetting('images', [...(block.settings?.images || []), { url: data.url, caption: '' }]);
                 })
-                .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
+                .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             });
         },
         removeCarouselImage(i) {
@@ -1497,6 +1542,9 @@ window.bioEditorV2 = function() {
         setCarouselCaption(i, value) {
             this.setProductSetting('images', (this.editingBlock.settings?.images || []).map((img, k) => k === i ? Object.assign({}, img, { caption: value }) : img));
         },
+        // A button without an address is not on the page: the list says so.
+        isDeadButton,
+        isEmptyBlock,
         // 'scheduled' before publish_at, 'expired' after expire_at, null when live (same rule as the server).
         scheduleState(block) {
             const now = Date.now();
@@ -1525,7 +1573,7 @@ window.bioEditorV2 = function() {
         uploadPageImage(field, event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1536,12 +1584,12 @@ window.bioEditorV2 = function() {
             .then(({ status, data }) => {
                 if (data.success && data.path) {
                     this.bioPage[field] = data.path;
-                    this.showNotification('Uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         pageImageUrl(path) {
@@ -1551,7 +1599,7 @@ window.bioEditorV2 = function() {
         uploadCoverImage(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1560,18 +1608,18 @@ window.bioEditorV2 = function() {
             .then(({ status, data }) => {
                 if (data.success && data.path) {
                     this.bioPage.cover_image = data.path;
-                    this.showNotification('Cover uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         uploadBackgroundImage(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('image', file);
             formData.append('_token', csrf());
@@ -1586,12 +1634,12 @@ window.bioEditorV2 = function() {
                     this.bioPage.background_image = data.path || data.image_url;
                     this.bioPage.background_value = data.url;
                     this.bioPage.background_type = 'image';
-                    this.showNotification('Background uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || 'Failed to upload', 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         applyTheme(themeId) {
@@ -1635,7 +1683,7 @@ window.bioEditorV2 = function() {
         copyThemeStyle(themeId, what) {
             const theme = this.themes[themeId];
             if (!theme) {
-                this.showNotification('Theme not found', 'error');
+                this.showNotification(tr('That theme is not available.'), 'error');
                 return;
             }
             // Switch to Default theme first
@@ -1663,17 +1711,8 @@ window.bioEditorV2 = function() {
                     this.bioPage.background_color = theme.background;
                 }
             }
-            const whatLabel = what === 'button' ? 'Button style' : what === 'background' ? 'Background' : 'Style';
-            this.showNotification(`${whatLabel} copied from ${theme.name}!`, 'success');
-        },
-        // Deletes blocks removed in the editor. Failed ids stay queued for the next save (M3).
-        async processDeletions() {
-            if (this.deletedBlockIds.length === 0) return 0;
-            const results = await Promise.all(this.deletedBlockIds.map(id =>
-                this.deleteBlockFromServer(id).then(() => null, () => id)
-            ));
-            this.deletedBlockIds = results.filter(id => id !== null);
-            return this.deletedBlockIds.length;
+            const copied = { button: tr('Button style copied from :theme.', { theme: theme.name }), background: tr('Background copied from :theme.', { theme: theme.name }) };
+            this.showNotification(copied[what] || tr('Style copied from :theme.', { theme: theme.name }), 'success');
         },
         // Countdown targets are saved as an exact moment (UTC), not a wall-clock time (M13).
         toLocalInput(value) {
@@ -1687,6 +1726,7 @@ window.bioEditorV2 = function() {
             return d && !isNaN(d) ? d.toISOString() : '';
         },
         noteRevision(updatedAt) {
+            if (this._pageStale) return; // another tab changed the page: a newer revision of our own must not hide that
             if (updatedAt && (!this._baseUpdatedAt || new Date(updatedAt) >= new Date(this._baseUpdatedAt))) {
                 this._baseUpdatedAt = updatedAt;
             }
@@ -1700,43 +1740,57 @@ window.bioEditorV2 = function() {
             }
             clearTimeout(this._autoTimeout);
             if (!this.hasPending()) {
-                this.hasUnsavedChanges = false;
-                this.saveState = 'saved';
+                this.checkForChanges();
                 return;
             }
             this._saveInFlight = true;
             this.saving = true;
             this.saveState = 'saving';
             this.fieldErrors = {};
-            this.saveError = '';
-            let failed = false;
-            try {
-                const keys = this.changedPageKeys();
-                if (keys.length) await this.savePageFields(keys);
-                const failedDeletes = await this.processDeletions();
-                await this.saveBlocks();
-                if (failedDeletes > 0) {
-                    throw new Error(`${failedDeletes} deleted ${failedDeletes === 1 ? 'block' : 'blocks'} could not be removed. Save again to retry.`);
-                }
-            } catch (error) {
-                failed = true;
-                console.error('Save failed:', error);
-                this.saveError = error.message || 'Failed to save';
-                this._autoBlocked = true; // no retry loop: the next edit (or the Save button) tries again
-                this.showNotification(this.saveError, 'error');
-            } finally {
-                this.saving = false;
-                this._saveInFlight = false;
-                this.hasUnsavedChanges = this.hasPending();
-                this.saveState = failed ? 'error' : (this.hasUnsavedChanges ? 'dirty' : 'saved');
-                if (!failed && this._saveQueued) {
-                    this._saveQueued = false;
-                    this.saveBioPage();
-                } else if (!failed) {
-                    this.scheduleAutosave();
-                }
-                this._saveQueued = false;
+            if (!this._waiting) this.saveError = '';
+            // One refused part does not hold up the others: what can be saved is saved.
+            const errors = [];
+            const part = async (work) => { try { await work(); } catch (error) { errors.push(error); } };
+            const keys = this.changedPageKeys();
+            if (keys.length) await part(() => this.savePageFields(keys));
+            if (!errors.some(noAnswer)) {
+                await part(() => this.processDeletions());
+                await part(() => this.saveBlocks());
+                // a new block that was deleted while the server was making it
+                if (!errors.length && this.deletedBlockIds.length) await part(() => this.processDeletions());
             }
+            const error = errors.find(noAnswer) || errors[0];
+            const again = !!error && noAnswer(error);
+            if (error) {
+                console.error('Save failed:', error);
+                this.saveError = again ? tr('No connection. Your changes stay in this tab and are saved as soon as the connection is back.') : error.message || tr('Could not save. Try again.');
+                if (!(again && this._waiting)) this.showNotification(this.saveError, 'error'); // said once, not at every attempt
+                await new Promise((done) => setTimeout(done)); // what the answers changed in the blocks is no edit
+                this._autoBlocked = true; // no retry loop: the next edit (or the Save button) tries again
+            } else {
+                this.saveError = '';
+            }
+            this.waitForConnection(again);
+            this.saving = false;
+            this._saveInFlight = false;
+            this.saveState = 'dirty';
+            this.checkForChanges();
+            const queued = this._saveQueued;
+            this._saveQueued = false;
+            if (!error && queued) this.saveBioPage();
+            else if (!error) this.scheduleAutosave();
+        },
+        // Nobody answered: try again by itself, soon at first and then at most once a minute, and at once when the browser
+        // says that the connection is back.
+        waitForConnection(on) {
+            clearTimeout(this._waitTimer);
+            this._waiting = on ? nextWait(this._waiting || 0) : 0;
+            if (on) this._waitTimer = setTimeout(() => this.tryAgain(), this._waiting);
+        },
+        tryAgain() {
+            if (!this._waiting || this._saveInFlight) return;
+            this._autoBlocked = false;
+            this.saveBioPage();
         },
         // Takes you to the tab that holds the field the server complained about.
         showTabOf(key) {
@@ -1762,7 +1816,7 @@ window.bioEditorV2 = function() {
             body.base_updated_at = this._baseUpdatedAt;
             const response = await fetch(bioEditorUrl(''), {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() },
                 body: JSON.stringify(body)
             });
             if (!response.ok) {
@@ -1772,103 +1826,58 @@ window.bioEditorV2 = function() {
                     this.fieldErrors = Object.fromEntries(Object.entries(errorData.errors).map(([k, v]) => [k, v[0]]));
                     this.showTabOf(Object.keys(this.fieldErrors)[0]);
                     const first = Object.values(this.fieldErrors)[0];
-                    const where = Object.keys(this.fieldErrors).map(k => k.replace(/_/g, ' ')).slice(0, 3).join(', ');
-                    throw new Error(`${first || 'Some fields are not valid'}${Object.keys(this.fieldErrors).length > 1 ? ` (also: ${where})` : ''}`);
+                    const more = Object.keys(this.fieldErrors).length - 1; // each is said next to its own field
+                    throw new Error((first || tr('Some fields are not valid')) + (more ? ' ' + tr('More fields to check: :count.', { count: more }) : ''));
                 }
-                if (response.status === 409) throw new Error(errorData.message || 'This page was changed in another tab. Reload the editor.');
-                if (response.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
-                throw new Error(errorData.message || 'Failed to save');
+                if (response.status === 409) this._pageStale = true;
+                if (response.status === 409) throw new Error(errorData.message || tr('This page was changed in another tab or window. Reload the editor to get the latest version.'));
+                if (response.status === 419) throw new Error(tr('Your session expired. Reload the page and sign in again.'));
+                throw Object.assign(new Error(errorData.message || tr('Could not save. Try again.')), { status: response.status });
             }
             const saved = await response.json().catch(() => ({}));
             this.noteRevision(saved.bioPage?.updated_at);
             // What was sent is now what the server has.
             for (const key of keys) this._pageSnap[key] = sentSnap[key];
+            if (String(body.password || '').trim()) CONFIG.hasPassword = true;
             if (saved.bioPage?.slug && saved.bioPage.slug !== window.bioEditorSlug) {
                 window.bioEditorSlug = saved.bioPage.slug;
                 this.previewUrl = bioEditorUrl('/preview');
             }
         },
-        async saveBlocks() {
-            const pending = new Set(this.dirtyBlockIds);
-            const jobs = [];
-            let created = false;
-            for (const block of this.blocks) {
-                if (block.is_new) continue; // still being composed in the block editor
-                const key = this.blockKey(Alpine.raw(block));
-                if (block.id >= 1000000000) {
-                    created = true;
-                    jobs.push(this.createBlock(block).then(() => { this._blockSnap[block.id] = key; }));
-                } else if (pending.has(block.id) || key !== this._blockSnap[block.id]) {
-                    jobs.push(this.updateBlock(block).then(() => { this._blockSnap[block.id] = key; }));
-                }
+        // Settings > Page address. It has its own button instead of the autosave: a half typed address must never be saved.
+        // Answers what went wrong, or '' when the page has its new address.
+        async renamePage(slug, event) {
+            const words = CONFIG.rename || {};
+            slug = String(slug || '').trim().toLowerCase();
+            if (slug === '' || slug === window.bioEditorSlug) return '';
+            if (!(await confirmDialog({ ...say('renamePage', { slug }), anchor: event?.currentTarget }))) return '';
+            if (this._saveInFlight) return words.wait || tr('Please wait for the current save, then try again.');
+            this._saveInFlight = true;
+            try {
+                const response = await fetch(bioEditorUrl(''), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() },
+                    body: JSON.stringify({ slug, base_updated_at: this._baseUpdatedAt }),
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) return data.errors?.slug?.[0] || data.message || words.failed || tr('The address could not be changed. Try again.');
+                const old = window.bioEditorSlug, saved = data.bioPage?.slug || slug;
+                this.noteRevision(data.bioPage?.updated_at);
+                window.bioEditorSlug = saved;
+                this._pageSnap.slug = JSON.stringify(saved); // the server already has it
+                this.bioPage.slug = saved;
+                this.previewUrl = bioEditorUrl('/preview');
+                this.pages = this.pages.map(pg => (pg.slug === old ? { ...pg, slug: saved } : pg));
+                history.replaceState(history.state, '', bioEditorUrl('/edit') + location.search);
+                this.showNotification(words.done || tr('The page has its new address.'), 'success');
+                return '';
+            } catch (e) {
+                return words.failed || tr('The address could not be changed. Try again.');
+            } finally {
+                this._saveInFlight = false;
+                this.checkForChanges();
+                this.scheduleAutosave();
             }
-            if (jobs.length) {
-                const results = await Promise.allSettled(jobs);
-                const rejected = results.find(r => r.status === 'rejected');
-                if (rejected) throw new Error(rejected.reason?.message || 'A block could not be saved');
-            }
-            // Only the ids that were just saved are forgotten: edits made while saving stay pending.
-            pending.forEach(id => this.dirtyBlockIds.delete(id));
-            // New blocks got real ids: persist the full order once.
-            if ((created || this._orderDirty) && !(await this.saveBlocksOrder())) {
-                throw new Error(this._orderFailMessage || 'The block order could not be saved');
-            }
-        },
-        markBlockDirty(blockId) {
-            if (blockId && blockId < 1000000000) {
-                this.dirtyBlockIds.add(blockId);
-            }
-        },
-        async createBlock(block) {
-            const response = await fetch(bioEditorUrl('/links'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf(),
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(block)
-            });
-            const data = await response.json().catch(() => ({}));
-            if (response.ok) {
-                // The list keys its elements by _key, so the real id replacing the temporary one does not make Alpine swap the
-                // element, which may be under someone's finger (B-1, H-1).
-                block._key ??= block.id;
-                block.id = data.block?.id || data.id;
-                if (data.content_version) block.content_version = data.content_version;
-                this.noteRevision(data.page_updated_at);
-            } else {
-                throw new Error(data.message || 'Failed to create block');
-            }
-        },
-        async updateBlock(block) {
-            const response = await fetch(bioEditorUrl(`/links/${block.id}`), {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf(),
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(block)
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to update block');
-            }
-            // the next save of this block starts from what the server holds now (a product or goal block; the Manage page checks it)
-            if (data.content_version) block.content_version = data.content_version;
-            this.noteRevision(data.page_updated_at);
-        },
-        async deleteBlockFromServer(blockId) {
-            const response = await fetch(bioEditorUrl(`/links/${blockId}`), {
-                method: 'DELETE',
-                headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' }
-            });
-            // 404: already gone (deleted from another tab), nothing left to retry.
-            if (!response.ok && response.status !== 404) {
-                throw new Error('Failed to delete block');
-            }
-            this.noteRevision((await response.json().catch(() => ({}))).page_updated_at);
         },
         async saveBlocksOrder() {
             const requestBody = reorderRequest(this.blocks, this._baseUpdatedAt);
@@ -1880,14 +1889,15 @@ window.bioEditorV2 = function() {
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrf(),
-                        'Accept': 'application/json'
+                        'Accept': 'application/json',
+                        ...tabHeader()
                     },
                     body: JSON.stringify(requestBody)
                 });
                 if (!response.ok) throw Object.assign(new Error(response.status), { status: response.status });
                 this.noteRevision((await response.json().catch(() => ({}))).page_updated_at);
                 // A drag made while this request was on its way is not saved yet: keep it pending for the next pass.
-                const now = this.blocks.filter(b => b.id < 1000000000).map(b => b.id).join(',');
+                const now = this.blocks.filter(b => b.id < TEMPORARY).map(b => b.id).join(',');
                 this._orderDirty = now !== linksData.map(l => l.id).join(',');
                 return true;
             } catch (e) {
@@ -1895,19 +1905,20 @@ window.bioEditorV2 = function() {
                 console.error('Reorder failed:', e);
                 this._orderDirty = true;
                 this.hasUnsavedChanges = true;
+                if (noAnswer(e)) throw e; // tried again by itself
                 const words = CONFIG.reorder || {};
-                let message = words.saveFailed || 'Could not save the new order. Click Save to retry.';
+                let message = words.saveFailed || tr('Could not save the new order. Click Save to retry.');
                 const why = reorderFailure(e.status);
                 if (why === 'expired') {
-                    message = words.expired || 'Your session expired. Reload the page and sign in again.';
+                    message = words.expired || tr('Your session expired. Reload the page and sign in again.');
                 } else if (why === 'conflict') {
                     // The page was changed in another tab: saving again cannot help, and the new order stays on screen
                     // (not lost) until the member reloads on purpose. Autosave stops so the message is not repeated.
-                    message = words.conflict || 'This page was changed in another tab or window. Reload the editor to get the latest version.';
+                    message = words.conflict || tr('This page was changed in another tab or window. Reload the editor to get the latest version.');
                     this._autoBlocked = true;
                 } else if (why === 'gone') {
                     // a block of this list no longer exists (deleted in another tab): Save could never succeed, the list is stale
-                    message = words.gone || 'A block of this page no longer exists. The page is reloading.';
+                    message = words.gone || tr('A block of this page no longer exists. The page is reloading.');
                     this._autoBlocked = true;
                     setTimeout(() => { window.onbeforeunload = null; window.location.reload(); }, 2500);
                 }
@@ -2030,7 +2041,7 @@ window.bioEditorV2 = function() {
         getSocialPlaceholder(platform) {
             const placeholders = {
                 'whatsapp': '+1 234 567 8900',
-                'telegram': '@username or phone',
+                'telegram': '@username',
                 'twitter': '@username',
                 'x': '@username',
                 'instagram': '@username',
@@ -2045,7 +2056,7 @@ window.bioEditorV2 = function() {
                 'spotify': 'open.spotify.com/artist/...',
                 'threads': '@username'
             };
-            return placeholders[platform] || 'Enter your URL or handle';
+            return placeholders[platform] || tr('User name or address');
         },
         validateSocialInput(index) {
             const social = this.bioPage.social_links[index];
@@ -2069,21 +2080,21 @@ window.bioEditorV2 = function() {
             return colors[type] || '#6366f1';
         },
         getBlockDisplayTitle(block) {
-            if (!block) return 'Untitled';
+            if (!block) return tr('Untitled');
             if (block.type === 'text' && block.content) {
                 const text = plainText(block.content);
-                return text.substring(0, 50) + (text.length > 50 ? '...' : '') || 'Text Block';
+                return text.substring(0, 50) + (text.length > 50 ? '...' : '') || tr('Text');
             }
             if (block.type === 'image') {
-                return block.title || 'Image';
+                return block.title || tr('Image');
             }
             if (block.type === 'divider') {
-                return 'Divider';
+                return tr('Divider');
             }
             if (block.type === 'header') {
-                return block.title || 'Header';
+                return block.title || tr('Heading');
             }
-            return block.title || block.content || 'Untitled';
+            return block.title || block.content || tr('Untitled');
         },
         getBlockTypeIcon(type) {
             const icons = {
@@ -2144,7 +2155,7 @@ window.bioEditorV2 = function() {
         toggleSelected(id) { this.selectedIds = this.selectedIds.includes(id) ? this.selectedIds.filter(x => x !== id) : [...this.selectedIds, id]; },
         selectAllBlocks() { this.selectedIds = this.selectedIds.length === this.blocks.length ? [] : this.blocks.map(b => b.id); },
         bulkSetActive(on) {
-            this.blocks.forEach(b => { if (this.selectedIds.includes(b.id) && b.is_active !== on) { b.is_active = on; this.markBlockDirty(b.id); } });
+            this.blocks.forEach(b => { if (this.selectedIds.includes(b.id) && b.is_active !== on && !(on && this.heldReason(b))) { b.is_active = on; this.markBlockDirty(b.id); } });
             this.selectedIds = [];
         },
         async bulkDelete(event) {
@@ -2154,68 +2165,42 @@ window.bioEditorV2 = function() {
             [...this.selectedIds].forEach(id => { const i = this.blocks.findIndex(b => b.id === id); if (i >= 0) this.removeBlock(i); });
             this.selectedIds = [];
         },
-        async bulkArchive() {
-            const ids = [...this.selectedIds];
-            for (const id of ids) { const i = this.blocks.findIndex(b => b.id === id); if (i >= 0) await this.archiveBlock(i, true); }
-            this.selectedIds = [];
-            this.showNotification(ids.length + ' archived', 'success');
-        },
-        async archiveBlock(index, quiet = false) {
-            const block = this.blocks[index];
-            if (!block || block.id >= 1000000000) { this.removeBlock(index); return; }
-            try {
-                const res = await fetch(bioEditorUrl('/links/' + block.id + '/archive'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message || 'Archive failed');
-                // by id: the list may have been reordered while the request was on its way
-                removeById(this.blocks, block.id);
-                this.blocks.forEach((b, i) => b.order = i);
-                this.archived.unshift(data.link);
-                if (!quiet) this.showNotification('Archived. Restore it any time from the archived list.', 'success');
-                this.refreshPreview && this.refreshPreview();
-            } catch (e) { this.showNotification(e.message || 'Failed to archive', 'error'); }
-        },
         async restoreBlock(item) {
             // a second click while the first is on its way would put the same block in the list twice
             this._restoring ||= new Set();
             if (this._restoring.has(item.id)) return;
             this._restoring.add(item.id);
             try {
-                const res = await fetch(bioEditorUrl('/links/' + item.id + '/restore'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message || 'Restore failed');
+                const res = await fetch(bioEditorUrl('/links/' + item.id + '/restore'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() } });
+                const data = await res.json().catch(() => ({}));
+                if (!data.success) throw new Error(data.message || tr('Restore failed'));
                 this.archived = this.archived.filter(a => a.id !== item.id);
+                data.link.content_version = data.content_version;
+                this._blockSnap[data.link.id] = this.blockKey(data.link);
                 addOnce(this.blocks, data.link);
-                this.showNotification('Restored', 'success');
+                this.showNotification(tr('Restored'), 'success');
                 this.refreshPreview && this.refreshPreview();
-            } catch (e) { this.showNotification(e.message || 'Failed to restore', 'error'); }
+            } catch (e) { this.showNotification(failureText(e, tr('Restore failed')), 'error'); }
             finally { this._restoring.delete(item.id); }
         },
         async deleteArchived(item, event) {
             if (!(await confirmDialog({ ...say('deleteArchived'), danger: true, subject: this.getBlockDisplayTitle(item), anchor: event?.currentTarget }))) return;
-            await this.deleteBlockFromServer(item.id);
-            this.archived = this.archived.filter(a => a.id !== item.id);
+            try {
+                await this.deleteBlockFromServer(item.id);
+                this.archived = this.archived.filter(a => a.id !== item.id);
+            } catch (e) { this.showNotification(failureText(e, tr('A block could not be deleted')), 'error'); }
         },
         // The delete button of a block row: asks first, naming the block. A block that was never saved has
         // nothing to lose and goes at once. removeBlock itself stays silent for bulk delete and archive.
         async askRemoveBlock(index, event) {
             const block = this.blocks[index];
             if (!block) return;
-            if (block.id && block.id < 1000000000) {
+            if (block.id && block.id < TEMPORARY) {
                 const anchor = event?.currentTarget;
                 if (!(await confirmDialog({ ...say('deleteBlock'), danger: true, subject: this.getBlockDisplayTitle(block), anchor }))) return;
             }
             const at = this.blocks.findIndex(b => b.id === block.id);
             if (at >= 0) this.removeBlock(at);
-        },
-        removeBlock(index) {
-            const block = this.blocks[index];
-            this.blocks.splice(index, 1);
-            this.blocks.forEach((b, i) => b.order = i);
-            if (block.id && block.id < 1000000000) {
-                this.deletedBlockIds.push(block.id);
-                this.checkForChanges();
-            }
         },
         openTextEditor(block) {
             this.textEditorBlock = JSON.parse(JSON.stringify(block));
@@ -2258,11 +2243,12 @@ window.bioEditorV2 = function() {
             const file = event.target.files[0];
             if (!file) return;
             if (!file.type.startsWith('image/') || isSvg(file)) {
-                this.showNotification(isSvg(file) ? RASTER_ONLY() : 'Please select an image file', 'error');
+                this.showNotification(isSvg(file) ? RASTER_ONLY() : tr('Choose a picture file.'), 'error');
                 return;
             }
-            if (file.size > 10 * 1024 * 1024) {
-                this.showNotification(tooBig(10), 'error');
+            if (tooBig(file, 'image')) {
+                this.showNotification(tooBig(file, 'image'), 'error');
+                event.target.value = '';
                 return;
             }
             const formData = new FormData();
@@ -2279,13 +2265,13 @@ window.bioEditorV2 = function() {
                 if (data.image_url) {
                     block.content = block.thumbnail_url = data.image_url.startsWith('http') || data.image_url.startsWith('/') ? data.image_url : '/storage/' + data.image_url;
                     this.markBlockDirty(block.id);
-                    this.showNotification('Image uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'image', response.status));
                 }
             } catch(e) {
                 console.error('Upload error:', e);
-                this.showNotification(((CONFIG.uploads || {}).imageFailed || 'Failed to upload image: :reason').replace(':reason', e.message || ''), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(e, tr('Upload failed')) }), 'error');
             } finally {
                 this.saving = false;
             }
@@ -2293,7 +2279,7 @@ window.bioEditorV2 = function() {
         async uploadImageBlock(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (isSvg(file)) { this.showNotification(RASTER_ONLY(), 'error'); event.target.value = ''; return; }
+            if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); event.target.value = ''; return; }
             this.saving = true;
             const formData = new FormData();
             formData.append('image', file);
@@ -2321,13 +2307,13 @@ window.bioEditorV2 = function() {
                     this.showImageUploader = false;
                     this.imageBlockUrl = '';
                     this.imageBlockAlt = '';
-                    this.showNotification('Image uploaded!', 'success');
+                    this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'image', response.status));
                 }
             } catch (error) {
                 console.error('Image upload error:', error);
-                this.showNotification(((CONFIG.uploads || {}).imageFailed || 'Failed to upload image: :reason').replace(':reason', error.message || ''), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(error, tr('Upload failed')) }), 'error');
             } finally {
                 this.saving = false;
             }
@@ -2366,8 +2352,10 @@ window.bioEditorV2 = function() {
                 if (!res.ok) {
                     // 404 no_account: the member has no PixelHop account yet (message from the server). Anything
                     // else: PixelHop is not reachable; the buttons go away for this editing session, uploads stay.
+                    // 429: too many looks in one minute; the message says how long to wait and the button stays.
                     this.pixelhop.error = data.message || this.pixelhopStrings().failed;
-                    if (res.status !== 404) this.pixelhop.unavailable = true;
+                    if (![404, 419, 429].includes(res.status)) this.pixelhop.unavailable = true;
+                    if (res.status === 419) this.pixelhop.error = tr('Your session expired. Reload the page and sign in again.');
                     return;
                 }
                 this.pixelhop.items = more ? this.pixelhop.items.concat(data.items || []) : (data.items || []);
@@ -2485,9 +2473,9 @@ window.bioEditorV2 = function() {
                 this.showImageUploader = false;
                 this.imageBlockUrl = '';
                 this.imageBlockAlt = '';
-                this.showNotification('Image added!', 'success');
+                this.showNotification(tr('Picture added'), 'success');
             } else {
-                this.showNotification('Please enter an image URL', 'error');
+                this.showNotification(tr('Enter the address first.'), 'error');
             }
         },
         openIconPicker(block = null) {
@@ -2527,11 +2515,12 @@ window.bioEditorV2 = function() {
         async uploadCustomIcon(event) {
             const file = event.target.files[0];
             if (!file) return;
-            if (file.size > 1024 * 1024) {
-                this.showNotification('Icon must be less than 1MB', 'error');
+            if (tooBig(file, 'icon')) {
+                this.showNotification(tooBig(file, 'icon'), 'error');
                 event.target.value = '';
                 return;
             }
+            const picker = this.iconPickerBlock, targetBlock = picker || this.editingBlock;
             const formData = new FormData();
             formData.append('icon', file);
             try {
@@ -2543,665 +2532,42 @@ window.bioEditorV2 = function() {
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || !data.success || !data.icon_url) {
                     // 422 carries the reason (for example an SVG with scripts); show it instead of a generic failure
-                    throw new Error(data.errors?.icon?.[0] || data.message || (response.status === 413 ? 'The file is too large.' : 'Upload failed'));
+                    throw new Error(uploadError(data, 'icon', response.status));
                 }
-                const targetBlock = this.iconPickerBlock || this.editingBlock;
-                if (targetBlock) {
-                    targetBlock.custom_icon = data.icon_url;
-                    targetBlock.brand = null;
-                    if (this.iconPickerBlock) {
-                        const index = this.blocks.findIndex(b => b.id === this.iconPickerBlock.id);
-                        if (index !== -1) {
-                            this.blocks[index].custom_icon = data.icon_url;
-                            this.blocks[index].brand = null;
-                            this.markBlockDirty(this.blocks[index].id);
-                        }
-                    }
-                }
-                this.showNotification('Icon uploaded!', 'success');
+                if (!picker && targetBlock && !this.uploadStillWanted(targetBlock)) return;
+                // the block of the picker is a copy from the list, which may have been replaced meanwhile
+                const inList = picker && this.blocks.find(b => b.id === picker.id || b._key === picker.id);
+                for (const block of [targetBlock, inList]) if (block) { block.custom_icon = data.icon_url; block.brand = null; }
+                if (inList) this.markBlockDirty(inList.id);
+                this.showNotification(tr('Uploaded'), 'success');
                 this.showIconPicker = false;
                 this.iconPickerBlock = null;
             } catch (error) {
-                this.showNotification(error.message || 'Failed to upload icon', 'error');
+                this.showNotification(failureText(error, tr('Upload failed')), 'error');
                 console.error(error);
             }
             event.target.value = '';
         },
-        // Expands handles/phone numbers into full URLs. Runs on blur and before
-        // saving - never while typing, so the field doesn't change under the cursor.
-        processUrl(block, immediate = false) {
-            if (this.urlInputTimeout) clearTimeout(this.urlInputTimeout);
-            const run = () => {
-                if (!block) return;
-                let url = (block.url || '').trim();
-                if (!url) return;
-                // EARLY CHECK: Detect email pattern first - before any other processing
-                // Matches: user@domain.com, test.user+tag@example.co.uk, etc.
-                const emailPattern = /^[\w.+\-]+@[\w.\-]+\.[a-z]{2,}$/i;
-                const isEmail = emailPattern.test(url.replace(/^mailto:/i, ''));
-                // If it looks like an email (with or without mailto:), handle it specially
-                if (isEmail || url.toLowerCase().startsWith('mailto:')) {
-                    const cleanEmail = url.replace(/^mailto:/i, '').trim();
-                    if (emailPattern.test(cleanEmail)) {
-                        block.url = 'mailto:' + cleanEmail;
-                    }
-                    return; // Don't process further - this is an email
-                }
-                // Handle tel: prefix for phone numbers
-                if (url.toLowerCase().startsWith('tel:')) {
-                    return; // Already has tel: prefix, don't modify
-                }
-                // Handle sms: prefix for SMS
-                if (url.toLowerCase().startsWith('sms:')) {
-                    return; // Already has sms: prefix, don't modify
-                }
-                // Handle http:// (without s) - keep as is
-                if (url.toLowerCase().startsWith('http://')) {
-                    return; // Keep http:// as is, don't force https
-                }
-                const brandId = block.brand;
-                const brand = this.brands[brandId];
-                const usernamePatterns = {
-                    'instagram': 'https://instagram.com/',
-                    'x': 'https://x.com/',
-                    'threads': 'https://threads.net/@',
-                    'tiktok': 'https://tiktok.com/@',
-                    'snapchat': 'https://snapchat.com/add/',
-                    'telegram': 'https://t.me/',
-                    'line': 'https://line.me/ti/p/',
-                    'bluesky': 'https://bsky.app/profile/',
-                };
-                const subdomainPatterns = {
-                    'tumblr': '.tumblr.com',
-                    'bandcamp': '.bandcamp.com',
-                };
-                const pathPatterns = {
-                    'facebook': 'https://facebook.com/',
-                    'youtube': 'https://youtube.com/@',
-                    'linkedin': 'https://linkedin.com/in/',
-                    'pinterest': 'https://pinterest.com/',
-                    'reddit': 'https://reddit.com/u/',
-                    'twitch': 'https://twitch.tv/',
-                    'github': 'https://github.com/',
-                    'gitlab': 'https://gitlab.com/',
-                    'spotify': 'https://open.spotify.com/',
-                    'soundcloud': 'https://soundcloud.com/',
-                    'discord': 'https://discord.gg/',
-                    'messenger': 'https://m.me/',
-                };
-                if (url.match(/^https?:\/\//i)) {
-                    return;
-                }
-                if (url.match(/^[a-z]+:/i)) {
-                    return;
-                }
-                if (url.startsWith('@')) {
-                    const username = url.substring(1);
-                    if (brandId && usernamePatterns[brandId]) {
-                        block.url = usernamePatterns[brandId] + username;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'whatsapp') {
-                    if (url.match(/^\+[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '').replace(/^\+/, '');
-                        block.url = 'https://wa.me/' + phone;
-                        return;
-                    }
-                    if (url.match(/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i)) {
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'signal') {
-                    if (url.match(/^\+[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '').replace(/^\+/, '');
-                        block.url = 'https://signal.me/#p/+' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId && subdomainPatterns[brandId]) {
-                    if (!url.includes('.')) {
-                        block.url = 'https://' + url + subdomainPatterns[brandId];
-                        return;
-                    }
-                }
-                if (brandId && pathPatterns[brandId]) {
-                    if (!url.includes('.') && !url.includes('/')) {
-                        block.url = pathPatterns[brandId] + url;
-                        return;
-                    }
-                }
-                if (brandId === 'reddit') {
-                    if (url.startsWith('u/') || url.startsWith('r/')) {
-                        block.url = 'https://reddit.com/' + url;
-                        return;
-                    }
-                }
-                if (brandId === 'discord') {
-                    if (!url.includes('.') && !url.includes('/')) {
-                        block.url = 'https://discord.gg/' + url;
-                        return;
-                    }
-                }
-                // Phone and SMS - handle phone numbers with proper prefixes
-                if (brandId === 'phone') {
-                    if (url.match(/^\+?[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '');
-                        block.url = 'tel:' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'sms') {
-                    if (url.match(/^\+?[\d\s\-()]+$/)) {
-                        const phone = url.replace(/[\s\-()]/g, '');
-                        block.url = 'sms:' + phone;
-                        return;
-                    }
-                    return;
-                }
-                if (brandId === 'email') {
-                    // Already handled above in early check
-                    return;
-                }
-                if (url.includes('.')) {
-                    block.url = 'https://' + url;
-                }
-            };
-            if (immediate) {
-                run();
-            } else {
-                this.urlInputTimeout = setTimeout(run, 1000);
-            }
+        // On leaving the address field: a name, a phone number or an address without https becomes a full address, and
+        // one that cannot belong to this button is said so. Never while typing: the field must not change under the cursor.
+        finishUrl(block) {
+            if (!block) return;
+            block.url = brandAddress(block.brand, block.url);
+            block._urlError = this.brandUrlProblem(block);
         },
-        validateBrandUrl(block) {
-            if (!block.brand || !block.url) return true;
-            const brandDomains = {
-                // Social Media
-                'facebook': ['facebook.com', 'fb.com', 'fb.me'],
-                'instagram': ['instagram.com', 'instagr.am'],
-                'x': ['x.com', 'twitter.com'],
-                'threads': ['threads.net'],
-                'tiktok': ['tiktok.com', 'vm.tiktok.com'],
-                'youtube': ['youtube.com', 'youtu.be', 'm.youtube.com'],
-                'youtube-music': ['music.youtube.com'],
-                'linkedin': ['linkedin.com'],
-                'pinterest': ['pinterest.com', 'pin.it'],
-                'snapchat': ['snapchat.com'],
-                'reddit': ['reddit.com'],
-                'tumblr': ['tumblr.com'],
-                'bluesky': ['bsky.app'],
-                'mastodon': [], // Allows any Mastodon instance
-                // Messaging
-                'whatsapp': ['wa.me', 'api.whatsapp.com'],
-                'telegram': ['t.me', 'telegram.me'],
-                'messenger': ['m.me', 'messenger.com'],
-                'discord': ['discord.gg', 'discord.com'],
-                'signal': ['signal.me'],
-                'line': ['line.me'],
-                'slack': ['slack.com'],
-                // Music & Audio
-                'spotify': ['open.spotify.com', 'spotify.com'],
-                'apple-music': ['music.apple.com'],
-                'apple-podcasts': ['podcasts.apple.com'],
-                'amazon-music': ['music.amazon.com', 'amazon.com/music'],
-                'soundcloud': ['soundcloud.com'],
-                'bandcamp': ['bandcamp.com'],
-                'deezer': ['deezer.com'],
-                'tidal': ['tidal.com', 'listen.tidal.com'],
-                'audiomack': ['audiomack.com'],
-                // Video & Streaming
-                'twitch': ['twitch.tv'],
-                'vimeo': ['vimeo.com'],
-                'dailymotion': ['dailymotion.com'],
-                'kick': ['kick.com'],
-                'rumble': ['rumble.com'],
-                // Development
-                'github': ['github.com'],
-                'gitlab': ['gitlab.com'],
-                'bitbucket': ['bitbucket.org'],
-                'codepen': ['codepen.io'],
-                'codesandbox': ['codesandbox.io'],
-                'replit': ['replit.com'],
-                'stackoverflow': ['stackoverflow.com'],
-                'dev': ['dev.to'],
-                'hashnode': ['hashnode.dev', 'hashnode.com'],
-                // Design & Creative
-                'dribbble': ['dribbble.com'],
-                'behance': ['behance.net'],
-                'figma': ['figma.com'],
-                'artstation': ['artstation.com'],
-                'deviantart': ['deviantart.com'],
-                // Business & Productivity
-                'notion': ['notion.so', 'notion.site'],
-                'trello': ['trello.com'],
-                'medium': ['medium.com'],
-                'substack': ['substack.com'],
-                'producthunt': ['producthunt.com'],
-                'xing': ['xing.com'],
-                // Gaming
-                'steam': ['steamcommunity.com', 'store.steampowered.com'],
-                'playstation': ['playstation.com', 'psnprofiles.com'],
-                'xbox': ['xbox.com', 'xboxgamertag.com'],
-                'nintendo': ['nintendo.com'],
-                'epic-games': ['epicgames.com', 'store.epicgames.com'],
-                'gog': ['gog.com'],
-                'itch-io': ['itch.io'],
-                'osu': ['osu.ppy.sh'],
-                'vrchat': ['vrchat.com'],
-                'roblox': ['roblox.com'],
-                'battlenet': ['battle.net', 'blizzard.com'],
-                // Payments & Finance
-                'paypal': ['paypal.com', 'paypal.me'],
-                'venmo': ['venmo.com'],
-                'cashapp': ['cash.app'],
-                'ko-fi': ['ko-fi.com'],
-                'patreon': ['patreon.com'],
-                'buymeacoffee': ['buymeacoffee.com'],
-                // Shopping & E-commerce
-                'amazon': ['amazon.com', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.ca', 'amazon.es', 'amazon.it'],
-                'ebay': ['ebay.com', 'ebay.co.uk', 'ebay.de'],
-                'etsy': ['etsy.com'],
-                'shopify': ['myshopify.com'],
-                // App Stores
-                'appstore': ['apps.apple.com'],
-                'playstore': ['play.google.com'],
-                // Web3 & NFT
-                'opensea': ['opensea.io'],
-                'rarible': ['rarible.com'],
-                'foundation': ['foundation.app'],
-                // Extended platforms
-                'clubhouse': ['clubhouse.com'],
-                'guilded': ['guilded.gg'],
-                'cameo': ['cameo.com'],
-                'ngl': ['ngl.link'],
-                'researchgate': ['researchgate.net'],
-                'orcid': ['orcid.org'],
-            };
-            const domains = brandDomains[block.brand];
-            if (!domains || domains.length === 0) return true;
-            try {
-                const urlObj = new URL(block.url);
-                const hostname = urlObj.hostname.replace('www.', '');
-                return domains.some(d => hostname === d || hostname.endsWith('.' + d));
-            } catch (e) {
-                return false;
-            }
-        },
-        validatePlatformUrl(block) {
-            if (!block) return true;
-            if (!block.brand || !block.url) {
-                block._urlError = null;
-                return true;
-            }
-            const url = (block.url || '').trim();
-            if (!url) {
-                block._urlError = null;
-                return true;
-            }
-            const brandId = block.brand;
-            const brand = this.brands[brandId];
-            const validationRules = {
-                'signal': {
-                    pattern: /^(\+\d{10,15}|https?:\/\/signal\.me\/#p\/\+\d+)$/,
-                    message: 'Phone number with country code required (e.g., +1234567890)',
-                    example: '+1234567890'
-                },
-                'whatsapp': {
-                    pattern: /^(\+\d{10,15}|https?:\/\/(wa\.me|api\.whatsapp\.com)\/\d+.*)$/,
-                    message: 'Phone with country code required (e.g., +1234567890) or wa.me link',
-                    example: '+1234567890'
-                },
-                'instagram': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?instagram\.com\/[\w.]+\/?.*$)/i,
-                    message: 'Enter Instagram username or URL (e.g., @username or instagram.com/username)',
-                    example: '@username'
-                },
-                'x': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?(x|twitter)\.com\/[\w]+\/?.*$)/i,
-                    message: 'Enter X/Twitter username or URL (e.g., @username or x.com/username)',
-                    example: '@username'
-                },
-                'twitter': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?(x|twitter)\.com\/[\w]+\/?.*$)/i,
-                    message: 'Enter X/Twitter username or URL',
-                    example: '@username'
-                },
-                'tiktok': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?tiktok\.com\/@?[\w.]+\/?.*$)/i,
-                    message: 'Enter TikTok username or URL (e.g., @username or tiktok.com/@username)',
-                    example: '@username'
-                },
-                'telegram': {
-                    pattern: /^(@?[\w]+|https?:\/\/(t\.me|telegram\.me)\/[\w]+\/?.*$)/i,
-                    message: 'Enter Telegram username or URL (e.g., @username or t.me/username)',
-                    example: 't.me/username'
-                },
-                'line': {
-                    pattern: /^(@[\w\-]+|https?:\/\/line\.me\/.+)$/i,
-                    message: 'Enter LINE ID (e.g., @lineid)',
-                    example: '@lineid'
-                },
-                'messenger': {
-                    pattern: /^([\w.]+|https?:\/\/(m\.me|messenger\.com)\/.+)$/i,
-                    message: 'Enter Messenger username or m.me link',
-                    example: 'm.me/username'
-                },
-                'discord': {
-                    pattern: /^([\w]+|https?:\/\/(discord\.gg|discord\.com\/(invite)?)\/.+)$/i,
-                    message: 'Enter Discord invite code or discord.gg link',
-                    example: 'discord.gg/invitecode'
-                },
-                'threads': {
-                    pattern: /^(@?[\w.]+|https?:\/\/(www\.)?threads\.net\/@?[\w.]+\/?.*$)/i,
-                    message: 'Enter Threads username or URL (e.g., @username)',
-                    example: '@username'
-                },
-                'youtube': {
-                    pattern: /^https?:\/\/(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)\/.+$/i,
-                    message: 'YouTube URL: youtube.com/@channel, youtu.be/VIDEO, or m.youtube.com/...',
-                    example: 'youtube.com/@channel or youtu.be/videoID'
-                },
-                'spotify': {
-                    pattern: /^https?:\/\/(open\.)?spotify\.com\/.+$/i,
-                    message: 'Enter a valid Spotify URL (open.spotify.com/...)',
-                    example: 'open.spotify.com/track/...'
-                },
-                'soundcloud': {
-                    pattern: /^https?:\/\/(www\.)?soundcloud\.com\/.+$/i,
-                    message: 'Enter a valid SoundCloud URL (soundcloud.com/...)',
-                    example: 'soundcloud.com/username'
-                },
-                'github': {
-                    pattern: /^https?:\/\/(www\.)?github\.com\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid GitHub URL (github.com/username)',
-                    example: 'github.com/username'
-                },
-                'linkedin': {
-                    pattern: /^https?:\/\/(www\.)?linkedin\.com\/(in|company)\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid LinkedIn URL (linkedin.com/in/profile)',
-                    example: 'linkedin.com/in/profile'
-                },
-                'facebook': {
-                    pattern: /^https?:\/\/(www\.)?(facebook|fb)\.(com|me)\/.+$/i,
-                    message: 'Enter a valid Facebook URL (facebook.com/...)',
-                    example: 'facebook.com/username'
-                },
-                'twitch': {
-                    pattern: /^https?:\/\/(www\.)?twitch\.tv\/[\w_]+\/?.*$/i,
-                    message: 'Enter a valid Twitch URL (twitch.tv/username)',
-                    example: 'twitch.tv/username'
-                },
-                'pinterest': {
-                    pattern: /^https?:\/\/(www\.)?pinterest\.com\/.+$/i,
-                    message: 'Enter a valid Pinterest URL (pinterest.com/...)',
-                    example: 'pinterest.com/username'
-                },
-                'reddit': {
-                    pattern: /^https?:\/\/(www\.)?reddit\.com\/(u|r|user)\/.+$/i,
-                    message: 'Enter a valid Reddit URL (reddit.com/u/... or reddit.com/r/...)',
-                    example: 'reddit.com/u/username'
-                },
-                'patreon': {
-                    pattern: /^https?:\/\/(www\.)?patreon\.com\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid Patreon URL (patreon.com/username)',
-                    example: 'patreon.com/username'
-                },
-                'ko-fi': {
-                    pattern: /^https?:\/\/(www\.)?ko-fi\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Ko-fi URL (ko-fi.com/username)',
-                    example: 'ko-fi.com/username'
-                },
-                'buy-me-a-coffee': {
-                    pattern: /^https?:\/\/(www\.)?buymeacoffee\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Buy Me a Coffee URL (buymeacoffee.com/username)',
-                    example: 'buymeacoffee.com/username'
-                },
-                'paypal': {
-                    pattern: /^https?:\/\/(www\.)?paypal\.(me|com)\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid PayPal URL (paypal.me/username)',
-                    example: 'paypal.me/username'
-                },
-                'venmo': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?venmo\.com\/[\w]+.*)$/i,
-                    message: 'Enter Venmo username (e.g., @username)',
-                    example: '@username'
-                },
-                'cash-app': {
-                    pattern: /^(\$[\w]+|https?:\/\/(www\.)?cash\.app\/\$[\w]+.*)$/i,
-                    message: 'Enter Cash App cashtag (e.g., $cashtag)',
-                    example: '$cashtag'
-                },
-                'snapchat': {
-                    pattern: /^(@?[\w]+|https?:\/\/(www\.)?snapchat\.com\/add\/[\w]+.*)$/i,
-                    message: 'Enter Snapchat username (e.g., @username)',
-                    example: '@username'
-                },
-                'bluesky': {
-                    pattern: /^(@?[\w.-]+\.bsky\.social|@?[\w.-]+|https?:\/\/bsky\.app\/profile\/.+)$/i,
-                    message: 'Enter Bluesky handle (e.g., @handle.bsky.social)',
-                    example: '@handle.bsky.social'
-                },
-                'mastodon': {
-                    pattern: /^(@?[\w]+@[\w.-]+|https?:\/\/.+\/@?[\w]+.*)$/i,
-                    message: 'Enter Mastodon handle (e.g., @user@instance.social)',
-                    example: '@user@instance.social'
-                },
-                'behance': {
-                    pattern: /^https?:\/\/(www\.)?behance\.net\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Behance URL (behance.net/username)',
-                    example: 'behance.net/username'
-                },
-                'dribbble': {
-                    pattern: /^https?:\/\/(www\.)?dribbble\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Dribbble URL (dribbble.com/username)',
-                    example: 'dribbble.com/username'
-                },
-                'medium': {
-                    pattern: /^https?:\/\/(www\.)?medium\.com\/@?[\w]+\/?.*$/i,
-                    message: 'Enter a valid Medium URL (medium.com/@username)',
-                    example: 'medium.com/@username'
-                },
-                'figma': {
-                    pattern: /^https?:\/\/(www\.)?figma\.com\/@?[\w]+\/?.*$/i,
-                    message: 'Enter a valid Figma URL (figma.com/@username)',
-                    example: 'figma.com/@username'
-                },
-                'notion': {
-                    pattern: /^https?:\/\/(www\.)?(notion\.so|notion\.site)\/.+$/i,
-                    message: 'Enter a valid Notion URL (notion.so/...)',
-                    example: 'notion.so/...'
-                },
-                'calendly': {
-                    pattern: /^https?:\/\/(www\.)?calendly\.com\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid Calendly URL (calendly.com/username)',
-                    example: 'calendly.com/username'
-                },
-                'vimeo': {
-                    pattern: /^https?:\/\/(www\.)?vimeo\.com\/.+$/i,
-                    message: 'Enter a valid Vimeo URL (vimeo.com/...)',
-                    example: 'vimeo.com/username'
-                },
-                'apple-music': {
-                    pattern: /^https?:\/\/music\.apple\.com\/.+$/i,
-                    message: 'Enter a valid Apple Music URL (music.apple.com/...)',
-                    example: 'music.apple.com/...'
-                },
-                'apple-podcasts': {
-                    pattern: /^https?:\/\/podcasts\.apple\.com\/.+$/i,
-                    message: 'Enter a valid Apple Podcasts URL (podcasts.apple.com/...)',
-                    example: 'podcasts.apple.com/...'
-                },
-                'youtube-music': {
-                    pattern: /^https?:\/\/music\.youtube\.com\/.+$/i,
-                    message: 'Enter a valid YouTube Music URL (music.youtube.com/...)',
-                    example: 'music.youtube.com/...'
-                },
-                'amazon-music': {
-                    pattern: /^https?:\/\/music\.amazon\.(com|co\.\w+)\/.+$/i,
-                    message: 'Enter a valid Amazon Music URL (music.amazon.com/...)',
-                    example: 'music.amazon.com/...'
-                },
-                'bandcamp': {
-                    pattern: /^https?:\/\/[\w\-]+\.bandcamp\.com\/?.*$/i,
-                    message: 'Enter a valid Bandcamp URL (username.bandcamp.com)',
-                    example: 'username.bandcamp.com'
-                },
-                'tumblr': {
-                    pattern: /^https?:\/\/[\w\-]+\.tumblr\.com\/?.*$/i,
-                    message: 'Enter a valid Tumblr URL (username.tumblr.com)',
-                    example: 'username.tumblr.com'
-                },
-                'substack': {
-                    pattern: /^https?:\/\/[\w\-]+\.substack\.com\/?.*$/i,
-                    message: 'Enter a valid Substack URL (username.substack.com)',
-                    example: 'username.substack.com'
-                },
-                'steam': {
-                    pattern: /^https?:\/\/(www\.)?(steamcommunity\.com\/(id|profiles)|store\.steampowered\.com\/(app|sub)|steampowered\.com)\/.+$/i,
-                    message: 'Enter a valid Steam URL (steamcommunity.com/id/... or store.steampowered.com/app/...)',
-                    example: 'steamcommunity.com/id/username or store.steampowered.com/app/...'
-                },
-                'etsy': {
-                    pattern: /^https?:\/\/(www\.)?etsy\.com\/shop\/.+$/i,
-                    message: 'Enter a valid Etsy shop URL (etsy.com/shop/...)',
-                    example: 'etsy.com/shop/yourshop'
-                },
-                'amazon': {
-                    pattern: /^https?:\/\/(www\.)?amazon\.(com|co\.\w+)\/.+$/i,
-                    message: 'Enter a valid Amazon URL (amazon.com/...)',
-                    example: 'amazon.com/...'
-                },
-                'gumroad': {
-                    pattern: /^https?:\/\/(www\.)?gumroad\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Gumroad URL (gumroad.com/username)',
-                    example: 'gumroad.com/username'
-                },
-                'letterboxd': {
-                    pattern: /^https?:\/\/(www\.)?letterboxd\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Letterboxd URL (letterboxd.com/username)',
-                    example: 'letterboxd.com/username'
-                },
-                'goodreads': {
-                    pattern: /^https?:\/\/(www\.)?goodreads\.com\/(user|author)\/.+$/i,
-                    message: 'Enter a valid Goodreads URL (goodreads.com/user/...)',
-                    example: 'goodreads.com/user/...'
-                },
-                'unsplash': {
-                    pattern: /^https?:\/\/(www\.)?unsplash\.com\/@[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid Unsplash URL (unsplash.com/@username)',
-                    example: 'unsplash.com/@username'
-                },
-                'slack': {
-                    pattern: /^https?:\/\/[\w\-]+\.slack\.com\/?.*$/i,
-                    message: 'Enter a valid Slack URL (workspace.slack.com)',
-                    example: 'workspace.slack.com'
-                },
-                'kick': {
-                    pattern: /^https?:\/\/(www\.)?kick\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Kick URL (kick.com/username)',
-                    example: 'kick.com/username'
-                },
-                'gitlab': {
-                    pattern: /^https?:\/\/(www\.)?gitlab\.com\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid GitLab URL (gitlab.com/username)',
-                    example: 'gitlab.com/username'
-                },
-                'dev-to': {
-                    pattern: /^https?:\/\/(www\.)?dev\.to\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid DEV.to URL (dev.to/username)',
-                    example: 'dev.to/username'
-                },
-                'stack-overflow': {
-                    pattern: /^https?:\/\/(www\.)?stackoverflow\.com\/(users|questions)\/.+$/i,
-                    message: 'Enter a valid Stack Overflow URL (stackoverflow.com/users/...)',
-                    example: 'stackoverflow.com/users/...'
-                },
-                'hashnode': {
-                    pattern: /^https?:\/\/(www\.)?hashnode\.com\/@[\w]+\/?.*$/i,
-                    message: 'Enter a valid Hashnode URL (hashnode.com/@username)',
-                    example: 'hashnode.com/@username'
-                },
-                'artstation': {
-                    pattern: /^https?:\/\/(www\.)?artstation\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid ArtStation URL (artstation.com/username)',
-                    example: 'artstation.com/username'
-                },
-                'vsco': {
-                    pattern: /^https?:\/\/(www\.)?vsco\.co\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid VSCO URL (vsco.co/username)',
-                    example: 'vsco.co/username'
-                },
-                'flickr': {
-                    pattern: /^https?:\/\/(www\.)?flickr\.com\/photos\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid Flickr URL (flickr.com/photos/username)',
-                    example: 'flickr.com/photos/username'
-                },
-                'fiverr': {
-                    pattern: /^https?:\/\/(www\.)?fiverr\.com\/[\w]+\/?.*$/i,
-                    message: 'Enter a valid Fiverr URL (fiverr.com/username)',
-                    example: 'fiverr.com/username'
-                },
-                'trello': {
-                    pattern: /^https?:\/\/(www\.)?trello\.com\/b\/.+$/i,
-                    message: 'Enter a valid Trello URL (trello.com/b/...)',
-                    example: 'trello.com/b/...'
-                },
-                'gofundme': {
-                    pattern: /^https?:\/\/(www\.)?gofundme\.com\/f\/.+$/i,
-                    message: 'Enter a valid GoFundMe URL (gofundme.com/f/...)',
-                    example: 'gofundme.com/f/...'
-                },
-                'kickstarter': {
-                    pattern: /^https?:\/\/(www\.)?kickstarter\.com\/projects\/.+$/i,
-                    message: 'Enter a valid Kickstarter URL (kickstarter.com/projects/...)',
-                    example: 'kickstarter.com/projects/...'
-                },
-                'tidal': {
-                    pattern: /^https?:\/\/(www\.)?(tidal\.com|listen\.tidal\.com)\/.+$/i,
-                    message: 'Enter a valid TIDAL URL (tidal.com/browse/... or listen.tidal.com/...)',
-                    example: 'tidal.com/browse/artist/...'
-                },
-                'deezer': {
-                    pattern: /^https?:\/\/(www\.)?deezer\.com\/.+$/i,
-                    message: 'Enter a valid Deezer URL (deezer.com/...)',
-                    example: 'deezer.com/artist/...'
-                },
-                'xing': {
-                    pattern: /^https?:\/\/(www\.)?xing\.com\/profile\/[\w\-]+\/?.*$/i,
-                    message: 'Enter a valid XING URL (xing.com/profile/username)',
-                    example: 'xing.com/profile/username'
-                },
-                'email': {
-                    pattern: /^(mailto:)?[\w.+-]+@[\w.-]+\.\w{2,}$/i,
-                    message: 'Enter a valid email address',
-                    example: 'your@email.com'
-                },
-                'phone': {
-                    pattern: /^\+\d{10,15}$/,
-                    message: 'Enter phone with country code (e.g., +1234567890)',
-                    example: '+1234567890'
-                },
-                'sms': {
-                    pattern: /^\+\d{10,15}$/,
-                    message: 'Enter phone with country code (e.g., +1234567890)',
-                    example: '+1234567890'
-                },
-            };
-            const rule = validationRules[brandId];
-            if (!rule) {
-                block._urlError = null;
-                return true;
-            }
-            if (!rule.pattern.test(url)) {
-                block._urlError = rule.message;
-                return false;
-            }
-            block._urlError = null;
-            return true;
+        /** What is wrong with the address of a platform's button, in words; null when nothing is. */
+        brandUrlProblem(block) {
+            // An address that was already saved with this button is left alone, so its other fields can still be changed.
+            const stored = this.blocks.find(b => b.id === block.id);
+            if (stored && !stored.is_new && stored.url === block.url && stored.brand === block.brand) return null;
+            const problem = addressProblem(block.brand, block.url);
+            if (!problem) return null;
+            const brand = this.brands[block.brand] || {};
+            const name = brand.name || block.brand;
+            if (problem === 'phone') return tr('Enter the phone number with its country code, for example :example', { example: '+1234567890' });
+            if (problem === 'email') return tr('Enter a valid email address');
+            if (problem === 'site') return tr('This address is not from :name. Enter one from :name.', { name });
+            return tr('Enter a valid :name address, for example :example', { name, example: brand.placeholder || '' });
         },
         // A draft answers 404 at its address, so while it is one there is nothing to link to.
         visitUrl() {
@@ -3224,13 +2590,13 @@ window.bioEditorV2 = function() {
                 field.remove();
             }
             if (!ok) {
-                this.showNotification('Could not copy. The address is ' + url, 'error');
+                this.showNotification(tr('Could not copy. The address is :url', { url }), 'error');
                 return;
             }
             this.copied = true;
             clearTimeout(this._copiedTimeout);
             this._copiedTimeout = setTimeout(() => { this.copied = false; }, 1600);
-            this.showNotification('Link copied: ' + url, 'success');
+            this.showNotification(tr('Link copied: :url', { url }), 'success');
         },
         /**
          * Get Simple Icons CDN URL for a platform

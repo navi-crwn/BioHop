@@ -51,4 +51,14 @@ class Reminders
 
         return $taskDone || Carbon::parse($at)->gt(Carbon::now()->subDays(self::HIDE_DAYS));
     }
+
+    /** Nothing of a deleted account stays behind. */
+    public static function forget(int $userId): void
+    {
+        try {
+            DB::table('bio_reminders')->where('user_id', $userId)->delete();
+        } catch (QueryException) {
+            // see hidden()
+        }
+    }
 }

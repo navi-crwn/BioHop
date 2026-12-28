@@ -5,6 +5,7 @@
 @import './palettes.css';
 @import './controls.css';
 @import './coss.css';
+@import './focus.css';
 
 @plugin '@tailwindcss/forms';
 
@@ -53,7 +54,7 @@
         --glass-border: 255 255 255;
         --glass-border-alpha: 0.7;
         --ink: 15 23 42;              /* slate-900 */
-        --muted: 100 116 139;         /* slate-500 */
+        --muted: 86 101 123;          /* between slate-500 and 600: 4.5:1 on every surface */
         --accent: 99 102 241;         /* indigo-500 */
         --accent-2: 139 92 246;       /* violet-500 */
         --shadow: 15 23 42;
@@ -142,7 +143,7 @@
     /* Buttons */
     .btn {
         @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold
-               transition duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400/60
+               transition duration-150
                disabled:cursor-not-allowed disabled:opacity-50;
     }
     .btn-sm { @apply rounded-lg px-3 py-1.5 text-xs; }
@@ -150,7 +151,7 @@
        so .btn-sm does not shrink them. */
     .btn-primary, .btn-ghost, .btn-soft, .btn-danger {
         @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold
-               transition duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400/60
+               transition duration-150
                disabled:cursor-not-allowed disabled:opacity-50;
     }
     /* Neutral solid primary (ink on light, white on dark); the accent is kept for links/active states. */
@@ -173,13 +174,12 @@
 
     /* Form controls */
     .input {
-        @apply block w-full rounded-xl border px-3.5 py-2.5 text-sm shadow-none outline-hidden transition
-               placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-400/40;
+        @apply block w-full rounded-xl border px-3.5 py-2.5 text-sm shadow-none transition;
         color: rgb(var(--ink));
         background-color: rgb(var(--glass) / 0.6);
         border-color: rgb(var(--muted) / 0.25);
     }
-    .input:focus { border-color: rgb(var(--accent) / 0.6); }
+    .input::placeholder { color: rgb(var(--muted)); }
     /* Keep room for the select chevron that @tailwindcss/forms draws. */
     select.input { padding-right: 2.25rem; }
     .label { @apply mb-1.5 block text-xs font-medium; color: rgb(var(--muted)); }
@@ -203,7 +203,7 @@
     .chip-gray { @apply bg-slate-500/15 text-slate-600 dark:text-slate-300; }
     .chip-red { @apply bg-rose-500/15 text-rose-700 dark:text-rose-300; }
     .chip-blue { @apply bg-indigo-500/15 text-indigo-700 dark:text-indigo-300; }
-    .chip-amber { @apply bg-amber-500/15 text-amber-700 dark:text-amber-300; }
+    .chip-amber { @apply bg-amber-500/15 text-amber-800 dark:text-amber-300; }
 
     /* Navigation */
     .nav-item {
@@ -336,6 +336,8 @@
 .info-prose li { margin: 0.35rem 0; }
 .info-prose a { color: rgb(124 58 237); text-decoration: underline; text-underline-offset: 3px; }
 .dark .info-prose a { color: rgb(196 181 253); }
+/* A button on such a page keeps its white label. */
+.info-prose a.text-white { color: #fff; text-decoration: none; }
 .info-prose strong { color: rgb(15 23 42); }
 .dark .info-prose strong { color: #fff; }
 .info-prose code { font-family: var(--font-mono); font-size: 0.875em; padding: 0.1em 0.35em; border-radius: 0.375rem; background: rgb(15 23 42 / 0.06); }
@@ -354,7 +356,7 @@
 .info-dot { flex: none; width: 0.65rem; height: 0.65rem; border-radius: 9999px; background: rgb(239 68 68); }
 .info-dot.is-ok { background: rgb(34 197 94); box-shadow: 0 0 0 4px rgb(34 197 94 / 0.2); }
 .info-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; }
-.info-dl dt { opacity: 0.7; }
+.info-dl dt { color: rgb(var(--muted)); }
 .info-dl dd { margin: 0; }
 
 /* Features boxes: the icon chip gives one calm nudge when its box scrolls into view (hop-bento sets --scene-play). */

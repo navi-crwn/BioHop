@@ -12,7 +12,7 @@ Read on 2026-11-01 from saved copies of the Linktree admin (dashboard, Links, He
 
 ## What BioHop already has
 
-Blocks of 18 kinds, 20+ themes, backgrounds (colour / gradient / uploaded picture), fonts, button shapes, 100+ social platforms, analytics without tracking, password and 18+ gates, QR, LinkHop short links, autosave with revisions, live preview, several pages per HOP ID, eight languages, abuse handling, admin in Imperium.
+Blocks of 18 kinds, 17 themes, backgrounds (colour / gradient / uploaded picture), fonts, button shapes, 100+ social platforms, analytics without tracking, password and 18+ gates, QR, LinkHop short links, autosave with revisions, live preview, several pages per HOP ID, eight languages, abuse handling, admin in Imperium.
 
 ## Gaps, and what to build
 

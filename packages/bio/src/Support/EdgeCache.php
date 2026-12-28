@@ -44,6 +44,28 @@ class EdgeCache
         $self->schedule();
     }
 
+    /**
+     * Purges uploaded files that were rewritten under the same name.
+     *
+     * @param  list<string>  $paths  on the public disk
+     */
+    public static function purgeFiles(array $paths): void
+    {
+        if (! self::enabled()) {
+            return;
+        }
+        $urls = array_merge([], ...array_map(fn (string $path) => array_map(fn (string $host) => $host.'/storage/'.$path, self::hosts()), $paths));
+        foreach (array_chunk($urls, self::URLS_PER_CALL) as $chunk) {
+            PurgeEdgeCache::dispatch($chunk);
+        }
+    }
+
+    /** @return list<string> */
+    private static function hosts(): array
+    {
+        return array_values(array_unique(array_filter([rtrim(public_url(), '/'), rtrim((string) config('app.url'), '/')])));
+    }
+
     /** Purges the page a block belongs to; the page is looked up once, after the response, if it is still published. */
     public static function purgePageId(int $pageId): void
     {
@@ -63,9 +85,8 @@ class EdgeCache
      */
     public static function urlsFor(string $slug): array
     {
-        $hosts = array_values(array_unique(array_filter([rtrim(public_url(), '/'), rtrim((string) config('app.url'), '/')])));
         $urls = [];
-        foreach ($hosts as $host) {
+        foreach (self::hosts() as $host) {
             $urls[] = $host.'/b/'.$slug;
             $urls[] = $host.'/b/'.$slug.'?src=qr';
             $urls[] = $host.'/b/'.$slug.'?src=nfc';

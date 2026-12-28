@@ -16,10 +16,10 @@
                 <section x-show="step === 1" class="bw-step">
                     <h1 class="bw-title">{{ __('Pick your address') }}</h1>
                     <p class="bw-lead">{{ __('Letters, numbers and hyphens, :min or more (like kopi-senja). You can change it later.', ['min' => $slugMin]) }}</p>
-                    <label class="bw-field hop-field-box"><span class="bw-prefix">{{ public_host() }}/b/</span><input type="text" x-model="slug" @input.debounce.400ms="checkSlug()" minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your address') }}"></label>
+                    <label class="bw-field hop-field-box"><span class="bw-prefix">{{ public_host() }}/b/</span><input type="text" x-model="slug" @input="slugTyped()" @input.debounce.400ms="checkSlug()" :aria-invalid="String(available === false)" aria-describedby="bw-slug-problem" minlength="{{ $slugMin }}" maxlength="20" pattern="{{ \App\Support\BioLimits::SLUG_HTML_PATTERN }}" title="{{ \App\Support\BioLimits::slugFormatMessage() }}" autocomplete="off" placeholder="{{ __('yourname') }}" aria-label="{{ __('Your address') }}"></label>
                     <p class="bw-hint" x-show="checking">{{ __('Checking…') }}</p>
                     <p class="bw-hint ok" x-show="!checking && available === true" x-cloak>✓ {{ __('Available') }}</p>
-                    <p class="bw-hint bad" x-show="!checking && available === false" x-cloak x-text="'✗ ' + (slugMessage || '{{ __('Already taken') }}')"></p>
+                    <p class="bw-hint bad" id="bw-slug-problem" aria-live="polite" x-show="!checking && available === false" x-cloak x-text="'✗ ' + (slugMessage || @js(__('Already taken')))"></p>
                     <p class="bw-hint"><a href="{{ route('bio.import') }}">{{ __('Coming from Linktree? Import your page.') }}</a></p>
                 </section>
                 {{-- 2 goal --}}
@@ -28,7 +28,7 @@
                     <p class="bw-lead">{{ __('This picks a starting look. Everything can be changed.') }}</p>
                     <div class="bw-cards">
                         <template x-for="g in goals" :key="g.id">
-                            <button type="button" class="bw-card" :class="{ on: goal === g.id }" @click="goal = g.id" :aria-pressed="String(goal === g.id)">
+                            <button type="button" class="bw-card" :class="{ on: goal === g.id }" @click="pickGoal(g.id)" :aria-pressed="String(goal === g.id)">
                                 <span class="bw-card-art" :style="'background:' + g.color"></span>
                                 <b x-text="g.title"></b><small x-text="g.text"></small>
                             </button>
@@ -55,7 +55,7 @@
                     <p class="bw-lead">{{ __('Paste an address; the name and icon are filled in for you.') }}</p>
                     <div class="bw-links">
                         <template x-for="(l, i) in links" :key="i">
-                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" :placeholder="'https://'" :aria-label="'{{ __('Link') }} ' + (i + 1)"></label>
+                            <label class="bw-field hop-field-box"><span class="bw-prefix">🔗</span><input type="url" x-model="links[i]" @input="if (refusedLink === i) { refusedLink = null; error = ''; }" :aria-invalid="String(refusedLink === i)" aria-describedby="bw-error" :placeholder="'https://'" :aria-label="@js(__('Link')) + ' ' + (i + 1)"></label>
                         </template>
                         <button type="button" class="bw-ghost" @click="links.push('')" x-show="links.length < 10">+ {{ __('Another link') }}</button>
                     </div>
@@ -81,7 +81,7 @@
                     <h2 class="bw-sub">{{ __('Colours') }}</h2>
                     <div class="bw-swatches" role="radiogroup" aria-label="{{ __('Colours') }}">
                         <template x-for="(p, i) in palettes" :key="i">
-                            <button type="button" role="radio" :aria-checked="String(theme === null && palette === i)" class="bw-swatch" :class="{ on: theme === null && palette === i }" @click="palette = i; theme = null" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="'{{ __('Colours') }} ' + (i + 1)"></button>
+                            <button type="button" role="radio" :aria-checked="String(theme === null && palette === i)" class="bw-swatch" :class="{ on: theme === null && palette === i }" @click="palette = i; theme = null" :style="'--w:' + p[0] + ';--b:' + p[1]" :aria-label="@js(__('Colours')) + ' ' + (i + 1)"></button>
                         </template>
                         <button type="button" role="radio" :aria-checked="String(theme === null && palette === null)" class="bw-swatch theme" :class="{ on: theme === null && palette === null }" @click="palette = null; theme = null" aria-label="{{ __('Theme by goal') }}">✦</button>
                     </div>
@@ -100,13 +100,13 @@
                         @endforeach
                     </div>
                 </section>
-                <p class="bw-error" x-show="error" x-text="error" x-cloak role="alert"></p>
+                <p class="bw-error" id="bw-error" x-show="error" x-text="error" x-cloak role="alert"></p>
                 <p class="bw-hint bw-blocker" x-show="step < steps && !canContinue()" x-cloak x-text="blocker()"></p>
                 <div class="bw-nav">
                     <button type="button" class="bw-ghost" x-show="step > 1" @click="step--">{{ __('Back') }}</button>
                     <button type="button" class="bw-ghost bw-skip" x-show="[2, 3, 4].includes(step)" @click="skip()" data-wizard-skip>{{ __('Skip') }}</button>
                     <button type="button" class="bw-next" x-show="step < steps" :disabled="!canContinue()" @click="step++">{{ __('Continue') }}</button>
-                    <button type="button" class="bw-next" x-show="step === steps" :disabled="busy" @click="submit()" x-text="busy ? '{{ __('Creating…') }}' : '{{ __('Create my page') }}'"></button>
+                    <button type="button" class="bw-next" x-show="step === steps" :disabled="busy" @click="submit()" x-text="busy ? @js(__('Creating…')) : @js(__('Create my page'))"></button>
                 </div>
                 <p class="bw-classic"><a href="{{ route('bio.create', ['classic' => 1]) }}">{{ __('Prefer the plain form?') }}</a></p>
             </div>
@@ -115,7 +115,7 @@
                 <div class="bw-phone" :style="'--w:' + wallpaper() + ';--b:' + button() + ';--bt:' + buttonText() + ';--t:' + titleText() + ';--bio:' + bioText()">
                     <div class="bw-screen">
                         <span class="bw-av" :class="'shape-' + avatarShape"><img x-show="avatarUrl" :src="avatarUrl" alt=""><i x-show="!avatarUrl"></i></span>
-                        <b x-text="title || slug || '{{ __('Your name') }}'"></b>
+                        <b x-text="title || slug || @js(__('Your name'))"></b>
                         <small x-text="bio"></small>
                         <div class="bw-socials"><template x-for="id in Object.keys(picked)" :key="id"><img :src="'/images/brands/' + id + '.svg?v=20251212'" alt=""></template></div>
                         <template x-for="(l, i) in links.filter(x => x.trim())" :key="'l' + i"><span class="bw-pill" x-text="linkTitle(l)"></span></template>
@@ -127,70 +127,104 @@
         </div>
         @endif
     </div>
-    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
+    <script type="application/json" id="bio-wizard-config">{!! json_encode(['who' => (string) auth()->id(), 'platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'looks' => $looks ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
         ['id' => 'creator', 'title' => __('Creator'), 'text' => __('Grow a following and share what you make.'), 'color' => 'linear-gradient(135deg,#d9f99d,#d946ef)'],
         ['id' => 'business', 'title' => __('Business'), 'text' => __('Reach customers and sell.'), 'color' => 'linear-gradient(135deg,#4c1d95,#c4b5fd)'],
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
     ]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @push('scripts')
+    @include('bio::partials.slug-rule')
     <script nonce="{{ Vite::cspNonce() }}">
     function bioWizard() {
         const C = JSON.parse(document.getElementById('bio-wizard-config').textContent);
         return {
             step: 1, steps: 6, slug: '', checking: false, available: null, slugMessage: '', goal: null, picked: {}, links: ['', '', ''],
-            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, theme: null, avatarShape: 'circle', busy: false, error: '',
+            title: '', bio: '', contentWarning: 'none', avatarFile: null, avatarUrl: '', palette: 0, theme: null, avatarShape: 'circle', busy: false, error: '', refusedLink: null,
             platforms: C.platforms, palettes: C.palettes, themes: C.themes || {}, goals: C.goals, maxSocials: C.maxSocials,
             // A refresh keeps the answers (not the picture file) for this tab; creating the page clears them.
             saved: ['step', 'slug', 'goal', 'picked', 'links', 'title', 'bio', 'contentWarning', 'palette', 'theme', 'avatarShape'],
             init() {
                 try {
                     const s = JSON.parse(sessionStorage.getItem('bio-wizard') || 'null');
-                    if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) this.checkSlug(); }
+                    // Answers of somebody else who used this tab before are not shown.
+                    if (s && s.who !== C.who) sessionStorage.removeItem('bio-wizard'); else
+                    if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) { if (bioSlug.problem(this.slug)) this.step = 1; this.checkSlug(); } }
                 } catch (e) {}
                 this.$watch(() => JSON.stringify(this.saved.map(k => this[k])), () => {
-                    try { sessionStorage.setItem('bio-wizard', JSON.stringify(Object.fromEntries(this.saved.map(k => [k, this[k]])))); } catch (e) {}
+                    try { sessionStorage.setItem('bio-wizard', JSON.stringify({ who: C.who, ...Object.fromEntries(this.saved.map(k => [k, this[k]])) })); } catch (e) {}
                 });
             },
             // Skip leaves an optional step empty, so nothing typed there by mistake is kept.
             skip() {
-                if (this.step === 2) this.goal = null;
+                if (this.step === 2) { if (this.goal && this.palette === null && !this.theme) this.palette = 0; this.goal = null; }
                 if (this.step === 3) this.picked = {};
                 if (this.step === 4) this.links = ['', '', ''];
                 this.step++;
             },
+            // What the address lacks is said while it is typed; "is it free?" is asked once the typing stops. Until the answer
+            // is in, the old answer does not count.
+            slugTyped() {
+                const problem = bioSlug.problem(this.slug);
+                this.slugTurn++;
+                this.available = problem ? false : null;
+                this.slugMessage = problem;
+                this.checking = !problem && this.slug.trim() !== '';
+            },
+            slugTurn: 0,
             async checkSlug() {
-                const s = this.slug.trim().toLowerCase();
-                if (s.length < 3) { this.available = null; return; }
-                this.checking = true;
-                try { const r = await fetch(C.checkUrl + '?slug=' + encodeURIComponent(s), { headers: { Accept: 'application/json' } }); const d = await r.json(); this.available = !!d.available; this.slugMessage = d.message || ''; }
-                catch (e) { this.available = null; }
-                finally { this.checking = false; }
+                const turn = ++this.slugTurn;
+                this.checking = !bioSlug.problem(this.slug) && this.slug.trim() !== '';
+                const answer = await bioSlug.check(this.slug);
+                if (turn !== this.slugTurn) return; // typed on meanwhile
+                this.available = answer.available;
+                this.slugMessage = answer.message;
+                this.checking = false;
             },
             togglePlatform(id) { if (this.picked[id] !== undefined) { delete this.picked[id]; this.picked = { ...this.picked }; } else if (Object.keys(this.picked).length < this.maxSocials) { this.picked = { ...this.picked, [id]: '' }; } },
-            pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
-            blocker() { return this.step === 1 ? '{{ __('Choose a free address to continue.') }}' : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
+            pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } if (f.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['avatar'] }}) { e.target.value = ''; this.error = @js(\Hop\Bio\Support\UploadLimits::message('avatar')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
+            blocker() { return this.step === 1 ? (this.available === false ? '' /* said under the field */ : @js(__('Choose a free address to continue.'))) : this.step === 5 ? @js(__('Add a display name to continue.')) : ''; },
             canContinue() {
-                if (this.step === 1) return this.slug.trim().length >= 3 && this.available !== false;
+                // no answer from the server (available is null) does not hold anybody up: it checks again when the page is made
+                if (this.step === 1) return this.slug.trim() !== '' && !this.checking && this.available !== false;
                 if (this.step === 5) return this.title.trim().length > 0;
                 return true;
             },
-            wallpaper() { return this.theme ? this.themes[this.theme].background : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][0]); },
-            button() { return this.theme ? this.themes[this.theme].link_bg : (this.palette === null ? '#ffffff' : this.palettes[this.palette][1]); },
-            buttonText() { return this.theme ? this.themes[this.theme].link_text : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][2]); },
+            // The goal picks the starting look: the first colours give way to its theme until something else is chosen.
+            pickGoal(id) { if (this.goal !== id) { this.goal = id; this.palette = null; this.theme = null; } },
+            look() {
+                if (this.theme) return this.themes[this.theme];
+                if (this.palette === null) return C.looks[this.goal] || C.looks.none;
+                const [background, link_bg, link_text] = this.palettes[this.palette];
+                return { background, link_bg, link_text, text: link_bg, bio: link_bg };
+            },
+            wallpaper() { return this.look().background; },
+            button() { return this.look().link_bg; },
+            buttonText() { return this.look().link_text; },
             // A theme's own text colours, as on the finished page: its translucent button colour is unreadable as text.
-            titleText() { return this.theme ? (this.themes[this.theme].text || this.button()) : this.button(); },
-            bioText() { return this.theme ? (this.themes[this.theme].bio || this.titleText()) : this.button(); },
+            titleText() { return this.look().text || this.button(); },
+            bioText() { return this.look().bio || this.titleText(); },
             linkTitle(u) {
                 try {
                     const h = new URL(u.startsWith('http') ? u : 'https://' + u).hostname.toLowerCase().replace(/^(www|m)\./, '');
-                    const p = this.platforms.find(p => p.placeholder && p.placeholder.includes(h.split('.')[0]));
-                    if (p) return p.name;
+                    const known = Object.keys(C.hosts).find(k => h === k || h.endsWith('.' + k));
+                    if (known) return C.hosts[known];
                     const parts = h.split('.').filter(Boolean); parts.pop();
                     if (parts.length > 1 && ['co', 'com', 'net', 'org', 'ac', 'or', 'go', 'gov', 'edu'].includes(parts[parts.length - 1])) parts.pop();
-                    let label = parts[0] || 'Link';
+                    let label = parts[0] || @js(__('Link'));
                     if (parts.length > 1 && ['shop', 'store', 'blog', 'app', 'link', 'go', 'web', 'my', 'pages', 'site'].includes(label)) label = parts[1];
                     return label.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 } catch (e) { return u; }
+            },
+            // Goes back to the step that holds what was refused, and names the link or platform it is about.
+            refused(d) {
+                const [field, texts] = Object.entries(d.errors || {})[0] || [];
+                const text = texts?.[0] || d.message || @js(__('Something went wrong. Try again.'));
+                const [group, nr] = String(field || '').split('.');
+                const step = { slug: 1, platforms: 3, links: 4, title: 5, bio: 5, avatar: 5, content_warning: 5 }[group];
+                const name = group === 'links' ? @js(__('Link')) + ' ' + (Number(nr) + 1) : (group === 'platforms' ? this.platforms.find(p => p.id === Object.keys(this.picked)[nr])?.name : '');
+                if (step) this.step = step;
+                this.refusedLink = group === 'links' ? Number(nr) : null;
+                this.$nextTick(() => { this.error = name ? name + ': ' + text : text; });
             },
             async submit() {
                 this.busy = true; this.error = '';
@@ -200,15 +234,17 @@
                 if (this.theme) fd.append('theme', this.theme); else if (this.palette !== null) fd.append('palette', this.palette);
                 fd.append('avatar_shape', this.avatarShape);
                 Object.entries(this.picked).forEach(([platform, value], i) => { fd.append(`platforms[${i}][platform]`, platform); fd.append(`platforms[${i}][value]`, value || ''); });
-                this.links.filter(l => l.trim()).forEach((l, i) => fd.append(`links[${i}]`, l.trim()));
+                this.links.forEach((l, i) => { if (l.trim()) fd.append(`links[${i}]`, l.trim()); }); // numbered as on the screen
                 if (this.avatarFile) fd.append('avatar', this.avatarFile);
                 try {
                     const r = await fetch(C.submitUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, Accept: 'application/json' } });
-                    const d = await r.json();
-                    if (!r.ok) { this.error = d.message || Object.values(d.errors || {}).flat().join(' '); this.busy = false; return; }
+                    const d = await r.json().catch(() => ({})); // a refusal by the web server (413) is a page, not JSON
+                    if (r.status === 413) { this.error = @js(__('The file is too large.')); this.busy = false; return; }
+                    if (r.status === 419 || r.status === 401) { this.error = @js(__('Your session expired. Reload the page and sign in again.')); this.busy = false; return; }
+                    if (!r.ok) { this.refused(d); this.busy = false; return; }
                     try { sessionStorage.removeItem('bio-wizard'); } catch (e) {}
                     window.location.href = d.redirect;
-                } catch (e) { this.error = '{{ __('Something went wrong. Try again.') }}'; this.busy = false; }
+                } catch (e) { this.error = @js(__('Something went wrong. Try again.')); this.busy = false; }
             }
         };
     }

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\ImageOptimizer;
+use Hop\Bio\Support\UploadLedger;
 use Illuminate\Console\Command;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Shrinks the pictures uploaded before the optimizer existed: PNG and JPEG files in avatars/, bio-images/,
  * bio-thumbnails/ and bio-icons/ become WebP at the size the page can show, and every place that points to the
- * old file (pages, blocks, carousel pictures) is updated. Dry run unless --apply. Favicons stay PNG.
+ * old file (pages, blocks, versions, in plain text and JSON) is updated. Dry run unless --apply. Favicons stay PNG.
  */
 class OptimizeBioImages extends Command
 {
@@ -20,22 +21,21 @@ class OptimizeBioImages extends Command
 
     protected $description = 'Convert old uploaded pictures to small WebP files and update what refers to them';
 
-    /** table => columns that can hold a picture path */
-    private const REFERENCES = [
-        'bio_pages' => ['avatar_url', 'background_image', 'background_value', 'cover_image', 'og_image'],
-        'bio_links' => ['thumbnail_url', 'custom_icon', 'content', 'settings'],
-    ];
-
     public function handle(): int
     {
         $disk = Storage::disk('public');
         $apply = (bool) $this->option('apply');
         $min = (int) $this->option('min') * 1024;
-        $favicons = DB::table('bio_pages')->whereNotNull('favicon')->pluck('favicon')->map(fn ($f) => preg_replace('#^/?storage/#', '', $f))->all();
+        $favicons = DB::table('bio_pages')->whereNotNull('favicon')->pluck('favicon')->flatMap(fn ($f) => BioUploads::named($f))->all();
+        $columns = array_combine(BioUploads::TABLES, array_map(BioUploads::textColumns(...), BioUploads::TABLES));
         $before = $after = $files = 0;
         foreach (array_keys(ImageOptimizer::EDGE) as $dir) {
             foreach ($disk->files($dir) as $path) {
                 if (! preg_match('/\.(png|jpe?g)$/i', $path) || in_array($path, $favicons, true) || $disk->size($path) < $min) {
+                    continue;
+                }
+                // Named nowhere: a picture just uploaded in an editor that has not saved yet. Not ours to replace.
+                if (! BioUploads::isUsed($path)) {
                     continue;
                 }
                 $size = $disk->size($path);
@@ -63,13 +63,22 @@ class OptimizeBioImages extends Command
                     continue;
                 }
                 // plain paths, and the form JSON columns use (slashes escaped)
-                foreach ([[$path, $new], [str_replace('/', '\\/', $path), str_replace('/', '\\/', $new)]] as [$from, $to]) {
-                    foreach (self::REFERENCES as $table => $columns) {
-                        foreach ($columns as $col) {
-                            DB::update("UPDATE {$table} SET {$col} = REPLACE({$col}, ?, ?) WHERE {$col} LIKE ?", [$from, $to, '%'.$from.'%']);
+                DB::transaction(function () use ($path, $new, $columns) {
+                    foreach ([[$path, $new], [str_replace('/', '\\/', $path), str_replace('/', '\\/', $new)]] as [$from, $to]) {
+                        foreach ($columns as $table => $names) {
+                            foreach ($names as $col) {
+                                // INSTR, not LIKE: MariaDB reads the backslash of a JSON slash in a LIKE pattern as its escape sign
+                                DB::update("UPDATE {$table} SET {$col} = REPLACE({$col}, ?, ?) WHERE INSTR({$col}, ?) > 0", [$from, $to, $from]);
+                            }
                         }
                     }
-                }
+                    // An editor that is open still holds the old name: a newer page makes it ask for a reload, not save over this.
+                    $name = '%'.basename($new).'%';
+                    DB::table('bio_pages')->where(fn ($q) => $q->whereAny($columns['bio_pages'], 'like', $name)
+                        ->orWhereIn('id', DB::table('bio_links')->whereAny($columns['bio_links'], 'like', $name)->select('bio_page_id')))
+                        ->update(['updated_at' => now()]);
+                });
+                UploadLedger::replaced($path, $new);
                 BioUploads::deleteIfUnused($path);
             }
         }

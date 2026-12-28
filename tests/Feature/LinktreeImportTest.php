@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\BioLimits;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\LinktreeImport;
 use Hop\Safety\UrlGuard;
@@ -38,7 +39,7 @@ test('a public Linktree page becomes a draft page with links, a header, a collec
     Storage::fake('public');
     Http::fake([
         'linktr.ee/helenastudio' => Http::response(file_get_contents(base_path('tests/Fixtures/linktree-page.html'))),
-        'ugc.production.linktr.ee/abc_helena.png' => Http::response("\x89PNG fake", 200, ['Content-Type' => 'image/png']),
+        'ugc.production.linktr.ee/abc_helena.png' => Http::response(linktreePicture(), 200, ['Content-Type' => 'image/png']),
     ]);
     $user = User::factory()->create();
     $this->actingAs($user)->get('/bio/import')->assertOk()->assertSee('Your Linktree address');
@@ -55,7 +56,7 @@ test('a public Linktree page becomes a draft page with links, a header, a collec
         ->and($blocks[4]->thumbnail_url)->toBeNull()
         ->and($blocks[5]->brand)->toBe('youtube');
     expect(collect($page->social_links)->pluck('platform')->all())->toBe(['instagram', 'x', 'email']);
-    expect(session('success'))->toContain('7 blocks')->toContain('3 social icons');
+    expect(session('success'))->toContain('Blocks: 7, social icons: 3');
     // an imported page is a new page too: out of search until the owner says otherwise, and the notice follows
     expect($page->allow_indexing)->toBeFalse()->and(session('bio_indexing_notice'))->toBeTrue();
 });
@@ -98,7 +99,7 @@ test('a profile picture redirect to a private address is not followed', function
         ->push('', 302, ['Location' => 'http://127.0.0.1:8530/private.png'])
         ->push('not-an-image', 200, ['Content-Type' => 'image/png']);
 
-    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/avatar.png'))->toBeNull();
+    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/avatar.png', 1))->toBeNull();
     Http::assertSentCount(1);
     Http::assertNotSent(fn (Request $request) => parse_url($request->url(), PHP_URL_HOST) === '127.0.0.1');
 });
@@ -135,4 +136,44 @@ test('the page fetch does not follow redirects by itself', function () {
 
     LinktreeImport::fetch('helena');
     expect($seen)->toBe([false]);
+});
+
+/** A real picture, bigger than a page shows it. */
+function linktreePicture(int $edge = 900): string
+{
+    $picture = imagecreatetruecolor($edge, $edge);
+    foreach (range(0, 40) as $i) {
+        imagefilledellipse($picture, 20 * $i, 15 * $i, 300, 200, imagecolorallocate($picture, 6 * $i, 255 - 5 * $i, 120));
+    }
+    ob_start();
+    imagepng($picture);
+
+    return (string) ob_get_clean();
+}
+
+test('the imported picture is shrunk like an upload, and something that is no picture is not kept', function () {
+    Storage::fake('public');
+    Http::fakeSequence()
+        ->push(linktreePicture(), 200, ['Content-Type' => 'image/png'])
+        ->push('<html>not a picture</html>', 200, ['Content-Type' => 'image/png']);
+    $path = LinktreeImport::storePicture('https://ugc.production.linktr.ee/a.png', 1);
+    expect($path)->toStartWith('avatars/');
+    expect(getimagesizefromstring(Storage::disk('public')->get($path))[0])->toBe(640);
+    expect(LinktreeImport::storePicture('https://ugc.production.linktr.ee/b.png', 1))->toBeNull()
+        ->and(Storage::disk('public')->allFiles())->toHaveCount(1);
+});
+
+test('a title with an entity in it does not empty the import', function () {
+    $json = json_encode(['props' => ['pageProps' => ['pageTitle' => 'Kopi &quot;Senja&quot;', 'links' => [['type' => 'CLASSIC', 'title' => 'Menu', 'url' => 'https://example.com/menu']]]]]);
+    $page = LinktreeImport::parse('<script id="__NEXT_DATA__" type="application/json">'.$json.'</script>', 'kopi');
+    expect($page['links'])->toHaveCount(1)->and($page['title'])->toBe('Kopi "Senja"');
+});
+
+test('an import never makes more blocks than a page may have, and says how many were left out', function () {
+    BioLimits::save(['bio.max_blocks_per_page' => 3]);
+    $links = array_map(fn ($i) => ['type' => 'CLASSIC', 'title' => "Link {$i}", 'url' => "https://example.com/{$i}"], range(1, 5));
+    Http::fake(['linktr.ee/many' => Http::response('<script id="__NEXT_DATA__">'.json_encode(['props' => ['pageProps' => ['links' => $links]]]).'</script>')]);
+    $this->actingAs(User::factory()->create())->post('/bio/import', ['linktree' => 'linktr.ee/many', 'slug' => 'manylinks'])->assertRedirect();
+    expect(BioPage::where('slug', 'manylinks')->sole()->links()->count())->toBe(3)
+        ->and(session('success'))->toContain('2 links were left out because a page can have at most 3 blocks.');
 });

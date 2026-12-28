@@ -15,12 +15,19 @@
     button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
 }
 @utility text-ink { color: rgb(var(--ink, 15 23 42)); }
-@utility text-muted { color: rgb(var(--muted, 100 116 139)); }
+@utility text-muted { color: rgb(var(--muted, 86 101 123)); }
+
+/*
+| The frame around the element that has the keyboard. A page can have any background (a theme, two colours, a photo), so
+| the line is white between two dark ones: one of them always stands out. In forced-colours mode the outline remains.
+*/
+:focus-visible:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #0f172a; }
+/* the same frame drawn inside, where the box around it cuts off what sticks out */
+.focus-inside:focus-visible:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 6px #0f172a; }
 
 /* The receive-payment block: details as text first (readable without scripts), the QR code on a white card. */
 .bio-pay-details { display: grid; gap: .25rem; margin: 0; }
 .bio-pay-details > div { display: grid; grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr); gap: .75rem; }
-.bio-pay-details dt { opacity: .72; }
 .bio-pay-details dd { margin: 0; overflow-wrap: anywhere; }
 .bio-pay-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
 .bio-pay-open input { display: block; width: 100%; margin-top: .25rem; border-radius: .6rem; padding: .5rem .7rem; color: #111827; background: #fff; border: 1px solid rgba(17, 24, 39, .35); }

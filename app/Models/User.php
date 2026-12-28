@@ -26,7 +26,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * The hub owns this table. The only write BioHop makes is abuse:scan
-     * suspending a repeat offender (status); everything else is read.
+     * suspending a repeat offender (status) while the hub cannot be asked
+     * (HubAccounts); everything else is read.
      * Unguarded so tests and factories can set the columns up.
      */
     protected $guarded = [];

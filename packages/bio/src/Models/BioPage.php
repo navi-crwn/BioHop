@@ -2,8 +2,15 @@
 
 namespace Hop\Bio\Models;
 
+use App\Helpers\SocialUrlHelper;
+use App\Models\AbuseFlag;
+use App\Models\AbuseReport;
 use App\Models\User;
+use App\Support\Moderation;
+use Hop\Bio\Contracts\UrlSafety;
+use Hop\Bio\Support\ColumnDefaults;
 use Hop\Bio\Support\EdgeCache;
+use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\SocialLinksCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,8 +34,43 @@ class BioPage extends Model
     /** The address before the current save, so a renamed page leaves the edge cache under both. */
     public ?string $slugBeforeSave = null;
 
+    /** Set before delete() when an administrator or the abuse scan removes the page: its address is closed to everybody. */
+    public bool $removedByModeration = false;
+
+    /** The columns that never hold null, with the defaults of the database (a switch that is emptied is off). */
+    public const DEFAULTS = [
+        'layout' => 'default', 'header_layout' => 'classic', 'background_type' => 'color', 'theme' => 'default', 'font_family' => 'default',
+        'text_color' => '#000000', 'title_color' => '#000000', 'bio_color' => '#64748b', 'link_bg_color' => '#ffffff', 'link_text_color' => '#000000',
+        'button_bg_color' => '#000000', 'button_text_color' => '#ffffff', 'button_shape' => 'rounded', 'button_shadow' => 'medium',
+        'block_shape' => 'rounded', 'block_shadow' => 'sm', 'social_placement' => 'bottom', 'socials_position' => 'top', 'social_icons_position' => 'below_bio',
+        'content_warning' => 'none', 'fab_type' => 'none', 'seo_noindex' => false, 'allow_indexing' => false, 'is_published' => false,
+        'is_adult_content' => false, 'password_enabled' => false, 'is_public' => false, 'show_in_directory' => false, 'hide_branding' => false,
+        'privacy_mode' => false, 'auto_utm' => false,
+    ];
+
+    /** Who may take an address of this page back: its owner, but nobody while a moderator has the page switched off. */
+    private function slugHeldFor(): ?int
+    {
+        return AbuseFlag::locks('bio_page', $this->id) ? null : $this->user_id;
+    }
+
     protected static function booted(): void
     {
+        static::saving(fn (BioPage $page) => ColumnDefaults::fill($page, self::DEFAULTS));
+        // What a moderator decided stands, whichever way the save came: the page stays unpublished, and its content
+        // warning is never lower than the mark.
+        static::saving(function (BioPage $page) {
+            if (! $page->exists || Moderation::isActing()) {
+                return;
+            }
+            if ($page->is_published && $page->isDirty('is_published') && AbuseFlag::locks('bio_page', $page->id)) {
+                $page->is_published = false;
+            }
+            if ($page->isDirty(['content_warning', 'is_adult_content'])
+                && Moderation::isLower($page->isAdult() ? self::WARNING_ADULT : $page->content_warning, $mark = Moderation::markLevel($page->id))) {
+                $page->forceFill(['content_warning' => $mark, 'is_adult_content' => $mark === self::WARNING_ADULT]);
+            }
+        });
         static::updating(fn (BioPage $page) => $page->slugBeforeSave = $page->getOriginal('slug'));
         // Any change but the view counter (saved content, publish state, a touch after a block change) purges the copies
         // at the edge; a draft that stays a draft has none.
@@ -39,7 +81,19 @@ class BioPage extends Model
             }
             EdgeCache::purgeSlugs($page->slug, $page->slugBeforeSave ?? $page->slug);
         });
-        static::deleted(fn (BioPage $page) => EdgeCache::purgeSlugs($page->slug));
+        static::saved(function (BioPage $page) {
+            if ($page->wasRecentlyCreated || $page->wasChanged(['slug', 'user_id'])) {
+                if ($page->slugBeforeSave !== null && $page->slugBeforeSave !== $page->slug) {
+                    SlugHold::release($page->slugBeforeSave, $page->slugHeldFor());
+                    AbuseReport::followPage($page->slugBeforeSave, $page->slug);
+                }
+                SlugHold::claim($page->slug, $page->user_id);
+            }
+        });
+        static::deleted(function (BioPage $page) {
+            EdgeCache::purgeSlugs($page->slug);
+            SlugHold::release($page->slug, $page->removedByModeration ? null : $page->slugHeldFor());
+        });
     }
 
     /** The four ways the top of a page can look; classic is the small centred avatar. */
@@ -69,6 +123,25 @@ class BioPage extends Model
         }
 
         return $this->fab_type === 'custom' && preg_match('#^(https?://|mailto:|tel:)#i', $url) ? $url : null;
+    }
+
+    /**
+     * Every address this page itself can send a visitor to (its blocks have their own list, BioLink::destinations()), by
+     * the field that holds it. The checks on save, abuse:scan and App\Support\Moderation all read this list.
+     *
+     * @return array<string, string>
+     */
+    public function destinations(): array
+    {
+        $out = [];
+        foreach ((array) $this->social_links as $i => $social) {
+            // some platforms turn a bare "host.tld/path" handle into https://host.tld/path: the address the page links to counts
+            $value = trim((string) (($social['value'] ?? '') ?: ($social['url'] ?? '')));
+            $out["social_links.{$i}.value"] = $value === '' ? '' : SocialUrlHelper::buildUrl((string) ($social['platform'] ?? ''), $value);
+        }
+        $out += ['fab_url' => (string) $this->fabHref(), 'fallback_url' => trim((string) $this->fallback_url), 'footer_url' => trim((string) $this->footer_url)];
+
+        return array_filter($out, fn ($url) => $url !== '' && app(UrlSafety::class)->scheme($url) !== null);
     }
 
     public function headerLayout(): string
@@ -265,9 +338,13 @@ class BioPage extends Model
         return $query->where('is_published', true);
     }
 
+    /**
+     * The page at an address a visitor asked for. MariaDB takes "kópi-senja" and "kopi-senja " for "kopi-senja" when it
+     * compares; an address has only plain letters, so anything else is no page.
+     */
     public function scopeBySlug($query, string $slug)
     {
-        return $query->where('slug', $slug);
+        return preg_match('/^[\x21-\x7E]+$/D', $slug) ? $query->where('slug', $slug) : $query->whereRaw('1 = 0');
     }
 
     public function incrementViews(): void

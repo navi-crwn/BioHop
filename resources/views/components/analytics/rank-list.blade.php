@@ -4,11 +4,12 @@
     'empty' => 'No data yet.',
     'limit' => 6,
     'color' => 'bg-indigo-500/70',
+    'total' => null, // everything the shares are part of, when the list shows only the first few
 ])
 @php
     $items = collect($items)->values();
     $max = max(1, (int) $items->max('value'));
-    $sum = max(1, (int) $items->sum('value'));
+    $sum = max(1, (int) ($total ?? $items->sum('value')));
 @endphp
 @if ($items->isEmpty())
     <p {{ $attributes->merge(['class' => 'py-6 text-center text-sm text-muted']) }}>{{ $empty }}</p>
@@ -31,14 +32,14 @@
                             <span class="block truncate text-[11px] text-muted">{{ $item['sub'] }}</span>
                         @endif
                     </span>
-                    <span class="shrink-0 tabular-nums font-semibold text-ink">{{ number_format($item['value']) }}</span>
+                    <span class="shrink-0 tabular-nums font-semibold text-ink">{{ \Hop\Ui\Format::number($item['value']) }}</span>
                     <span class="w-10 shrink-0 text-right tabular-nums text-[11px] text-muted">{{ round($item['value'] / $sum * 100) }}%</span>
                 </div>
             </li>
         @endforeach
         @if ($items->count() > $limit)
             <li>
-                <button type="button" class="w-full rounded-lg py-1 text-center text-xs font-medium text-indigo-600 hover:bg-indigo-500/5 dark:text-indigo-300" @click="all = !all" x-text="all ? 'Show less' : 'Show all ({{ $items->count() }})'"></button>
+                <button type="button" class="w-full rounded-lg py-1 text-center text-xs font-medium text-indigo-600 hover:bg-indigo-500/5 dark:text-indigo-300" @click="all = !all" x-text="all ? @js(__('Show less')) : @js(__('Show all (:count)', ['count' => $items->count()]))"></button>
             </li>
         @endif
     </ul>

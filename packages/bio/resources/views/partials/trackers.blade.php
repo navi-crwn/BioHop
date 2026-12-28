@@ -7,19 +7,20 @@
     $trackerNames = array_keys(array_filter(['Google Analytics' => $ga, 'Google Tag Manager' => $gtm, 'Facebook' => $fb, 'TikTok' => $tt]));
 @endphp
 @if($trackerNames)
-    <div id="tracker-consent" hidden role="region" aria-label="Tracking consent"
+    <div id="tracker-consent" hidden role="region" aria-label="{{ __('Tracking consent') }}"
          class="fixed inset-x-0 bottom-0 p-4 sm:p-6" style="z-index: 999998;">
         <div class="mx-auto max-w-md rounded-2xl bg-slate-900/95 p-4 text-sm text-white shadow-xl ring-1 ring-white/10 backdrop-blur-sm">
-            <p>The owner of this page uses {{ implode(', ', $trackerNames) }} to measure visits. Allow this tracking?</p>
+            <p>{{ __('The owner of this page uses :names to measure visits. Allow this tracking?', ['names' => implode(', ', $trackerNames)]) }}</p>
             <div class="mt-3 flex gap-2">
-                <button type="button" id="tracker-consent-allow" class="rounded-xl bg-white px-4 py-2 font-semibold text-slate-900 hover:bg-white/90">Allow</button>
-                <button type="button" id="tracker-consent-decline" class="rounded-xl border border-white/30 px-4 py-2 font-semibold text-white hover:bg-white/10">Decline</button>
+                <button type="button" id="tracker-consent-allow" class="rounded-xl bg-white px-4 py-2 font-semibold text-slate-900 hover:bg-white/90">{{ __('Allow') }}</button>
+                <button type="button" id="tracker-consent-decline" class="rounded-xl border border-white/30 px-4 py-2 font-semibold text-white hover:bg-white/10">{{ __('Decline') }}</button>
             </div>
         </div>
     </div>
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
-            const key = 'helink-trackers:' + @js($bioPage->slug);
+            // the answer holds for these trackers of this page: another tracker, or another owner of the address, asks again
+            const key = 'helink-trackers:' + @js($bioPage->slug.':'.substr(sha1($bioPage->id.'|'.$ga.'|'.$gtm.'|'.$fb.'|'.$tt), 0, 12));
             const ga = @js($ga), fb = @js($fb), tt = @js($tt), gtm = @js($gtm);
             function load() {
                 if (gtm) {

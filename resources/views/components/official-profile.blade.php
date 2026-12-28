@@ -2,7 +2,7 @@
 <div class="official-profile" :style="`--profile-bg:${themes[theme].background};--profile-text:${themes[theme].text};--profile-muted:${themes[theme].bio};--profile-link:${themes[theme].link_bg};--profile-link-text:${themes[theme].link_text};--profile-border:${themes[theme].link_border || 'transparent'}`">
     <div class="official-profile-address"><span aria-hidden="true">◉</span> hel.ink/b/hel <span aria-hidden="true">↗</span></div>
     <div class="official-profile-scroll">
-        <img class="official-profile-avatar" src="{{ asset('images/brand/rabbit-mark.png') }}" width="72" height="72" alt="HEL.ink jumping rabbit">
+        <img class="official-profile-avatar" src="{{ asset('images/brand/rabbit-mark.png') }}" width="72" height="72" alt="">
         <h2>HEL.ink</h2>
         <p class="official-profile-bio">{{ __('Short links, bio pages, images and private notes. One free HOP ID, open source, yours to host.') }}</p>
         <div class="official-profile-social" aria-label="{{ __('Social links') }}">

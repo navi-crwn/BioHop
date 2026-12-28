@@ -33,7 +33,7 @@ test('an app block sends iPhone, Android and other visitors to their own address
     $this->postJson('/bio/appb/links', ['type' => 'app', 'title' => 'Bad', 'settings' => ['ios' => 'http://insecure.example']])->assertStatus(422);
     $link = BioLink::where('title', 'Get the app')->firstOrFail();
     auth()->logout();
-    $this->get('/b/appb')->assertOk()->assertSee(route('bio.public.click', $link->public_id), false);
+    $this->get('/b/appb')->assertOk()->assertSee('"'.route('bio.public.click', $link->public_id, false).'"', false);
     $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
     $android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
     $mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';

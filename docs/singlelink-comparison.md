@@ -23,9 +23,9 @@ Read on 2026-11-01 from github.com/singlelink-co/Singlelink (MIT). Two versions 
 ## What BioHop has that Singlelink does not
 
 - 18 block kinds (link, image, text, header, divider, spacer, video, YouTube, music, Spotify, SoundCloud, contact card, HTML, countdown, map, FAQ, code, e-mail) with icons, thumbnails, brand colours and per-block colours.
-- 20+ built-in themes, backgrounds (colour, gradient, uploaded picture), fonts, button shapes and shadows, hover effects, background animation, custom CSS.
+- 17 built-in themes, backgrounds (colour, gradient, uploaded picture), fonts, button shapes and shadows, hover effects, background animation.
 - 100+ social platforms with brand icons.
-- Analytics with countries, devices, referrers and click rate, counted by keyed hash, no cookies; export of everything.
+- Analytics with countries, devices, referrers and click rate, counted by keyed hash, no tracking cookies; export of pages and blocks.
 - Password gate and content warning / 18+ gate on the page itself.
 - QR code with colours and a logo; short links through LinkHop; the HOP family sign-in (one HOP ID for every app, 2FA at the hub).
 - Autosave with revisions, a live preview that is the real page, SEO fields, analytics pixels, abuse reports and scanning, eight languages, a public API, admin from Imperium.

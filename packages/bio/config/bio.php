@@ -17,7 +17,19 @@ return [
     // Custom CSS on a page. Off: new CSS is refused and what pages already have is not sent to visitors.
     'allow_custom_css' => (bool) env('BIO_ALLOW_CUSTOM_CSS', true),
 
-    // The admin panel can change these four at run time (App\Support\BioLimits); these are the defaults.
+    // Megabytes of uploaded files per account (0: no limit). Someone already above it keeps every file and cannot add more.
+    'upload_total_mb' => (int) env('BIO_UPLOAD_TOTAL_MB', 200),
+
+    // Off: the daily bio:uploads:sweep only reports the files nothing refers to. On: it removes them.
+    'sweep_uploads' => (bool) env('BIO_SWEEP_UPLOADS', false),
+
+    // The admin panel can change these six at run time (App\Support\BioLimits); these are the defaults.
+
+    // Different addresses one run of abuse:scan asks Safe Browsing, URLhaus and Spamhaus about; the rest gets the local rules.
+    'scan_remote_lookups' => (int) env('BIO_SCAN_REMOTE_LOOKUPS', 500),
+
+    // Uploads per account in ten minutes.
+    'upload_rate' => (int) env('BIO_UPLOAD_RATE', 120),
 
     'upload_min_free_mb' => (int) env('BIO_UPLOAD_MIN_FREE_MB', 1024),
     'upload_min_free_percent' => (int) env('BIO_UPLOAD_MIN_FREE_PERCENT', 5),

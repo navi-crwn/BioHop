@@ -34,7 +34,7 @@ Un solo comando. Primero revisa tu equipo, te hace unas preguntas y puede config
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-Desde un clon: `./install.sh`. Actualiza con `./update.sh` y elimina con `./uninstall.sh`. Añade `--yes` para aceptar todos los valores por defecto; `--help` muestra las opciones. El instalador necesita PHP 8.3 o superior, Composer, Node 20 o superior y cerca de 1 GB de espacio libre en disco. `--dry-run` muestra los pasos sin ejecutarlos.
+Desde un clon: `./install.sh`. Actualiza con `./update.sh` y elimina con `./uninstall.sh`. Añade `--yes` para aceptar todos los valores por defecto; `--help` muestra las opciones. El instalador necesita PHP 8.3 o superior con las extensiones `mbstring`, `xml`, `curl`, `gd`, `intl` y `sqlite3` (o `mysql` para MariaDB), Composer, Node 20 o superior y cerca de 1 GB de espacio libre en disco. `--dry-run` muestra los pasos sin ejecutarlos.
 
 > [!NOTE]
 > BioHop guarda sus cuentas en un hub de HOP ID ([HEL.ink](https://github.com/navi-crwn/HEL.ink)). No existe un modo sin hub. El instalador configura un hub junto a BioHop (lo predeterminado, alrededor de un minuto) o se conecta a uno que ya tengas. Para instalar el hub y varias apps de una vez, usa `install-family.sh` del repositorio HEL.ink.
@@ -66,23 +66,25 @@ Las capturas de abajo salen de una instalación local con datos de ejemplo inven
 - Una página pública en `/b/{slug}` con código QR (`/b/{slug}/qr` descarga un PNG) y un manifiesto de app web instalable.
 - Un asistente de seis pasos para una página nueva: dirección, objetivo, plataformas, primeros enlaces, perfil y colores, con un móvil en vivo. El formulario sencillo sigue disponible en `?classic=1`.
 - Importación de una página pública de Linktree como borrador.
-- El editor en `/bio` es una página que se desplaza con normalidad, con una vista previa en vivo al lado. Se guarda solo alrededor de un segundo después de que dejas de escribir y envía únicamente lo que cambió. `Ctrl/Cmd+S` guarda al instante y `Ctrl/Cmd+K` abre una paleta de comandos.
+- `/bio` muestra la lista de tus páginas; el editor de una página está en `/bio/{page}/edit`. Tiene cinco pestañas (Perfil, Construir, Redes, Diseño, Ajustes) con una vista previa en vivo al lado. Se guarda solo alrededor de un segundo después de que dejas de escribir y envía únicamente lo que cambió. `Ctrl/Cmd+S` guarda al instante y `Ctrl/Cmd+K` abre una paleta de comandos.
 - Arrastra para reordenar. Un modo de selección muestra, oculta, archiva o elimina varios bloques a la vez. Un bloque archivado sale de la página pero conserva sus clics.
-- Versiones: el editor guarda una versión antes de cada sesión de edición. También puedes ponerle nombre a una versión y restaurar cualquiera.
+- Gestionar: una pantalla para cambiar los precios, las existencias y los objetivos de todas tus páginas sin abrir el editor, y para leer los resultados de los formularios.
+- Versiones: el editor guarda una versión antes de cada sesión de edición. También puedes ponerle nombre a una versión y restaurar cualquiera. Se guardan las últimas 30.
 - Las páginas se pueden duplicar. Por defecto, una cuenta tiene 3 páginas y una página tiene 100 bloques (consulta los ajustes más abajo).
-- Diseño: cuatro disposiciones de cabecera (clásica, hero, banner con imagen de portada, cutout), 17 temas en el selector, fondo en color, degradado o imagen, estilos de botones y bloques, tipografías servidas por la propia app y CSS propio por página.
+- Diseño: cuatro disposiciones de cabecera (clásica, hero, banner con imagen de portada, cutout), 17 temas en el selector, fondo en color, degradado o imagen, estilos de botones y bloques, y tipografías servidas por la propia app.
 - La interfaz está disponible en English, 简体中文, Deutsch, Bahasa Indonesia, 日本語, Português (Brasil), Español, Français y Русский.
 
 ### Bloques
 
-BioHop ofrece 19 tipos de bloque al añadir uno: enlace, texto, encabezado, imagen, separador, YouTube, música (Spotify, SoundCloud, Apple Music o YouTube Music), clip de audio, carrusel de imágenes, PDF, producto, colección, barra de objetivo, recibir pagos, formulario de registro, cuenta atrás, tarjeta de contacto, ubicación y preguntas frecuentes. Los bloques de cinco tipos retirados (rotador de WhatsApp, enlace a tienda de apps, SoundCloud, feed RSS, encuesta) que una página ya tiene siguen funcionando y se pueden editar, pero no se pueden añadir de nuevo.
+BioHop ofrece 19 tipos de bloque al añadir uno: enlace, texto, encabezado, imagen, separador, YouTube, música (Spotify, SoundCloud, Apple Music o YouTube Music), clip de audio, carrusel de imágenes, PDF, producto, colección, barra de objetivo, recibir pagos, formulario de registro, cuenta atrás, tarjeta de contacto, ubicación y preguntas frecuentes. Los bloques de tipos retirados (enlace a tienda de apps, SoundCloud, feed RSS, encuesta, espaciador, HTML, fragmento de código) que una página ya tiene siguen funcionando y se pueden editar, pero no se pueden añadir de nuevo.
 
-- El bloque rotador de WhatsApp está retirado: la página que ya tiene uno lo conserva (rota entre hasta 10 números, por turno o por peso) y no se pueden crear nuevos.
-- Un bloque de app lleva al visitante a la tienda que corresponde a su sistema.
+- El bloque rotador de WhatsApp ya no existe: no se pueden crear nuevos, y uno antiguo que quede en los datos se omite en la página pública y se puede eliminar en el editor.
+- En un móvil, un enlace a una app conocida (YouTube, WhatsApp, Telegram y otras) abre esa app.
 - Cualquier bloque puede tener una hora de publicación y otra de caducidad.
 - Un enlace puede enviar a los visitantes a otro sitio según país, dispositivo, sistema u hora del día, y puede tener su propio PIN.
 - Una colección agrupa los bloques que hay debajo, apilados o en una cuadrícula de dos columnas.
 - Los reproductores y mapas de YouTube, Spotify y los demás servicios solo se cargan cuando el visitante los toca.
+- Recibir pagos muestra un código QR y los datos para PayPal.me, Cash App, Venmo, Solana Pay, UPI, EPC SEPA, PromptPay o VietQR. Ningún dinero pasa por BioHop.
 
 ### Tienda
 
@@ -102,14 +104,14 @@ Por página: visitas, clics en enlaces, tasa de clics, clics a lo largo del tiem
 
 ### Enlaces cortos
 
-"Shorten this URL" en un bloque llama a la API de LinkHop con el token de servicio del propio miembro (ámbito `link:create`, creado en el primer uso y guardado en `bio_linkhop_tokens`). Si no se puede contactar con LinkHop, el bloque conserva su dirección original y el editor lo indica. Un enlace a hel.ink o a una app HOP se conserva tal como se escribió.
+"Shorten this URL" en un bloque llama a la API de LinkHop con el token de servicio del propio miembro (ámbito `link:create`, creado en el primer uso y guardado en `bio_linkhop_tokens`). La clave está marcada como propia de BioHop, así que no cuenta entre las diez claves de API del miembro, y se crea de nuevo si el miembro la revoca. Si no se puede contactar con LinkHop o este pide esperar, el bloque conserva su dirección original y el editor lo indica. Un enlace a hel.ink o a una app HOP se conserva tal como se escribió.
 
 ### Seguridad y operación
 
 - `abuse:scan` revisa las páginas bio y los bloques con las reglas y la `domain_blacklist` compartida de `hop/safety`. Se ejecuta cada hora sobre lo que cambió y una vez al día sobre todo. Las consultas a Google Safe Browsing, abuse.ch URLhaus y Spamhaus DBL son opcionales.
-- Los visitantes pueden denunciar una página en `/report-abuse` (Cloudflare Turnstile protege el formulario cuando se configuran sus claves).
+- Los visitantes pueden denunciar una página en `/report-abuse` (Cloudflare Turnstile protege el formulario cuando se configuran sus claves). La denuncia se guarda en la tabla compartida `abuse_reports` con `source = biohop` y aparece en la cola de BioHop en Imperium. Allí un administrador puede marcarla como en investigación o cerrada, o retirar la página denunciada y cerrar la denuncia en un solo paso (las páginas del propietario de HOP nunca se retiran así). Hasta que la migración de LinkHop añade la columna `source`, las denuncias se guardan pero no llegan a la cola de BioHop.
 - El trabajo de administración se hace en Imperium, el panel de control de HOP. BioHop responde a sus peticiones firmadas `/api/hop/*`, y `/admin` envía allí a los administradores.
-- Las subidas se rechazan con un 507 cuando el disco está casi lleno (consulta [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Las imágenes subidas se reducen a WebP. SVG solo se acepta para los iconos propios de los bloques y el logo del QR, y se reconstruye a partir de una lista de permitidos antes de guardarse; la foto de perfil, las imágenes, la portada, el fondo, la imagen para compartir y el favicon aceptan PNG, JPG, GIF, WebP o BMP.
+- Las subidas se rechazan con un 507 cuando el disco está casi lleno (consulta [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Las imágenes subidas se reducen, pierden sus datos de GPS y de la cámara y se guardan como WebP cuando ese archivo es más pequeño. SVG solo se acepta para los iconos propios de los bloques y el logo del QR, y se reconstruye a partir de una lista de permitidos antes de guardarse; la foto de perfil, las imágenes, la portada, el fondo, la imagen para compartir y el favicon aceptan PNG, JPG, GIF, WebP o BMP.
 - El lector de feeds y el emisor de webhooks se conectan a las direcciones que comprobaron, de modo que un nombre no pueda resolverse a otra dirección entre la comprobación y la petición.
 - La política de seguridad de contenido no nombra ningún host de CDN, de tipografías ni de iconos. Las bibliotecas van incluidas en la app.
 - La página de inicio de bio.hel.ink es un recorrido interactivo con la página oficial de HEL.ink dentro de un móvil. Con "reducir movimiento" activado, cada escena muestra su estado final.
@@ -118,7 +120,7 @@ Por página: visitas, clics en enlaces, tasa de clics, clics a lo largo del tiem
 
 ## Ejecútalo tú mismo
 
-Necesitas PHP 8.3 o superior, Composer y Node 20 o superior. Los paquetes compartidos `hop/auth`, `hop/ui` y `hop/safety` vienen de sus repositorios de GitHub (`navi-crwn/hop-auth`, `hop-ui` y `hop-safety`, listados como repositorios `vcs` en `composer.json`). El instalador de arriba hace todo esto por ti. Para hacerlo a mano:
+Necesitas PHP 8.3 o superior con las extensiones `mbstring`, `xml`, `curl`, `gd`, `intl` y `sqlite3` (o `mysql` para MariaDB), Composer y Node 20 o superior. Los paquetes compartidos `hop/auth`, `hop/ui` y `hop/safety` vienen de sus repositorios de GitHub (`navi-crwn/hop-auth`, `hop-ui` y `hop-safety`, listados como repositorios `vcs` en `composer.json`). El instalador de arriba hace todo esto por ti. Para hacerlo a mano:
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -127,7 +129,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 ```
 
-Abre `.env` antes de migrar. `.env.example` documenta cada clave. Define al menos estas:
+Abre `.env` antes de migrar. `.env.example` explica cada clave nombrada aquí. Define al menos estas:
 
 | Clave | Qué es |
 |---|---|
@@ -136,14 +138,16 @@ Abre `.env` antes de migrar. `.env.example` documenta cada clave. Define al meno
 | `HOP_HUB_URL` | La dirección de tu hub (el inicio de sesión con HOP ID se hace allí) |
 | `HOP_APP` | El slug de esta app en el hub: `biohop` |
 | `HOP_SSO_SECRET` o `HOP_SSO_SECRET_BIOHOP` | El secreto SSO compartido con el hub, de 32 caracteres o más |
-| `LINKHOP_URL` | Tu LinkHop, para "shorten this URL" (`LINKHOP_ENABLED=false` lo desactiva) |
+| `HOP_RECHECK`, `HOP_RECHECK_MAX_AGE` | La comprobación silenciosa de la cuenta de `hop/auth` (activa por defecto, 300 segundos): la portada, las páginas de información y cada página con sesión confirman con el hub que la cuenta de esta sesión sigue siendo la que ha iniciado sesión allí. `HOP_RECHECK=false` la desactiva; las páginas bio públicas nunca la hacen |
+| `LINKHOP_URL` | Tu LinkHop, para "shorten this URL". Si LinkHop pertenece al mismo hub, no hace falta cambiarlo: BioHop encuentra solo las apps de ese hub |
 | `DB_CONNECTION`, `DB_*`, `DB_MIGRATIONS_TABLE` | Ajustes de la base de datos. `DB_MIGRATIONS_TABLE=migrations_bio` mantiene el registro de migraciones de esta app separado del del hub |
 | `TRUSTED_PROXIES` | `cloudflare`, `*` o una lista de direcciones de proxy, cuando funcionas detrás de un proxy |
 | `BIO_MAX_PAGES`, `BIO_MAX_BLOCKS`, `BIO_SLUG_MIN_LENGTH` | Páginas por cuenta (3), bloques por página (100) y la dirección más corta que puede reclamar un miembro (5) |
-| `BIO_ALLOW_CUSTOM_CSS` | Ponlo en `false` para rechazar CSS propio y dejar de enviar a los visitantes el CSS que ya existe |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile para el formulario de denuncia. En producción, si falta el secret, el formulario rechaza los envíos |
+| `BIO_ALLOW_CUSTOM_CSS` | El editor no tiene un campo para CSS propio. Una página que ya lo tenía lo conserva; `false` deja de enviarlo a los visitantes y rechaza CSS nuevo |
+| `TURNSTILE_ENABLED` | La comprobación contra bots (Cloudflare Turnstile) en el formulario de denuncia y en los formularios de contacto de las páginas. `true` necesita `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`: con `APP_ENV=production` y sin claves nadie puede enviar esos formularios. `false` prescinde de ella y mantiene los límites de frecuencia; `install.sh` lo escribe cuando no recibe claves |
+| `BIO_UPLOAD_TOTAL_MB`, `BIO_UPLOAD_RATE`, `BIO_SWEEP_UPLOADS` | Megabytes de archivos por cuenta (200, 0 para no tener límite), subidas por cuenta en diez minutos (120) y si la revisión diaria elimina los archivos sin uso (desactivado: solo los informa, consulta `docs/UPLOAD-STORAGE.md`) |
 
-Las claves opcionales cubren GeoIP (`GEOLITE_CITY_DB`, `GEOLITE_ASN_DB`, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), las consultas de reputación de enlaces (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL`), el margen de espacio para subidas (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`) y la página oficial que muestra la página de inicio (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). Un operador también puede cambiar en tiempo de ejecución, desde Imperium, la dirección más corta, las páginas por cuenta, los bloques por página y el interruptor del CSS propio.
+Las claves opcionales cubren GeoIP (`GEOLITE_LICENSE_KEY`, `GEOLITE_CITY_DB`, los interruptores `SEND_VISITOR_IP_TO_…`, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), consultas de reputación de enlaces (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL` y `BIO_SCAN_REMOTE_LOOKUPS`, el número de direcciones que consulta una revisión por hora), espacio libre para subidas (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`), la purga de la caché del borde (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, más abajo), elegir una imagen de PixelHop en el editor (`BIO_PIXELHOP_PICKER`, desactivado por defecto, `BIO_PIXELHOP_URL`, `HOP_PICKER_SECRET`) y la página oficial que muestra la portada (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). Desde Imperium, un operador también puede cambiar en marcha la dirección más corta, las páginas por cuenta, los bloques por página, el interruptor de CSS propio, los megabytes por cuenta y la eliminación de archivos sin uso.
 
 ```bash
 php artisan migrate
@@ -154,7 +158,9 @@ php artisan serve        # http://localhost:8000
 
 ### Mantenerlo en marcha
 
-BioHop necesita un worker de colas y el programador de tareas. En producción, ejecuta `php artisan queue:work --tries=3` y `php artisan schedule:work` bajo systemd o supervisor, o usa una sola línea de cron: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. El `start.sh` del instalador arranca juntos el servidor web, el worker y el programador, para una prueba en una sola máquina.
+BioHop necesita un worker de colas y el programador de tareas. En producción, ejecuta `php artisan queue:work --tries=3` y `php artisan schedule:work` bajo systemd o supervisor. Una línea de cron puede sustituir a `php artisan schedule:work`, pero no al worker: `* * * * * cd /path/to/BioHop && php artisan schedule:run`. El `start.sh` del instalador arranca juntos el servidor web, el worker y el programador, para una prueba en una sola máquina.
+
+Los trabajos de BioHop están en la cola `biohop` (`DB_QUEUE`), porque el hub, LinkHop y BioHop usan la misma tabla `jobs` y un worker no debe tomar los trabajos de otra aplicación. Si tu servicio ejecuta el worker con `--queue=default`, cámbialo por `--queue=biohop`. `update.sh` mueve los trabajos que aún esperan en la cola antigua (`php artisan queue:claim`).
 
 El programador ejecuta estos comandos:
 
@@ -163,14 +169,17 @@ El programador ejecuta estos comandos:
 | `abuse:scan --since=2h` | cada hora | Revisa las páginas y bloques que cambiaron |
 | `abuse:scan --full --purge` | a diario, 04:10 | Revisa todo y elimina los elementos desactivados por abuso desde hace más que el plazo de limpieza |
 | `abuse:feeds` | a diario, 02:15 | Actualiza los feeds de amenazas de `hop/safety` |
-| `privacy:prune` | a diario, 03:30 | Elimina los registros de clics de más de 30 días, las entradas de formulario que superaron su plazo de conservación y las entregas de webhook de más de 7 días |
+| `privacy:prune` | a diario, 03:30 | Elimina los registros de clics de más de 30 días, las entradas de formulario que superan su plazo, los envíos de webhook de más de 7 días y las direcciones de página guardadas más de 90 días |
+| `bio:uploads:sweep` | a diario, 03:45 | Informa de los archivos subidos que nada usa; los elimina con `BIO_SWEEP_UPLOADS=true` |
+| `geolite:update` | lunes, 02:30 | Descarga el archivo que indica el país de un visitante. Mientras no haya archivo, lo intenta cada hora |
 | `bio:webhooks:retry` | cada minuto | Envía los webhooks cuyo próximo intento ha llegado |
+| `queue:claim` | cada 10 minutos | Pasa a `biohop` los trabajos de BioHop que aún esperan en la antigua cola compartida `default` |
 
-Otros comandos, que se ejecutan a mano: `bio:official-page` rellena la página oficial de HEL.ink a partir del manifiesto compartido, `bio:optimize-images` convierte las subidas antiguas a WebP y `bio:unwrap-family-links` restaura los enlaces a sitios HOP que habían quedado envueltos en enlaces cortos. Los tres solo informan, salvo que pases `--apply`.
+Otros comandos, que se ejecutan a mano: `bio:official-page` rellena la página oficial de HEL.ink desde el manifiesto compartido, `bio:optimize-images` convierte subidas antiguas a WebP, `bio:unwrap-family-links` restaura los enlaces a sitios HOP que se habían envuelto en enlaces cortos, `bio:scrub-note-keys` elimina las claves de notas cifradas de NoteHop que guardaron versiones anteriores y `bio:strip-picture-data` quita la posición GPS y los datos de la cámara de las imágenes subidas antes de que las nuevas los perdieran. Los cinco solo informan, salvo que pases `--apply`.
 
 ### Detrás de Cloudflare: páginas públicas desde el borde
 
-Una página bio pública se construye en cada petición. Servida desde un solo lugar, eso es rápido cerca del servidor y lento lejos de él: medida desde el origen la página responde en 36 a 175 ms, mientras que un visitante en Asia, cuya petición viaja por un borde de Cloudflare hasta Alemania, espera de 0,3 a 3,2 s. Por eso BioHop deja que un borde conserve una página sencilla durante un minuto. Una página publicada sin contraseña, aviso de contenido, formulario ni encuesta, pedida por un visitante sin sesión, sin inicio de sesión y sin idioma elegido, se envía con `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` y `Vary: Cookie`, y sin cookie. Cualquier otra respuesta sigue siendo `no-cache, private`. La visita se cuenta con una pequeña petición desde la página (`POST /b/{slug}/view`, sin framework de JavaScript) con las mismas reglas de una vez por visitante que un clic, así que una página que vino del borde cuenta igual; una página que el origen sirve por sí mismo cuenta la visita como antes.
+Una página bio pública se construye en cada petición. Servida desde un solo lugar, eso es rápido cerca del servidor y lento lejos de él. Medida en el servicio alojado en noviembre de 2026, antes de guardar páginas en el borde, la página respondía en 36 a 175 ms en el propio servidor, y un visitante en Asia, cuya petición viajaba por un borde de Cloudflare hasta Alemania, esperaba de 0,3 a 3,2 s. Por eso BioHop deja que un borde conserve una página sencilla durante un minuto. Una página publicada sin contraseña, aviso de contenido, formulario ni encuesta, pedida por un visitante sin sesión, sin inicio de sesión y sin idioma elegido, se envía con `Cache-Control: public, s-maxage=60, max-age=0, stale-while-revalidate=300` y `Vary: Cookie`, y sin cookie. Cualquier otra respuesta sigue siendo `no-cache, private`. La visita se cuenta con una pequeña petición desde la página (`POST /b/{slug}/view`, sin framework de JavaScript) con las mismas reglas de una vez por visitante que un clic, así que una página que vino del borde cuenta igual; una página que el origen sirve por sí mismo cuenta la visita como antes.
 
 Cloudflare solo guarda HTML cuando una Cache Rule lo indica. Crea una para la zona:
 
@@ -191,7 +200,7 @@ BioHop está pensado para compartir una base de datos con el hub y LinkHop. Cada
 
 ### Pruebas
 
-Las pruebas se ejecutan sobre SQLite en memoria. Las tablas que pertenecen a otras apps las crea `database/migrations/testing/`, y solo cuando se ejecuta la batería de pruebas. La CI ejecuta `composer audit`, Pint y las pruebas con PHP 8.3.
+Las pruebas se ejecutan sobre SQLite en memoria. Las tablas que pertenecen a otras apps las crea `database/migrations/testing/`, y solo cuando se ejecuta la batería de pruebas. La CI ejecuta `composer audit`, Pint y las pruebas con PHP 8.3, con SQLite y con MariaDB. También ejecuta las pruebas del editor (`node --test tests/js/*.mjs`), `npm run build` y las pruebas del instalador.
 
 ```bash
 php artisan test
@@ -208,10 +217,12 @@ Inicia sesión con tu HOP ID en el hub. Abrir `/bio` te envía al hub y de vuelt
 
 Esto es lo que hace el código hoy.
 
-- El registro de clics guarda la hora, el bloque, el país, el tipo de dispositivo, el navegador, el sitio de referencia y cómo llegó el visitante. Guarda un hash con clave de la dirección IP del visitante (HMAC-SHA256 con `APP_KEY`, acortado a 40 caracteres), nunca la dirección en sí. `privacy:prune` elimina los registros de clics a los 30 días. Los votos de encuesta y las entradas de formulario también guardan solo un hash con clave de la dirección.
-- Para averiguar el país, la dirección del visitante se busca en una base de datos GeoIP local, si has instalado una, y si no se envía al primer servicio web de geolocalización que responda (consulta [`CREDITS.md`](CREDITS.md)). Esa consulta usa la dirección en claro, antes de aplicarle el hash.
-- Para contar una visita a la página una sola vez al día y limitar los clics por dirección, la app guarda la dirección en claro dentro de claves de caché hasta 24 horas (visitas) y 10 minutos (clics). Con la caché en base de datos por defecto, esas claves son filas de la tabla `cache`.
+- El registro de clics guarda la hora, el bloque, el país, el tipo de dispositivo, el navegador, el sitio de referencia y cómo llegó el visitante. Guarda un hash con clave de la dirección IP del visitante (HMAC-SHA256 con una clave hecha de `APP_KEY` y la fecha, recortado a 40 caracteres), nunca la dirección misma; el mismo visitante recibe otro hash al día siguiente. Las filas escritas antes de este cambio conservan su hash antiguo hasta que se eliminan. `privacy:prune` elimina los registros de clics a los 30 días. Los votos de encuestas y las entradas de formulario también guardan solo un hash con clave de la dirección.
+- El país de un visitante se averigua en tu propio servidor: con la cabecera `CF-IPCountry` de Cloudflare cuando Cloudflare está delante (`TRUSTED_PROXIES`), y si no, con un archivo que `php artisan geolite:update` descarga cada semana. Un servicio web recibe la dirección del visitante solo si activas ese servicio con su línea `SEND_VISITOR_IP_TO_…=true`; todos están desactivados, y una clave por sí sola no activa nada. Sin la cabecera ni el archivo, el país queda vacío y una regla de enlace con un país no se aplica.
+- Para contar una visita a la página una vez al día, limitar los clics por dirección y recordar un bloqueo o una respuesta de geolocalización, la app usa claves de caché que contienen un hash con clave de la dirección, nunca la dirección misma (24 horas para visitas y respuestas de geolocalización, hasta 10 minutos para los límites de clics y contraseñas).
 - Una cookie aleatoria, `hel_vid`, dura un año y se establece en un clic. Solo sirve para eliminar duplicados en el recuento de clics. Quien lee por primera vez una página pública sencilla no recibe sesión ni cookies. Los miembros con sesión iniciada tienen filas de sesión que incluyen su dirección, como en cualquier sesión de base de datos de Laravel.
+- Cuando una página se elimina o cambia de nombre, su dirección se guarda con el número de cuenta del dueño durante 90 días para que nadie más la ocupe; el dueño puede recuperarla, salvo que un moderador haya eliminado la página. Si se elimina la cuenta, solo se guardan la dirección y la fecha. Después, `privacy:prune` elimina la entrada.
+- Las imágenes subidas pierden la posición GPS, los datos de la cámara y otras notas del archivo antes de guardarse.
 - El modo de privacidad de una página detiene el recuento de visitas y clics de esa página.
 - Las denuncias de abuso guardan la dirección de correo de quien denuncia, el motivo y su dirección IP en la tabla compartida `abuse_reports`. Este repositorio no depura esa tabla.
 - BioHop no añade scripts propios de publicidad ni de analítica. Las tipografías, los iconos y las banderas los sirve la app, así que el visitante no contacta con Google ni con una CDN.

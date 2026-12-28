@@ -18,6 +18,7 @@ ok()   { printf ' %s✓%s %s\n' "$G" "$Z" "$*"; }
 warn() { printf ' %s!%s %s\n' "$Y" "$Z" "$*" >&2; }
 bad()  { printf ' %s✗%s %s\n' "$R" "$Z" "$*" >&2; }
 die()  { bad "$*"; exit 1; }
+q()    { local w o=''; for w in "$@"; do o="$o${o:+ }$(printf '%q' "$w")"; done; printf '%s' "$o"; }   # words of a command to copy: a folder can have a space
 have() { command -v "$1" >/dev/null 2>&1; }
 # PHP_BIN: the interpreter for php, artisan and composer. Set it in the environment to override;
 # otherwise php8.3 when it is installed (the version production runs), else php.
@@ -87,13 +88,15 @@ rand_hex() { if have openssl; then openssl rand -hex "$1"; else LC_ALL=C tr -dc 
 # temporary file next to FILE (same owner and mode, never wider than FILE) and renamed over it, so
 # a full disk or an interrupted run cannot leave a cut-off .env behind.
 set_env() {
-  local f="$1" k="$2" v="$3" tmp
-  case "$v" in *[[:space:]\#\"\$\\]*|'') v="\"$(printf '%s' "$v" | sed 's/[\\"$]/\\&/g')\"" ;; esac
+  local f="$1" k="$2" v="$3" tmp pat
+  case "$v" in *[[:space:]\#\"\'\$\\]*|'') v="\"$(printf '%s' "$v" | sed 's/[\\"$]/\\&/g')\"" ;; esac
   tmp="$(umask 077; mktemp "$f.XXXXXX")" || return 1
   trap 'rm -f "$tmp"; trap - RETURN' RETURN
   [ ! -e "$f" ] || cp -p "$f" "$tmp" || return 1
-  if grep -qE "^#?[[:space:]]*${k}=" "$f" 2>/dev/null; then
-    K="$k" V="$v" awk 'BEGIN{d=0; k=ENVIRON["K"]; v=ENVIRON["V"]} { if (!d && $0 ~ "^#?[ \t]*" k "=") { print k "=" v; d=1 } else print }' "$f" >"$tmp" || return 1
+  # A line in use comes before one behind a #: that one can be a sentence about the setting.
+  pat="^#?[[:space:]]*${k}="; if grep -q "^${k}=" "$f" 2>/dev/null; then pat="^${k}="; fi
+  if grep -qE "$pat" "$f" 2>/dev/null; then
+    K="$k" V="$v" P="$pat" awk 'BEGIN{d=0; k=ENVIRON["K"]; v=ENVIRON["V"]; p=ENVIRON["P"]} { if (!d && $0 ~ p) { print k "=" v; d=1 } else print }' "$f" >"$tmp" || return 1
   else
     { cat "$f" 2>/dev/null || true; printf '%s=%s\n' "$k" "$v"; } >"$tmp" || return 1
   fi
@@ -101,14 +104,16 @@ set_env() {
 }
 # get_env FILE KEY: the value, without the quotes and escapes set_env adds.
 get_env() {
-  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | head -1)"
+  [ -f "$1" ] || return 0   # no file yet: no value, and no silent end under "set -e"
+  local raw; raw="$(sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n 1p)"
   case "$raw" in \"*\") raw="${raw#\"}"; raw="${raw%\"}"; raw="$(printf '%s' "$raw" | sed 's/\\\([\\"$]\)/\1/g')" ;; esac
   printf '%s\n' "$raw"
 }
 
+# In a pipe the last command reads to the end (no grep -q, no head): under pipefail a reader that stops early makes the whole line fail.
 port_free() {
   if have lsof; then ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
-  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN
+  elif have ss; then ! ss -ltn "sport = :$1" 2>/dev/null | grep LISTEN >/dev/null
   else ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi
 }
 free_port() { local p="$1"; while ! port_free "$p"; do p=$((p + 1)); done; echo "$p"; }
@@ -131,7 +136,7 @@ star_prompt() {
 }
 
 # Run a step, show it, stop with a clear message when it fails.
-step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $*"; return 0; fi; "$@" || die "Step failed: $msg"; }
+step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $(q "$@")"; return 0; fi; "$@" || die "Step failed: $msg"; }
 
 common_usage() {
 cat <<USAGE
@@ -162,9 +167,9 @@ hop_leave_hub() {
     done
   fi
   if [ -n "$hd" ] && [ -f "$hd/artisan" ]; then
-    if [ "$DRY" = 1 ]; then say "   (dry run) cd $hd && $php artisan hop:app-remove $HOP_SLUG"
+    if [ "$DRY" = 1 ]; then say "   (dry run) cd $(q "$hd") && $(q "$php") artisan hop:app-remove $HOP_SLUG"
     elif (cd "$hd" && "$php" artisan hop:app-remove "$HOP_SLUG" >/dev/null 2>&1); then ok "Taken off the hub in $hd: its launcher and start-all.sh no longer list $APP"
-    else warn "Could not take $APP off the hub in $hd. There, run:  php artisan hop:app-remove $HOP_SLUG"; fi
+    else warn "Could not take $APP off the hub. Run:  cd $(q "$hd") && php artisan hop:app-remove $HOP_SLUG"; fi
   elif grep -qE "^$HUB_KEY=.+" .env 2>/dev/null; then
     say "  At the hub ($(get_env .env "$HUB_KEY")), take $APP off the list: Admin → Apps → Turn off, or there:  php artisan hop:app-remove $HOP_SLUG"
   fi
@@ -174,11 +179,11 @@ main() {
 # Uninstall BioHop (Laravel). By default only the generated parts go (installed
 # packages, built files, start script). Your data goes only if you say so.
 # ---------------------------------------------------------------------------
-PURGE=0; IS_HUB=0
+PURGE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -y|--yes) YES=1 ;; --dry-run) DRY=1 ;; --purge) PURGE=1 ;;
-    -h|--help) say "Usage: ./uninstall.sh [--purge] [--yes] [--dry-run]"; say "  --purge  also delete .env, the SQLite file, uploads and logs (asks you to type the site name)"; exit 0 ;;
+    -h|--help) say "Usage: ./uninstall.sh [--purge] [--yes] [--dry-run]"; say "  --purge  also delete .env and its copies, uploads, logs and backups (asks you to type the site name). The database is the hub's and stays."; exit 0 ;;
     *) bad "Unknown option: $1"; exit 2 ;;
   esac; shift
 done
@@ -187,17 +192,20 @@ cd "$SELF_DIR"
 [ -f artisan ] || die "Run this from the BioHop folder (artisan not found here)."
 hdr "Uninstalling BioHop from $SELF_DIR"
 
-DBC="$(get_env .env DB_CONNECTION 2>/dev/null || true)"; DBF="$(get_env .env DB_DATABASE 2>/dev/null || true)"
+DBF="$(get_env .env DB_DATABASE 2>/dev/null || true)"
+# The SQLite file inside this folder ('' when it is somewhere else, or on a database server): it stays, whatever goes.
+DB_HERE=''
+case "$(get_env .env DB_CONNECTION 2>/dev/null || true)" in
+  sqlite) case "$DBF" in "$SELF_DIR"/*) DB_HERE="${DBF#"$SELF_DIR"/}" ;; /*) ;; ?*) DB_HERE="${DBF#./}" ;; esac; [ -n "$DBF" ] || DB_HERE=database/database.sqlite ;;
+esac
+[ -f "$DB_HERE" ] || DB_HERE=''
 say "  Will remove:     vendor/  node_modules/  public/build  public/storage (link)  start.sh  cached files"
 if [ "$PURGE" = 1 ]; then
-  say "  ${R}Will also delete your data:${Z}  .env  storage/ (uploads, logs)  backups/"
-  [ "$DBC" = sqlite ] && say "                   the SQLite database $DBF"
-  [ "$DBC" = mysql ] && say "                   (the MySQL database is not touched: drop it yourself if you want it gone)"
+  say "  ${R}Will also delete your data:${Z}  .env and its copies  storage/ (uploads, logs, sessions)  backups/ (the copies update.sh made)"
+  say "  Will keep:       the database${DBF:+ ($DBF)}. It is the hub's too; the tables of BioHop stay in it, unused."
 else
   say "  Will keep:       .env  database  uploads  logs  (run with --purge to remove them too)"
 fi
-if [ "$IS_HUB" = 1 ]; then warn "This is the hub. The other HOP apps sign in through it: they stop working without it."; fi
-if [ "$PURGE" = 1 ] && [ "$DBC" = sqlite ] && [ "$IS_HUB" = 0 ]; then warn "The SQLite file is shared with the hub; this app will NOT delete it. Only its own tables stay unused."; fi
 proceed "Continue?" || { say "Nothing was changed."; exit 0; }
 if [ "$PURGE" = 1 ] && [ "$YES" = 0 ]; then
   NAME="$(get_env .env APP_NAME 2>/dev/null || echo 'BioHop')"
@@ -206,16 +214,33 @@ if [ "$PURGE" = 1 ] && [ "$YES" = 0 ]; then
 fi
 
 hop_leave_hub
-rm_() { for p in "$@"; do if [ -e "$p" ] || [ -L "$p" ]; then if [ "$DRY" = 1 ]; then say "   (dry run) rm -rf $p"; else rm -rf "$p" && ok "Removed $p"; fi; fi; done; }
+rm_() { for p in "$@"; do if [ -e "$p" ] || [ -L "$p" ]; then if [ "$DRY" = 1 ]; then say "   (dry run) rm -rf $(q "$p")"; else rm -rf "$p" && ok "Removed $p"; fi; fi; done; }
 [ "$DRY" = 1 ] || "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 rm_ vendor node_modules public/build public/hot public/storage start.sh bootstrap/cache/*.php
 if [ "$PURGE" = 1 ]; then
-  [ "$DBC" = sqlite ] && [ "$IS_HUB" = 1 ] && [ -n "$DBF" ] && rm_ "$DBF"
-  rm_ .env storage/app storage/logs storage/framework/sessions storage/framework/cache backups
+  rm_ .env .env.backup-*
+  # Only the copies update.sh and install.sh made; a file of your own in backups/ stays, and so does the folder then.
+  rm_ backups/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].*
+  if [ "$DRY" = 0 ] && [ -d backups ]; then rmdir backups 2>/dev/null && ok "Removed backups" || say "  Kept in backups/: $(ls -A backups | tr '\n' ' ')"; fi
+  # The .gitignore files in these folders belong to the program: without them update.sh sees a changed copy and stops.
+  for d in storage/app storage/logs storage/framework/sessions storage/framework/cache; do
+    [ -d "$d" ] || continue
+    if [ -L "$d" ]; then warn "$d is a link to $(readlink "$d"): the files there stay. Remove them yourself."; continue; fi
+    if have mountpoint && mountpoint -q "$d"; then warn "$d is a disk of its own: the files there stay. Remove them yourself."; continue; fi
+    find "$d" -xdev -mindepth 1 -type l | while IFS= read -r l; do warn "$l is a link to $(readlink "$l"): the files there stay. Remove them yourself."; done
+    if [ "$DRY" = 1 ]; then say "   (dry run) empty $d"; continue; fi
+    find "$d" -xdev -mindepth 1 ! -type d ! -name .gitignore ! -path "$(printf '%s' "${DB_HERE:-/}" | sed 's/[][*?\\]/\\&/g')*" -exec rm -f {} +
+    find "$d" -xdev -mindepth 1 -depth -type d -exec rmdir {} + 2>/dev/null || true
+    ok "Emptied $d"
+  done
 fi
 hdr "Done"
 if [ "$DRY" = 1 ]; then ok "Dry run finished: nothing was removed"; else ok "BioHop was removed from this folder."; fi
-say "  The folder itself ($SELF_DIR) is still here: delete it yourself when you are sure:  rm -rf $SELF_DIR"
+if [ -n "$DB_HERE" ]; then
+  say "  The folder itself ($SELF_DIR) is still here, and the database is in it ($DB_HERE). It is the hub's too: do not delete the folder before you have moved it."
+else
+  say "  The folder itself ($SELF_DIR) is still here: delete it yourself when you are sure:  rm -rf $(q "$SELF_DIR")"
+fi
 say "  Services you created by hand (systemd, supervisor, nginx, cron lines) are not touched: remove those yourself."
 
 }

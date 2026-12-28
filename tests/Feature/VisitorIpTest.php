@@ -78,6 +78,7 @@ test('password attempts are limited per visitor without a plain address in the c
 });
 
 test('the geolocation cache is keyed by a hash, and the lookup still gets the real address', function () {
+    config(['services.visitor_lookups.freeipapi' => true]);
     Http::fake(['*' => Http::response(['countryCode' => 'DE', 'country' => 'Germany', 'city' => 'Berlin', 'country_code' => 'DE'], 200)]);
 
     $country = app(GeoLookup::class)->country(VISITOR_IP);
@@ -88,15 +89,6 @@ test('the geolocation cache is keyed by a hash, and the lookup still gets the re
     // Asked again, the answer comes from the cache and no second request goes out.
     $sent = count(Http::recorded());
     expect(app(GeoLookup::class)->country(VISITOR_IP))->toBe('DE')->and(count(Http::recorded()))->toBe($sent);
-});
-
-test('web geolocation can be turned off, and an address is then not sent to any outside service', function () {
-    config(['services.geolite.web_providers' => false]);
-    Http::fake();
-
-    app(GeoLookup::class)->country(VISITOR_IP);
-
-    Http::assertNothingSent();
 });
 
 test('no geolocation provider talks to its service over plain http', function () {

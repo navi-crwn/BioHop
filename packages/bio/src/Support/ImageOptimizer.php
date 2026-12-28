@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
  * Every picture a member uploads is shrunk before it is stored: scaled down to the size the page can ever show,
  * turned into WebP and rotated by its camera orientation. A 6 MB phone photo becomes tens of kilobytes, so the
  * public page stays light on a weak connection. Animated GIFs cannot be resized here: they are kept but capped.
+ * What is kept as it was sent loses the data about place and camera (PictureData).
  */
 class ImageOptimizer
 {
@@ -31,7 +32,7 @@ class ImageOptimizer
     public static function assertFits(array|false $size, string $field): void
     {
         if ($size && ($size[0] * $size[1] > self::MAX_PIXELS || ! self::fitsInMemory($size[0], $size[1]))) {
-            throw ValidationException::withMessages([$field => 'This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.']);
+            throw ValidationException::withMessages([$field => __('This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.')]);
         }
     }
 
@@ -47,24 +48,23 @@ class ImageOptimizer
         $bytes = (string) file_get_contents($file->getRealPath());
         $info = @getimagesizefromstring($bytes);
         if (! $info || ! function_exists('imagecreatefromstring')) {
-            return $file->store($directory, 'public');
+            return self::storeAsSent($file, $directory) ?? self::unreadable($field);
         }
         [$w, $h, $type] = $info;
         self::assertFits($info, $field);
         if ($type === IMAGETYPE_GIF && self::isAnimatedGif($bytes)) {
             if (strlen($bytes) > self::ANIMATED_MAX_BYTES) {
-                throw ValidationException::withMessages([$field => 'This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.']);
+                throw ValidationException::withMessages([$field => __('This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.')]);
             }
 
-            return $file->store($directory, 'public');
+            return self::storeAsSent($file, $directory) ?? self::unreadable($field);
         }
         $src = @imagecreatefromstring($bytes);
         if (! $src) {
-            return $file->store($directory, 'public');
+            return self::storeAsSent($file, $directory) ?? self::unreadable($field);
         }
-        if ($type === IMAGETYPE_JPEG) {
-            $src = self::orient($src, $bytes);
-        }
+        $turned = $type === IMAGETYPE_JPEG ? PictureData::orientation($bytes) : 1;
+        $src = self::orient($src, $turned);
         $sw = imagesx($src);
         $sh = imagesy($src);
         $scale = min(1, $maxEdge / max($sw, $sh));
@@ -81,8 +81,11 @@ class ImageOptimizer
         $png ? imagepng($dst, null, 7) : imagewebp($dst, null, $directory === 'bio-images' ? 80 : 82);
         $out = (string) ob_get_clean();
         // already small and nothing gained (a tiny PNG icon): keep what was sent
-        if ($out === '' || (strlen($out) >= strlen($bytes) && $scale >= 1)) {
-            return $file->store($directory, 'public');
+        if (($out === '' || (strlen($out) >= strlen($bytes) && $scale >= 1 && $turned === 1)) && $path = self::storeAsSent($file, $directory)) {
+            return $path;
+        }
+        if ($out === '') {
+            return self::unreadable($field);
         }
         $path = $directory.'/'.Str::random(40).($png ? '.png' : '.webp');
         Storage::disk('public')->put($path, $out);
@@ -90,19 +93,37 @@ class ImageOptimizer
         return $path;
     }
 
+    /** Stores the picture with its own quality and format, without what it says about place and camera; null when that cannot be taken out. */
+    public static function storeAsSent(UploadedFile $file, string $directory): ?string
+    {
+        $clean = PictureData::strip((string) file_get_contents($file->getRealPath()));
+        if ($clean === null) {
+            return null;
+        }
+        $path = $directory.'/'.$file->hashName();
+        Storage::disk('public')->put($path, $clean);
+
+        return $path;
+    }
+
+    private static function unreadable(string $field): never
+    {
+        throw ValidationException::withMessages([$field => __('This picture cannot be read. Save it as JPG or PNG and try again.')]);
+    }
+
     public static function isAnimatedGif(string $bytes): bool
     {
         return preg_match_all('#\x00\x21\xF9\x04.{4}\x00[\x2C\x21]#s', $bytes) > 1;
     }
 
-    private static function orient(\GdImage $img, string $bytes): \GdImage
+    /** Upright, for the eight ways a camera can be held (four of them mirrored). */
+    private static function orient(\GdImage $img, int $orientation): \GdImage
     {
-        if (! function_exists('exif_read_data')) {
-            return $img;
+        if (in_array($orientation, [2, 4, 5, 7], true)) {
+            imageflip($img, $orientation === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
         }
-        $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($bytes));
-        $angle = match ((int) ($exif['Orientation'] ?? 1)) {
-            3 => 180, 6 => -90, 8 => 90, default => 0,
+        $angle = match ($orientation) {
+            3 => 180, 6, 7 => -90, 5, 8 => 90, default => 0,
         };
 
         return $angle ? (imagerotate($img, $angle, 0) ?: $img) : $img;

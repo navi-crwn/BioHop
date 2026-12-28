@@ -18,6 +18,7 @@
 //   data-fallback="hide"             on an img: hide it when it fails to load
 //   data-fallback-src="url"          on an img: swap to this image when it fails to load
 
+import { tr } from './words';
 import { confirmDialog, promptDialog } from './dialogs';
 
 function handleImageError(img) {
@@ -34,9 +35,34 @@ function copyText(button, text) {
     // Kept as nodes, so an icon button gets its icon back after the "Copied" text.
     const original = [...button.childNodes].map((node) => node.cloneNode(true));
     navigator.clipboard?.writeText(text).then(() => {
-        button.textContent = button.dataset.copiedText || 'Copied!';
+        button.textContent = button.dataset.copiedText || tr('Copied');
         setTimeout(() => button.replaceChildren(...original), 2000);
     });
+}
+
+// An overlay with role="dialog" that data-show opens: the page behind it can be reached neither by keyboard nor by a screen
+// reader (inert), Escape closes it, and the focus goes in and comes back to what opened it.
+function openOverlay(box) {
+    if (!box || !box.classList.contains('hidden')) return;
+    box.classList.remove('hidden');
+    if (box.getAttribute('role') !== 'dialog') return;
+    const opener = document.activeElement;
+    const behind = [...box.parentElement.children].filter((el) => el !== box && !el.inert && !/^(SCRIPT|STYLE)$/.test(el.tagName));
+    behind.forEach((el) => { el.inert = true; });
+    const onKey = (e) => { if (e.key === 'Escape') closeOverlay(box); };
+    document.addEventListener('keydown', onKey);
+    box.onOverlayClosed = () => {
+        document.removeEventListener('keydown', onKey);
+        behind.forEach((el) => { el.inert = false; });
+        opener?.focus?.();
+    };
+    box.querySelector('[data-hide]')?.focus();
+}
+
+function closeOverlay(box) {
+    box?.classList.add('hidden');
+    box?.onOverlayClosed?.();
+    if (box) box.onOverlayClosed = null;
 }
 
 export default function installInlineActions(root = document) {
@@ -91,7 +117,7 @@ export default function installInlineActions(root = document) {
 
         const backdrop = e.target.closest('[data-hide-self-on-backdrop]');
         if (backdrop && e.target === backdrop) {
-            backdrop.classList.add('hidden');
+            closeOverlay(backdrop);
             return;
         }
 
@@ -127,8 +153,8 @@ export default function installInlineActions(root = document) {
             });
         }
 
-        if (el.dataset.show) document.querySelector(el.dataset.show)?.classList.remove('hidden');
-        if (el.dataset.hide) document.querySelector(el.dataset.hide)?.classList.add('hidden');
+        if (el.dataset.show) openOverlay(document.querySelector(el.dataset.show));
+        if (el.dataset.hide) closeOverlay(document.querySelector(el.dataset.hide));
         if (el.dataset.toggleClass) el.classList.toggle(el.dataset.toggleClass);
         if (el.dataset.copyFrom) copyText(el, document.querySelector(el.dataset.copyFrom)?.value ?? '');
         if (el.dataset.copyText) copyText(el, el.dataset.copyText);

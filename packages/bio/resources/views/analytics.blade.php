@@ -1,78 +1,84 @@
 <x-app-layout>
-    <x-slot name="pageTitle">BioHop - {{ $bioPage->title }} analytics</x-slot>
-    <x-page-header :title="$bioPage->title" subtitle="hel.ink/b/{{ $bioPage->slug }} · last {{ $days }} days">
+    <x-slot name="pageTitle">BioHop - {{ $bioPage->title }} · {{ __('Analytics') }}</x-slot>
+    <x-page-header :title="$bioPage->title" :subtitle="preg_replace('#^https?://#', '', public_url('b/'.$bioPage->slug))">
         <x-slot name="actions">
-            <nav class="glass-inset flex rounded-xl p-0.5" aria-label="Period">
+            <nav class="glass-inset flex rounded-xl p-0.5" aria-label="{{ __('Period') }}">
                 @foreach ([7, 30] as $range)
                     <a href="{{ route('bio.analytics', ['bioPage' => $bioPage, 'days' => $range]) }}" @if ($days === $range) aria-current="page" @endif
-                       class="rounded-lg px-3 py-1 text-xs font-medium transition {{ $days === $range ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-muted hover:text-ink' }}">{{ $range }}d</a>
+                       class="rounded-lg px-3 py-1 text-xs font-medium transition {{ $days === $range ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-muted hover:text-ink' }}">{{ __(':days d', ['days' => $range]) }}</a>
                 @endforeach
             </nav>
             @if ($bioPage->is_published)
-                <a href="{{ public_url('b/'.$bioPage->slug.'/qr') }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">QR code</a>
+                <a href="{{ public_url('b/'.$bioPage->slug.'/qr') }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">{{ __('QR code') }}</a>
             @endif
-            <a href="{{ route('bio.edit', $bioPage) }}" class="btn-soft btn-sm">Edit</a>
+            <a href="{{ route('bio.edit', $bioPage) }}" class="btn-soft btn-sm">{{ __('Edit') }}</a>
             @if ($bioPage->is_published)
-                <a href="{{ public_url('b/'.$bioPage->slug) }}" target="_blank" rel="noopener" class="btn-primary btn-sm">View live</a>
+                <a href="{{ public_url('b/'.$bioPage->slug) }}" target="_blank" rel="noopener" class="btn-primary btn-sm">{{ __('View live') }}</a>
             @endif
         </x-slot>
     </x-page-header>
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="stat"><p class="stat-label">Views</p><p class="stat-value">{{ number_format($stats['totalViews']) }}</p></div>
-        <div class="stat"><p class="stat-label">Link clicks</p><p class="stat-value">{{ number_format($stats['totalClicks']) }}</p></div>
-        <div class="stat"><p class="stat-label">Click rate</p><p class="stat-value">{{ $stats['ctr'] }}%</p></div>
-        <div class="stat"><p class="stat-label">Active links</p><p class="stat-value">{{ number_format($stats['activeLinks']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Views') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['totalViews']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Link clicks') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['totalClicks']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Click rate') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['ctr'], floor($stats['ctr']) == $stats['ctr'] ? 0 : 2) }}%</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Active links') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['activeLinks']) }}</p></div>
     </div>
+    {{-- Views and the counters on the blocks are kept for good; the click log behind the charts is kept 30 days. --}}
+    <p class="text-xs text-muted">{{ __('These numbers and the top links count since the page was made. The charts and lists below show the last :days days.', ['days' => $days]) }}</p>
 
     <div class="grid gap-3 lg:grid-cols-3">
         <section class="glass-card min-w-0 lg:col-span-2">
-            <h2 class="section-title">Clicks over time</h2>
+            <h2 class="section-title">{{ __('Clicks over time') }}</h2>
             <div class="mt-3 h-56"><canvas id="viewsChart"></canvas></div>
         </section>
         <section class="glass-card min-w-0">
-            <h2 class="section-title">Devices</h2>
-            <div class="mt-3 h-56"><canvas id="deviceChart"></canvas></div>
+            <h2 class="section-title">{{ __('Devices') }}</h2>
+            @if ($stats['deviceChart']['data'] === [])
+                <p class="py-6 text-center text-sm text-muted">{{ __('No clicks in this period.') }}</p>
+            @else
+                <div class="mt-3 h-56"><canvas id="deviceChart"></canvas></div>
+            @endif
         </section>
     </div>
 
     {{-- three columns of equal height: links, countries, and the two "where from" cards stacked --}}
     <div class="grid gap-3 lg:grid-cols-3">
         <section class="glass-card min-w-0">
-            <h2 class="section-title">Top links</h2>
-            <x-analytics.rank-list class="mt-3" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').$l->title), 'value' => (int) $l->click_count, 'sub' => $l->url])" empty="No link clicks yet." />
+            <h2 class="section-title">{{ __('Top links') }}</h2>
+            <x-analytics.rank-list class="mt-3" :total="$stats['totalClicks']" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').($l->title ?: $l->typeName())), 'value' => (int) $l->click_count, 'sub' => $l->url])" :empty="__('No link clicks yet.')" />
         </section>
         <section class="glass-card min-w-0">
-            <h2 class="section-title">Top countries</h2>
-            <x-analytics.rank-list class="mt-3" color="bg-emerald-500/70" :items="$stats['topCountries']->map(fn ($c) => ['label' => country_name($c->country), 'value' => (int) $c->clicks, 'flag' => $c->country])" empty="No clicks in this period." />
+            <h2 class="section-title">{{ __('Top countries') }}</h2>
+            <x-analytics.rank-list class="mt-3" color="bg-emerald-500/70" :total="$stats['periodClicks']" :items="$stats['topCountries']->map(fn ($c) => ['label' => country_name($c->country), 'value' => (int) $c->clicks, 'flag' => $c->country])" :empty="__('No clicks in this period.')" />
         </section>
         <div class="grid min-w-0 content-start gap-3">
             <section class="glass-card min-w-0">
-                <h2 class="section-title">How visitors arrived</h2>
-                <x-analytics.rank-list class="mt-3" color="bg-violet-500/70" :items="$stats['sources']" empty="No clicks in this period." />
-                <p class="mt-2 text-xs text-muted">QR codes made here and the story image count as "QR code". Put <code>?src=nfc</code> after the address on an NFC card to see taps on their own.</p>
+                <h2 class="section-title">{{ __('How visitors arrived') }}</h2>
+                <x-analytics.rank-list class="mt-3" color="bg-violet-500/70" :items="$stats['sources']" :empty="__('No clicks in this period.')" />
+                <p class="mt-2 text-xs text-muted">{!! __('QR codes made here and the story image count as “QR code”. Put :tag after the address on an NFC card to see taps on their own.', ['tag' => '<code>?src=nfc</code>']) !!}</p>
             </section>
             <section class="glass-card min-w-0">
-                <h2 class="section-title">Where they came from</h2>
-                <x-analytics.rank-list class="mt-3" color="bg-sky-500/70" :items="$stats['referrers']" empty="No clicks in this period." />
+                <h2 class="section-title">{{ __('Where they came from') }}</h2>
+                <x-analytics.rank-list class="mt-3" color="bg-sky-500/70" :items="$stats['referrers']" :empty="__('No clicks in this period.')" />
             </section>
         </div>
     </div>
 
     <div>
         <section class="glass overflow-hidden rounded-2xl">
-            <h2 class="section-title px-4 pb-2 pt-4">Recent clicks</h2>
-            <ul class="divide-glass max-h-96 overflow-y-auto">
+            <h2 class="section-title px-4 pb-2 pt-4">{{ __('Recent clicks') }}</h2>
+            <ul class="divide-glass focus-inside max-h-96 overflow-y-auto" tabindex="0" aria-label="{{ __('Recent clicks') }}">
                 @forelse ($stats['recentClicks'] as $click)
                     <li class="px-4 py-2">
-                        <p class="truncate text-sm text-ink">{{ $click->bioLink->icon ?? '' }} {{ $click->bioLink->title ?? 'Removed link' }}</p>
+                        <p class="truncate text-sm text-ink">{{ $click->bioLink->icon ?? '' }} {{ $click->bioLink ? ($click->bioLink->title ?: $click->bioLink->typeName()) : __('Removed link') }}</p>
                         <p class="flex items-center gap-1.5 truncate text-xs text-muted">
                             @if ($click->country){!! country_flag($click->country) !!}@endif
-                            <span class="truncate">{{ ucfirst($click->device ?? 'unknown') }} · {{ $click->browser ?? 'unknown' }} · {{ $click->clicked_at?->diffForHumans(null, true) }}</span>
+                            <span class="truncate">{{ \Hop\Bio\Http\Controllers\BioPageController::deviceName($click->device) }} · {{ $click->browser ?? __('Unknown') }} · {{ $click->clicked_at?->diffForHumans(null, true) }}</span>
                         </p>
                     </li>
                 @empty
-                    <li class="px-4 py-8 text-center text-sm text-muted">No recent activity.</li>
+                    <li class="px-4 py-8 text-center text-sm text-muted">{{ __('No recent activity.') }}</li>
                 @endforelse
             </ul>
         </section>
@@ -87,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => window.loadChart().then(() =
                 data: {
                     labels: @json($stats['viewsChart']['labels']),
                     datasets: [{
-                        label: 'Link clicks',
+                        label: @js(__('Link clicks')),
                         data: @json($stats['viewsChart']['data']),
                         borderColor: '#6366f1',
                         pointRadius: 0,
@@ -114,7 +120,8 @@ document.addEventListener('DOMContentLoaded', () => window.loadChart().then(() =
                     }
                 }
             });
-            const deviceChartCtx = document.getElementById('deviceChart').getContext('2d');
+            const deviceChartCtx = document.getElementById('deviceChart')?.getContext('2d');
+            if (!deviceChartCtx) return;
             new Chart(deviceChartCtx, {
                 type: 'doughnut',
                 data: {

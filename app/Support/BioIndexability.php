@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AbuseFlag;
+use App\Models\User;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,15 +29,19 @@ final class BioIndexability
     public static function scopeAllowed(Builder $query): Builder
     {
         return $query->where('is_published', true)
+            ->whereDoesntHave('user', fn ($u) => $u->where('status', User::STATUS_SUSPENDED))
             ->where('allow_indexing', true)
             ->where('is_adult_content', false)
+            ->where(fn ($q) => $q->whereNull('password_enabled')->orWhere('password_enabled', false))
             ->where(fn ($q) => $q->whereNull('content_warning')->orWhere('content_warning', 'none'));
     }
 
     /** Enabled blocks that count towards the bar, as a count query for withCount(). */
     public static function countableBlocks(): \Closure
     {
-        return fn ($q) => $q->active()->whereNotIn('type', [...BioLink::RETIRED_TYPES, ...self::DECORATION_TYPES]);
+        return fn ($q) => $q->active()->whereNotIn('type', [...BioLink::RETIRED_TYPES, ...self::DECORATION_TYPES])
+            // a link without an address is not drawn (BioLink::isDeadButton), so it is no block to count
+            ->where(fn ($w) => $w->where('type', '!=', 'link')->orWhere(fn ($u) => $u->whereNotNull('url')->where('url', '!=', '')));
     }
 
     /** Ids of bio pages with a finding of the abuse scan that an admin has not dismissed. */
@@ -69,7 +74,7 @@ final class BioIndexability
      */
     public static function passes(BioPage $page, ?int $blocks = null, ?bool $flagged = null): bool
     {
-        if (! $page->is_published || ! $page->allow_indexing || $page->indexingLocked()) {
+        if (! $page->is_published || ! $page->allow_indexing || $page->password_enabled || $page->indexingLocked()) {
             return false;
         }
         $blocks ??= $page->links()->tap(self::countableBlocks())->count();

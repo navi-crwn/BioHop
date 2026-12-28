@@ -33,9 +33,9 @@ test('the block picker no longer offers the five retired kinds, and offers one M
     foreach (['whatsapp', 'app', 'soundcloud', 'rss', 'poll', 'spotify'] as $retired) {
         expect($catalog)->not->toContain("['".$retired."',");
     }
-    expect($catalog)->toContain("['music', 'Music'");
+    expect($catalog)->toContain("['music', tr('Music')");
     // the catalogue is also the command palette's list: one list, so one removal
-    expect($js)->toContain("cmds.push({ group: 'Add a block'");
+    expect($js)->toContain("cmds.push({ group: tr('Add a block')");
 });
 
 test('a Music block takes Spotify, SoundCloud, Apple Music and YouTube Music and plays on the public page', function () {
@@ -121,7 +121,7 @@ test('the Settings tab is four sections, and every card sits in one', function (
     $html = $this->actingAs($user)->get('/bio/polish-settings/edit')->assertOk()->getContent();
     $x = dom($html);
     $cards = $x->query('//*[@data-settings-section]');
-    expect($cards->length)->toBe(9); // SEO, Sharing, Privacy, Analytics, Webhook, Versions, Floating button, Footer, Danger zone
+    expect($cards->length)->toBe(10); // Address, SEO, Sharing, Privacy, Analytics, Webhook, Versions, Floating button, Footer, Danger zone
     $sections = collect($cards)->map(fn ($n) => $n->getAttribute('data-settings-section'))->unique()->sort()->values()->all();
     expect($sections)->toBe(['privacy', 'safety', 'search', 'tools']);
     // a refused field opens the section that holds it: its input is inside the card of that section
