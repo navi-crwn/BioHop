@@ -31,6 +31,16 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Editor, uploads.** A picture that is too large is refused with the real limit in every place where you can upload one.
 - **Goal bar.** The preview shows units such as "pcs" the way the page does, and no longer as a currency.
 - **My pages.** The greeting follows the clock of your device.
+- **Pictures and files.** A picture that a page still uses is never deleted, wherever it is used. Saving a page could delete its QR code logo or a carousel picture, also when a copy of the page used the same file.
+- **Sign-up forms.** After sending the form, the visitor sees your thank-you message, or what needs to be corrected. Both could get lost on hel.ink.
+- **Pages with a password or content warning.** A click on a block opens it right away. Before, the visitor saw the password or the warning a second time.
+- **Editor, Privacy.** Password protection switches on once you type a password, and the editor says so until then. It could be on without a password while the page stayed open to everybody.
+- **Share window.** "Save QR" works again.
+- **Editor, new blocks.** Animations you choose for a new block are kept at the first save.
+- **Payment block.** An amount that cannot be used says exactly why, for example that Solana takes at most 9 decimals, and the editor shows the amount when it is rounded. The rules are the same as in PayHop.
+- **Block editor.** The names of the blocks and their short explanations are in your language.
+- **Search engines.** A page with a password is no longer listed in the sitemap.
+- **Reports.** A report about a page stays with that page when its address changes.
 
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 
