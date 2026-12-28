@@ -20,6 +20,7 @@ ok()   { printf ' %s✓%s %s\n' "$G" "$Z" "$*"; }
 warn() { printf ' %s!%s %s\n' "$Y" "$Z" "$*" >&2; }
 bad()  { printf ' %s✗%s %s\n' "$R" "$Z" "$*" >&2; }
 die()  { bad "$*"; exit 1; }
+q()    { local w o=''; for w in "$@"; do o="$o${o:+ }$(printf '%q' "$w")"; done; printf '%s' "$o"; }   # words of a command to copy: a folder can have a space
 have() { command -v "$1" >/dev/null 2>&1; }
 # PHP_BIN: the interpreter for php, artisan and composer. Set it in the environment to override;
 # otherwise php8.3 when it is installed (the version production runs), else php.
@@ -136,7 +137,7 @@ star_prompt() {
 }
 
 # Run a step, show it, stop with a clear message when it fails.
-step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $*"; return 0; fi; "$@" || die "Step failed: $msg"; }
+step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $(q "$@")"; return 0; fi; "$@" || die "Step failed: $msg"; }
 
 common_usage() {
 cat <<USAGE
@@ -208,7 +209,7 @@ hub_questions() {
         if [ "${#HUB_SECRET}" -lt 32 ]; then
           bad "The secret must be at least 32 characters."
           say "  ${D}Get it at the hub: Admin → Apps → Add $APP (it shows the secret once), or on the hub's computer:${Z}" >&2
-          say "    php artisan hop:app-add $HOP_SLUG --url $URL" >&2
+          say "    php artisan hop:app-add $HOP_SLUG --url $(q "$URL")" >&2
           exit 1
         fi
       fi ;;
@@ -252,10 +253,10 @@ hub_install_new() {
 hub_register() {
   [ -n "$HUB_DIR" ] || return 0
   local here; here="$(pwd)"
-  if [ "$DRY" = 1 ]; then say "   (dry run) cd $HUB_DIR && $PHP_BIN artisan hop:app-add $HOP_SLUG --url $URL --dir $here --port $PORT --print-secret"; return 0; fi
+  if [ "$DRY" = 1 ]; then say "   (dry run) cd $(q "$HUB_DIR") && $(q "$PHP_BIN" artisan hop:app-add "$HOP_SLUG" --url "$URL" --dir "$here" --port "$PORT") --print-secret"; return 0; fi
   have "$PHP_BIN" || die "PHP ($PHP_BIN) is needed to add $APP to the hub in $HUB_DIR."
   (cd "$HUB_DIR" && "$PHP_BIN" artisan list --raw 2>/dev/null | grep -q '^hop:app-add ') \
-    || die "The hub in $HUB_DIR is too old to add apps by itself. Update it first:  cd $HUB_DIR && ./update.sh   (then run this again)"
+    || die "The hub in $HUB_DIR is too old to add apps by itself. Update it first:  cd $(q "$HUB_DIR") && ./update.sh   (then run this again)"
   local s
   s="$(cd "$HUB_DIR" && "$PHP_BIN" artisan hop:app-add "$HOP_SLUG" --url "$URL" --dir "$here" --port "$PORT" --print-secret)" \
     || die "Could not add $APP to the hub in $HUB_DIR (see above)."
@@ -307,13 +308,13 @@ hub_db_to_env() {
 }
 hub_closing() {
   if [ -n "$HUB_DIR" ]; then
-    say "  ${B}Start the hub and every app:${Z}  $HUB_DIR/start-all.sh     (sign in at $HUB_URL${ADMIN:+ with $ADMIN}, then open $APP)"
+    say "  ${B}Start the hub and every app:${Z}  $(q "$HUB_DIR/start-all.sh")     (sign in at $HUB_URL${ADMIN:+ with $ADMIN}, then open $APP)"
   else
     say "  ${B}At the hub ($HUB_URL):${Z} $APP must be added there once, if that is not done yet: the hub's Admin → Apps page, or on the hub's computer:"
-    say "    php artisan hop:app-add $HOP_SLUG --url $URL"
+    say "    php artisan hop:app-add $HOP_SLUG --url $(q "$URL")"
   fi
   say "  ${B}Admin tools:${Z} $APP is managed (users, reports, settings) in Imperium, the HOP admin panel."
-  if [ -n "$HUB_DIR" ]; then say "    Install it with:  $HUB_DIR/install-family.sh --add imperium"; else say "    See https://github.com/navi-crwn/Imperium"; fi
+  if [ -n "$HUB_DIR" ]; then say "    Install it with:  $(q "$HUB_DIR/install-family.sh") --add imperium"; else say "    See https://github.com/navi-crwn/Imperium"; fi
 }
 # HUB=new (or --apps): offer the family checklist to install more HOP apps next to this one.
 hub_offer_family() {
@@ -322,12 +323,12 @@ hub_offer_family() {
   [ "$YES" = 1 ] && f+=(--yes); [ "$DRY" = 1 ] && f+=(--dry-run)
   if [ "$APPS_SET" = 1 ]; then
     hdr "More HOP apps"
-    bash "$HUB_DIR/install-family.sh" "${f[@]}" --apps "$APPS" || warn "Not every app was installed (see above): $HUB_DIR/install-family.sh --add APP"
+    bash "$HUB_DIR/install-family.sh" "${f[@]}" --apps "$APPS" || warn "Not every app was installed (see above): $(q "$HUB_DIR/install-family.sh") --add APP"
   elif [ "$HUB" = new ] && [ "$YES" = 0 ] && [ "$INTERACTIVE" = 1 ]; then
     if confirm "Install other HOP apps next to $APP now? (you get a checklist)" n; then
-      bash "$HUB_DIR/install-family.sh" "${f[@]}" || warn "Not every app was installed (see above): $HUB_DIR/install-family.sh --add APP"
+      bash "$HUB_DIR/install-family.sh" "${f[@]}" || warn "Not every app was installed (see above): $(q "$HUB_DIR/install-family.sh") --add APP"
     else
-      say "  ${D}Later: $HUB_DIR/install-family.sh --add APP${Z}"
+      say "  ${D}Later: $(q "$HUB_DIR/install-family.sh") --add APP${Z}"
     fi
   fi
 }
@@ -599,9 +600,9 @@ step "Warming caches" "$PHP_BIN" artisan optimize
 # Start BioHop: the web server, the queue worker and the scheduler. Stop with Ctrl+C.
 cd "\$(dirname "\$0")"
 # public/.user.ini has the upload limits; PHP-FPM reads it, the built-in server only this way.
-PHP_INI_SCAN_DIR=":\$PWD/public" $PHP_BIN artisan serve --host=127.0.0.1 --port=$PORT &
-$PHP_BIN artisan queue:work --tries=3 --sleep=3 &
-$PHP_BIN artisan schedule:work &
+PHP_INI_SCAN_DIR=":\$PWD/public" $(q "$PHP_BIN") artisan serve --host=127.0.0.1 --port=$PORT &
+$(q "$PHP_BIN") artisan queue:work --tries=3 --sleep=3 &
+$(q "$PHP_BIN") artisan schedule:work &
 trap 'kill 0' INT TERM
 wait
 START
@@ -610,14 +611,15 @@ START
 hdr "Done"
 if [ "$DRY" = 1 ]; then ok "Dry run finished: nothing was installed"; else ok "BioHop is installed in $DIR"; fi
 say ""
-say "  ${B}Start it:${Z}   cd $DIR && ./start.sh"
+say "  ${B}Start it:${Z}   cd $(q "$DIR") && ./start.sh"
+if [ "$DRY" = 0 ] && ! port_free "$PORT"; then warn "Something already runs on port $PORT. If it is the BioHop from before, stop it first (Ctrl+C where it runs, or restart its service): it still has the old settings."; fi
 say "  ${B}Open it:${Z}    $URL"
 hub_closing
 say ""
 say "  ${B}Behind nginx (your own domain):${Z} point the web root at $DIR/public, use PHP-FPM, and run these two"
 say "  in the background (a systemd service or supervisor):"
-say "    $PHP_BIN artisan queue:work --tries=3        and        $PHP_BIN artisan schedule:work"
-say "  (a cron line can take the place of schedule:work:  * * * * * cd $DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1)"
+say "    $(q "$PHP_BIN") artisan queue:work --tries=3        and        $(q "$PHP_BIN") artisan schedule:work"
+say "  (a cron line can take the place of schedule:work:  * * * * * cd $(q "$DIR" | sed 's/%/\\%/g') && $(q "$PHP_BIN") artisan schedule:run >> /dev/null 2>&1)"
 say "  Update later with ./update.sh · remove with ./uninstall.sh"
 say ""
 hub_offer_family

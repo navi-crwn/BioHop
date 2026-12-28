@@ -93,4 +93,21 @@ for m in gd intl; do
   installed; sed -i.bak "s/ $m//" "$tmp/bin/php"; again
   check "without the PHP extension $m: says so before anything is installed" "$([ "$rc" != 0 ] && is grep -q "extensions missing: $m" "$tmp/log" || echo 0)"
 done
+
+# the lines to copy work in a folder with a space
+installed; rm -rf "$tmp/my app"; mv "$tmp/app" "$tmp/my app"
+(cd "$tmp/my app" && PATH="$tmp/bin:$PATH" PHP_BIN=php HOP_SSO_SECRET='' bash ./install.sh --yes --no-star </dev/null) >"$tmp/log" 2>&1 || true
+line=$(sed -n 's/.*Start it:.*   \(cd .*\) && .*/\1/p' "$tmp/log"); cron=$(sed -n 's/.* \* \* \* \* \* \(cd .*\) && .*/\1/p' "$tmp/log")
+check "the printed cd and cron lines reach a folder with a space" "$([ "$(eval "$line"; pwd)" = "$tmp/my app" ] && [ "$(eval "$cron"; pwd)" = "$tmp/my app" ] && echo 1 || echo 0)"
+: >"$tmp/log"; for s in install.sh update.sh uninstall.sh; do grep -nE '(say|warn|bad|die) .*(cd|cp|rm -rf) \$[A-Za-z_]|(say|warn|bad|die) .*\$PHP_BIN artisan' "$root/$s" >>"$tmp/log" || true; done
+check "no script prints a folder without quotes in a command" "$([ ! -s "$tmp/log" ] && echo 1 || echo 0)"
+
+# an old BioHop that still runs is not passed over in silence
+if command -v python3 >/dev/null; then
+  installed; python3 -m http.server 18931 --bind 127.0.0.1 --directory "$tmp/hub" >/dev/null 2>&1 & old=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do (exec 3<>/dev/tcp/127.0.0.1/18931) 2>/dev/null && break; sleep 0.3; done
+  again; check "something runs on the port already: it says so" "$(is grep -q 'already runs on port 18931' "$tmp/log")"
+  kill "$old"; wait "$old" 2>/dev/null || true
+  again; check "nothing runs there: no such warning" "$([ "$rc" = 0 ] && ! grep -q 'already runs on port' "$tmp/log" && echo 1 || echo 0)"
+fi
 exit "$bad"

@@ -18,6 +18,7 @@ ok()   { printf ' %s✓%s %s\n' "$G" "$Z" "$*"; }
 warn() { printf ' %s!%s %s\n' "$Y" "$Z" "$*" >&2; }
 bad()  { printf ' %s✗%s %s\n' "$R" "$Z" "$*" >&2; }
 die()  { bad "$*"; exit 1; }
+q()    { local w o=''; for w in "$@"; do o="$o${o:+ }$(printf '%q' "$w")"; done; printf '%s' "$o"; }   # words of a command to copy: a folder can have a space
 have() { command -v "$1" >/dev/null 2>&1; }
 # PHP_BIN: the interpreter for php, artisan and composer. Set it in the environment to override;
 # otherwise php8.3 when it is installed (the version production runs), else php.
@@ -134,7 +135,7 @@ star_prompt() {
 }
 
 # Run a step, show it, stop with a clear message when it fails.
-step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $*"; return 0; fi; "$@" || die "Step failed: $msg"; }
+step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $(q "$@")"; return 0; fi; "$@" || die "Step failed: $msg"; }
 
 common_usage() {
 cat <<USAGE
@@ -165,9 +166,9 @@ hop_leave_hub() {
     done
   fi
   if [ -n "$hd" ] && [ -f "$hd/artisan" ]; then
-    if [ "$DRY" = 1 ]; then say "   (dry run) cd $hd && $php artisan hop:app-remove $HOP_SLUG"
+    if [ "$DRY" = 1 ]; then say "   (dry run) cd $(q "$hd") && $(q "$php") artisan hop:app-remove $HOP_SLUG"
     elif (cd "$hd" && "$php" artisan hop:app-remove "$HOP_SLUG" >/dev/null 2>&1); then ok "Taken off the hub in $hd: its launcher and start-all.sh no longer list $APP"
-    else warn "Could not take $APP off the hub in $hd. There, run:  php artisan hop:app-remove $HOP_SLUG"; fi
+    else warn "Could not take $APP off the hub. Run:  cd $(q "$hd") && php artisan hop:app-remove $HOP_SLUG"; fi
   elif grep -qE "^$HUB_KEY=.+" .env 2>/dev/null; then
     say "  At the hub ($(get_env .env "$HUB_KEY")), take $APP off the list: Admin → Apps → Turn off, or there:  php artisan hop:app-remove $HOP_SLUG"
   fi
@@ -191,9 +192,15 @@ cd "$SELF_DIR"
 hdr "Uninstalling BioHop from $SELF_DIR"
 
 DBF="$(get_env .env DB_DATABASE 2>/dev/null || true)"
+# The SQLite file inside this folder ('' when it is somewhere else, or on a database server): it stays, whatever goes.
+DB_HERE=''
+case "$(get_env .env DB_CONNECTION 2>/dev/null || true)" in
+  sqlite) case "$DBF" in "$SELF_DIR"/*) DB_HERE="${DBF#"$SELF_DIR"/}" ;; /*) ;; ?*) DB_HERE="${DBF#./}" ;; esac; [ -n "$DBF" ] || DB_HERE=database/database.sqlite ;;
+esac
+[ -f "$DB_HERE" ] || DB_HERE=''
 say "  Will remove:     vendor/  node_modules/  public/build  public/storage (link)  start.sh  cached files"
 if [ "$PURGE" = 1 ]; then
-  say "  ${R}Will also delete your data:${Z}  .env and its copies  storage/ (uploads, logs)  backups/"
+  say "  ${R}Will also delete your data:${Z}  .env and its copies  storage/ (uploads, logs, sessions)  backups/ (the copies update.sh made)"
   say "  Will keep:       the database${DBF:+ ($DBF)}. It is the hub's too; the tables of BioHop stay in it, unused."
 else
   say "  Will keep:       .env  database  uploads  logs  (run with --purge to remove them too)"
@@ -206,23 +213,32 @@ if [ "$PURGE" = 1 ] && [ "$YES" = 0 ]; then
 fi
 
 hop_leave_hub
-rm_() { for p in "$@"; do if [ -e "$p" ] || [ -L "$p" ]; then if [ "$DRY" = 1 ]; then say "   (dry run) rm -rf $p"; else rm -rf "$p" && ok "Removed $p"; fi; fi; done; }
+rm_() { for p in "$@"; do if [ -e "$p" ] || [ -L "$p" ]; then if [ "$DRY" = 1 ]; then say "   (dry run) rm -rf $(q "$p")"; else rm -rf "$p" && ok "Removed $p"; fi; fi; done; }
 [ "$DRY" = 1 ] || "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 rm_ vendor node_modules public/build public/hot public/storage start.sh bootstrap/cache/*.php
 if [ "$PURGE" = 1 ]; then
-  rm_ .env .env.backup-* backups
+  rm_ .env .env.backup-*
+  # Only the copies update.sh and install.sh made; a file of your own in backups/ stays, and so does the folder then.
+  rm_ backups/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].*
+  if [ "$DRY" = 0 ] && [ -d backups ]; then rmdir backups 2>/dev/null && ok "Removed backups" || say "  Kept in backups/: $(ls -A backups | tr '\n' ' ')"; fi
   # The .gitignore files in these folders belong to the program: without them update.sh sees a changed copy and stops.
   for d in storage/app storage/logs storage/framework/sessions storage/framework/cache; do
     [ -d "$d" ] || continue
+    if [ -L "$d" ]; then warn "$d is a link to $(readlink "$d"): the files there stay. Remove them yourself."; continue; fi
+    find "$d" -mindepth 1 -type l | while IFS= read -r l; do warn "$l is a link to $(readlink "$l"): the files there stay. Remove them yourself."; done
     if [ "$DRY" = 1 ]; then say "   (dry run) empty $d"; continue; fi
-    find "$d" -mindepth 1 ! -type d ! -name .gitignore -exec rm -f {} +
+    find "$d" -mindepth 1 ! -type d ! -name .gitignore ! -path "$(printf '%s' "${DB_HERE:-/}" | sed 's/[][*?\\]/\\&/g')*" -exec rm -f {} +
     find "$d" -mindepth 1 -depth -type d -exec rmdir {} + 2>/dev/null || true
     ok "Emptied $d"
   done
 fi
 hdr "Done"
 if [ "$DRY" = 1 ]; then ok "Dry run finished: nothing was removed"; else ok "BioHop was removed from this folder."; fi
-say "  The folder itself ($SELF_DIR) is still here: delete it yourself when you are sure:  rm -rf $SELF_DIR"
+if [ -n "$DB_HERE" ]; then
+  say "  The folder itself ($SELF_DIR) is still here, and the database is in it ($DB_HERE). It is the hub's too: do not delete the folder before you have moved it."
+else
+  say "  The folder itself ($SELF_DIR) is still here: delete it yourself when you are sure:  rm -rf $(q "$SELF_DIR")"
+fi
 say "  Services you created by hand (systemd, supervisor, nginx, cron lines) are not touched: remove those yourself."
 
 }
