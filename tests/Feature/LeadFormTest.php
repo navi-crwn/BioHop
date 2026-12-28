@@ -57,3 +57,15 @@ test('old entries are pruned by the days the owner chose', function () {
     $this->artisan('privacy:prune')->expectsOutputToContain('form entries: 1')->assertSuccessful();
     expect(BioLead::pluck('email')->all())->toBe(['new@example.com']);
 });
+
+it('shows what is still missing in the text colour of the block and in the language of the visitor', function () {
+    $page = BioPage::create(['user_id' => User::factory()->create()->id, 'slug' => 'lightform', 'title' => 'Light', 'is_published' => true]);
+    $form = BioLink::create(['bio_page_id' => $page->id, 'type' => 'form', 'title' => 'Join', 'order' => 0, 'is_active' => true, 'settings' => ['ask_name' => true, 'ask_email' => true]]);
+
+    $html = $this->withUnencryptedCookie('hop_lang', 'de')->followingRedirects()->from('/b/lightform')
+        ->post('/b/form/'.$form->public_id, ['email' => 'abc'])->assertOk()->getContent();
+    preg_match_all('#<p([^>]*) role="alert">([^<]*)</p>#', $html, $m);
+
+    expect($m[2])->toContain(e('Fülle das Feld „Name“ aus.'))->and(count($m[2]))->toBe(3)
+        ->and(implode(' ', $m[1]))->not->toContain('color');
+});
