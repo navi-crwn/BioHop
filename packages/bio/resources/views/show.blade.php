@@ -1176,7 +1176,7 @@
                                         @if(isset($ff['phone']))<input type="tel" name="phone" value="{{ old('phone') }}" required maxlength="30" autocomplete="tel" placeholder="{{ __('Your WhatsApp number') }}" aria-label="{{ __('Your WhatsApp number') }}" class="bio-form-input">@endif
                                         <label class="flex items-start gap-2 text-xs opacity-90"><input type="checkbox" name="consent" value="1" required class="mt-0.5"><span>{{ $consentText }}</span></label>
                                         <x-turnstile />
-                                        @foreach($errs->all() as $e)<p class="text-xs" style="color:#fecaca" role="alert">{{ $e }}</p>@endforeach
+                                        @foreach($errs->all() as $e)<p class="text-xs font-semibold" role="alert">{{ $e }}</p>@endforeach
                                         <button type="submit" class="bio-form-btn"><span x-show="!waiting">{{ trim((string) ($link->settings['button'] ?? '')) ?: __('Send') }}</span><span x-cloak x-show="waiting">{{ __('Checking…') }}</span></button>
                                     </form>
                                 @endif

@@ -9,6 +9,10 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Forms, every language.** The message under a field you still have to fix is now in your language and calls the field what the page calls it, for example "Page address" instead of "slug". This covers new pages, imports, reports, the forms on your page and what the editor refuses to save. These messages were in English in all nine languages.
 - **A file that is too large.** An upload larger than the server takes now says so in your language, in the editor and on other forms. Before, it was an English error.
 
+### Fixed
+
+- **Forms on your page.** What a visitor still has to fix is shown in the text colour of the block. It was pale pink, which nobody could read on a light block.
+
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 
 The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.
@@ -69,6 +73,7 @@ The setup wizard ends with colours and themes, and video, spacer and divider blo
 
 - **Bio pages, search engines.** A new bio page is no longer offered to search engines at first. Its owner turns it on with the "Search engine indexing" switch in Settings, under Search & sharing. Pages that already exist keep the setting they have, so pages that are on Google stay there. A copy of a page counts as a new page and starts switched off. Reason: empty or purely promotional pages should not lower how much Google trusts the rest of hel.ink, and the owner of a page should choose to be found.
 - **Editor, search engine switch.** The switch moved from Privacy to Search & sharing, next to the search title and description, and has a short explanation in all nine languages. Reason: that is where people look for it.
+
 
 ## [1.5.1] - 2026-11-16 - One address per bio page, thin pages out of search
 
