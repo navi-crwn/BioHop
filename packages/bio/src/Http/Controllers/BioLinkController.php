@@ -3,9 +3,9 @@
 namespace Hop\Bio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\AbuseFlag;
 use App\Support\BioLimits;
 use App\Support\CssValue;
+use App\Support\Moderation;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
@@ -96,6 +96,14 @@ class BioLinkController extends Controller
     {
         return ['required_with:settings.images', 'string', 'max:500', fn ($attribute, $value, $fail) => preg_match('#^(/?storage/bio-images/[A-Za-z0-9._-]+|https://[^\s\'"()<>]+)$#', (string) $value)
             || (PixelHopMedia::enabled() && PixelHopMedia::isFileUrl($value)) ? null : $fail('validation.regex')->translate()];
+    }
+
+    /** A block a moderator switched off cannot be shown again, and neither can its address in another block: says why. */
+    private function assertAllowed(BioLink $link, BioPage $bioPage): void
+    {
+        if ($link->is_active && (! $link->exists || $link->isDirty(['is_active', ...BioLink::ADDRESS_COLUMNS])) && $reason = Moderation::refusal($link, $bioPage->user_id)) {
+            throw ValidationException::withMessages([$link->isDirty('url') && $link->url ? 'url' : 'is_active' => $reason]);
+        }
     }
 
     private function touchPage(BioPage $bioPage): string
@@ -300,7 +308,7 @@ class BioLinkController extends Controller
             'code' => 'Code Block',
         ];
         $title = $validated['title'] ?? ($defaultTitles[$validated['type']] ?? null);
-        $link = $bioPage->links()->create([
+        $link = $bioPage->links()->make([
             'type' => $validated['type'],
             'title' => $title,
             'url' => $validated['url'] ?? null,
@@ -332,7 +340,8 @@ class BioLinkController extends Controller
             'faq_items' => $validated['faq_items'] ?? null,
             'html_content' => $validated['html_content'] ?? null,
         ]);
-
+        $this->assertAllowed($link, $bioPage);
+        $link->save();
         $this->warmFeed($link);
 
         return response()->json([
@@ -439,9 +448,6 @@ class BioLinkController extends Controller
         $this->assertSafe($validated);
         $this->assertOwnMedia($validated, $bioLink);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
-        if (! empty($validated['is_active']) && ! $bioLink->is_active && AbuseFlag::locks('bio_link', $bioLink->id)) {
-            throw ValidationException::withMessages(['is_active' => 'This block was disabled by moderation.']);
-        }
         // Ensure boolean fields are not null
         if (array_key_exists('btn_icon_invert', $validated) && is_null($validated['btn_icon_invert'])) {
             $validated['btn_icon_invert'] = false;
@@ -449,7 +455,9 @@ class BioLinkController extends Controller
         if (array_key_exists('is_active', $validated) && is_null($validated['is_active'])) {
             $validated['is_active'] = true;
         }
-        $bioLink->update($validated);
+        $bioLink->fill($validated);
+        $this->assertAllowed($bioLink, $bioPage);
+        $bioLink->save();
         $this->warmFeed($bioLink);
 
         return response()->json([
@@ -602,8 +610,8 @@ class BioLinkController extends Controller
     {
         $this->authorize('update', $bioPage);
         BioRevisions::maybeSnapshot($bioPage);
-        if (! $bioLink->is_active && AbuseFlag::locks('bio_link', $bioLink->id)) {
-            return response()->json(['success' => false, 'message' => 'This block was disabled by moderation.'], 422);
+        if (! $bioLink->is_active && $reason = Moderation::refusal($bioLink, $bioPage->user_id)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
         }
         $bioLink->update([
             'is_active' => ! $bioLink->is_active,

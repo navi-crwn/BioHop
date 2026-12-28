@@ -2,12 +2,14 @@
 
 namespace Hop\Bio\Models;
 
+use App\Support\Moderation;
 use Carbon\CarbonInterface;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\FeedReader;
 use Hop\Bio\Support\PayBlock;
 use Hop\Safety\DeepLink;
 use Hop\Safety\DeepLinks;
+use Hop\Safety\SafeContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,6 +77,13 @@ class BioLink extends Model
     {
         // Unguessable id for public click URLs (never expose the sequential id).
         static::creating(fn (BioLink $link) => $link->public_id ??= Str::random(12));
+        // What a moderator switched off stays off, whichever way the save came (editor, Manage page, version, import, copy).
+        static::saving(function (BioLink $link) {
+            if ($link->is_active && ! Moderation::isActing() && (! $link->exists || $link->isDirty(['is_active', ...self::ADDRESS_COLUMNS]))
+                && Moderation::refusal($link) !== null) {
+                $link->is_active = false;
+            }
+        });
         // A block that appears, changes (not its click counter) or goes purges its page at the edge.
         static::saved(function (BioLink $link) {
             if ($link->wasRecentlyCreated || Arr::except($link->getChanges(), ['click_count']) !== []) {
@@ -87,6 +96,54 @@ class BioLink extends Model
     public function bioPage(): BelongsTo
     {
         return $this->belongsTo(BioPage::class);
+    }
+
+    /** The columns that can hold an address a visitor is sent to. */
+    public const ADDRESS_COLUMNS = ['url', 'embed_url', 'settings', 'content', 'html_content'];
+
+    /**
+     * Every address this block can send a visitor to, by the field that holds it. The checks on save, abuse:scan and
+     * App\Support\Moderation all read this list: a new kind of address belongs here and nowhere else.
+     *
+     * @return array<string, string>
+     */
+    public function destinations(): array
+    {
+        return self::destinationsOf($this->only(['type', ...self::ADDRESS_COLUMNS]));
+    }
+
+    /**
+     * The same for a block that is not a model: a request on its way in, or a block inside a saved version.
+     *
+     * @return array<string, string>
+     */
+    public static function destinationsOf(array $block): array
+    {
+        $settings = is_array($block['settings'] ?? null) ? $block['settings'] : [];
+        $out = ['url' => $block['url'] ?? null, 'embed_url' => $block['embed_url'] ?? null];
+        foreach (['ios', 'android', 'web'] as $key) {
+            $out["settings.{$key}"] = $settings[$key] ?? null;
+        }
+        foreach (['rules', 'variants'] as $list) {
+            foreach (is_array($settings[$list] ?? null) ? $settings[$list] : [] as $i => $row) {
+                $out["settings.{$list}.{$i}.url"] = is_array($row) ? ($row['url'] ?? null) : null;
+            }
+        }
+        // Links written inside a text or HTML block, as the page prints them. A code block shows its content as plain text.
+        foreach (($block['type'] ?? null) === 'code' ? [] : ['content', 'html_content'] as $field) {
+            $html = is_string($block[$field] ?? null) ? $block[$field] : '';
+            // the page decodes a text block before it prints it, so a link typed as &lt;a href…&gt; is a link too
+            $html = $field === 'content' ? html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $html;
+            if (stripos($html, 'href') !== false && preg_match_all('/\shref="([^"]*)"/i', SafeContent::html($html), $m)) {
+                foreach (array_values(array_unique($m[1])) as $i => $href) {
+                    $href = html_entity_decode($href, ENT_QUOTES | ENT_HTML5);
+                    $out["{$field}.link{$i}"] = str_starts_with($href, '//') ? 'https:'.$href : $href;
+                }
+            }
+        }
+
+        // an uploaded file (/storage/…) is not an address elsewhere
+        return array_filter(array_map(fn ($url) => is_scalar($url) ? trim((string) $url) : '', $out), fn ($url) => $url !== '' && ! SafeContent::isSitePath($url));
     }
 
     public function leads(): HasMany

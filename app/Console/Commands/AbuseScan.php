@@ -6,6 +6,7 @@ use App\Bio\SafetyAdapter;
 use App\Helpers\SocialUrlHelper;
 use App\Models\AbuseFlag;
 use App\Models\User;
+use App\Support\Moderation;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Console\Command;
@@ -215,6 +216,9 @@ class AbuseScan extends Command
                         continue;
                     }
                     $subject->delete();
+                    if ($subject instanceof BioLink) {
+                        Moderation::dropFromVersions($subject);
+                    }
                     $flag->update(['action' => AbuseFlag::ACTION_PURGED]);
                 }
             });

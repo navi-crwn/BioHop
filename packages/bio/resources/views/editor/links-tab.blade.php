@@ -65,6 +65,7 @@
                             <!-- Block Content -->
                             <div class="block-content">
                                 <div class="text-sm font-medium editor-text flex items-center gap-1 min-w-0"><span class="truncate" x-text="getBlockDisplayTitle(item)"></span><span x-show="scheduleState(item)" class="be-chip shrink-0" :class="scheduleState(item)" x-text="scheduleState(item) === 'scheduled' ? 'Scheduled' : 'Expired'"></span></div>
+                                <p x-show="heldReason(item)" x-cloak class="be-held" x-text="heldReason(item)"></p>
                                 <template x-if="item.type === 'collection'">
                                     <div>
                                     <div class="text-xs editor-text-muted truncate">
@@ -85,8 +86,8 @@
                             <!-- Block Actions -->
                             <div class="block-actions">
                                 <!-- Visibility Toggle -->
-                                <label class="toggle-switch">
-                                    <input type="checkbox" :checked="item.is_active" @change="toggleBlock(idx)" :aria-label="'Show ' + getBlockDisplayTitle(item) + ' on page'">
+                                <label class="toggle-switch" :class="{ 'is-locked': heldReason(item) }">
+                                    <input type="checkbox" :checked="item.is_active" :disabled="!!heldReason(item)" @change="toggleBlock(idx)" :aria-label="'Show ' + getBlockDisplayTitle(item) + ' on page'">
                                     <span class="toggle-slider"></span>
                                 </label>
                                 <!-- Out of the collection (members) / close the group with a divider (collections) -->

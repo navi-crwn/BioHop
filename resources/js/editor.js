@@ -190,6 +190,8 @@ window.bioEditorV2 = function() {
         platforms: PLATFORMS,
         bioPage: CONFIG.bioPage,
         blocks: CONFIG.blocks,
+        // What a moderator decided about this page and its blocks: { page, mark, markText, blocks: { id: reason } }.
+        moderation: CONFIG.moderation || { page: null, mark: 'none', markText: null, blocks: {} },
         archived: CONFIG.archived || [],
         selectMode: false,
         selectedIds: [],
@@ -1203,7 +1205,10 @@ window.bioEditorV2 = function() {
             }
             this.editingBlock = null;
         },
+        // Why a block is off and cannot be switched on by its owner; null when nothing stands on it.
+        heldReason(block) { return (block && this.moderation.blocks[block.id]) || null; },
         toggleBlock(index) {
+            if (this.heldReason(this.blocks[index])) return;
             this.blocks[index].is_active = !this.blocks[index].is_active;
             this.markBlockDirty(this.blocks[index].id);
         },
@@ -2144,7 +2149,7 @@ window.bioEditorV2 = function() {
         toggleSelected(id) { this.selectedIds = this.selectedIds.includes(id) ? this.selectedIds.filter(x => x !== id) : [...this.selectedIds, id]; },
         selectAllBlocks() { this.selectedIds = this.selectedIds.length === this.blocks.length ? [] : this.blocks.map(b => b.id); },
         bulkSetActive(on) {
-            this.blocks.forEach(b => { if (this.selectedIds.includes(b.id) && b.is_active !== on) { b.is_active = on; this.markBlockDirty(b.id); } });
+            this.blocks.forEach(b => { if (this.selectedIds.includes(b.id) && b.is_active !== on && !(on && this.heldReason(b))) { b.is_active = on; this.markBlockDirty(b.id); } });
             this.selectedIds = [];
         },
         async bulkDelete(event) {

@@ -4,6 +4,7 @@ namespace Hop\Bio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
+use App\Models\AbuseFlag;
 use App\Services\TurnstileService;
 use App\Support\ClientNetwork;
 use App\Support\QrPng;
@@ -73,8 +74,10 @@ class PublicBioController extends Controller
             return response()->view('bio::not-found', ['slug' => $slug], 404);
         }
         if (! $this->isVisible($bioPage)) {
-            // The owner can send visitors of an unpublished page somewhere else (a real address, checked on save).
-            if ($bioPage->fallback_url && $bioPage->is_published === false && ! $bioPage->user?->isSuspended() && ! $request->attributes->get('hop.embed')) {
+            // The owner can send visitors of an unpublished page somewhere else (a real address, checked on save). A page a
+            // moderator took down sends nobody anywhere.
+            if ($bioPage->fallback_url && $bioPage->is_published === false && ! $bioPage->user?->isSuspended() && ! $request->attributes->get('hop.embed')
+                && ! AbuseFlag::locks('bio_page', $bioPage->id)) {
                 return redirect()->away(SafeContent::url($bioPage->fallback_url))->header('Referrer-Policy', 'strict-origin-when-cross-origin');
             }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AbuseFlag;
 use App\Support\BioLimits;
 use App\Support\CssValue;
+use App\Support\Moderation;
 use App\Support\Reminders;
 use App\Support\ReservedSlugs;
 use Carbon\Carbon;
@@ -46,11 +47,9 @@ class BioPageController extends Controller
             && Reminders::hidden((int) auth()->id(), 'setup-checklist', $checklist['done'] >= count($checklist['items']));
 
         // Pages a moderator switched off: no Duplicate button (the copy would escape the lock) and the right badge.
-        $lockedIds = AbuseFlag::where('subject_type', 'bio_page')->whereIn('subject_id', $bioPages->pluck('id'))
-            ->where('action', AbuseFlag::ACTION_DISABLED)->where('status', '!=', AbuseFlag::STATUS_DISMISSED)
-            ->pluck('subject_id')->map(fn ($id) => (int) $id)->all();
+        $moderation = $bioPages->mapWithKeys(fn (BioPage $page) => [$page->id => Moderation::forOwner($page)])->all();
 
-        return view('bio::index', compact('bioPages', 'checklistHidden', 'lockedIds') + $home);
+        return view('bio::index', compact('bioPages', 'checklistHidden', 'moderation') + $home);
     }
 
     /**
@@ -191,7 +190,7 @@ class BioPageController extends Controller
             if (! preg_match('#^https?://#i', $url)) {
                 $url = 'https://'.$url;
             }
-            if ($reason = $safety->rejectionReason($url)) {
+            if ($reason = $safety->rejectionReason($url) ?? Moderation::refusal(new BioLink(['type' => 'link', 'url' => $url]), auth()->id())) {
                 throw ValidationException::withMessages(["links.{$i}" => $reason]);
             }
             $brand = self::brandForUrl($url, $brands);
@@ -290,7 +289,8 @@ class BioPageController extends Controller
         $order = 0;
         $skipped = 0;
         $make = function (array $link, string $type) use ($bioPage, $safety, $brands, &$order, &$skipped) {
-            if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url']))) {
+            if ($link['url'] && (NoteKeys::holds($link['url']) || $safety->rejectionReason($link['url'])
+                || Moderation::holdsAddress((int) $bioPage->user_id, [$link['url']]))) {
                 $skipped++;
 
                 return;
@@ -493,6 +493,25 @@ class BioPageController extends Controller
         }
     }
 
+    /** The owner may raise the content warning a moderator set, not lower it. */
+    private function assertKeepsMark(array $data, BioPage $page): void
+    {
+        if (! array_key_exists('content_warning', $data) && ! array_key_exists('is_adult_content', $data)) {
+            return;
+        }
+        $wanted = array_key_exists('content_warning', $data) ? ($data['content_warning'] ?? 'none') : (empty($data['is_adult_content']) ? 'none' : 'adult');
+        $mark = Moderation::markLevel($page->id);
+        if (Moderation::isLower($wanted, $mark)) {
+            throw ValidationException::withMessages(['content_warning' => self::markMessage($mark)]);
+        }
+    }
+
+    public static function markMessage(string $mark): string
+    {
+        return ($mark === 'adult' ? __('A moderator marked this page as adult content, so you cannot lower the warning.') : __('A moderator marked this page as sensitive content, so you cannot lower the warning.'))
+            .' '.__('Contact support if you think this is a mistake.');
+    }
+
     public function store(Request $request)
     {
         if (auth()->user()->bioPages()->count() >= BioLimits::maxPages()) {
@@ -535,7 +554,7 @@ class BioPageController extends Controller
         $brands = config('brands.platforms', []);
 
         // Use the new editor view
-        return view('bio::editor.index', compact('bioPage', 'brands'));
+        return view('bio::editor.index', compact('bioPage', 'brands') + ['moderation' => Moderation::forOwner($bioPage)]);
     }
 
     public function update(Request $request, BioPage $bioPage)
@@ -643,9 +662,10 @@ class BioPageController extends Controller
         if (! empty($validated['custom_css']) && $validated['custom_css'] !== $bioPage->custom_css && ! BioLimits::allowCustomCss()) {
             throw ValidationException::withMessages(['custom_css' => __('Custom CSS is turned off on this site.')]);
         }
-        if (! empty($validated['is_published']) && ! $bioPage->is_published && AbuseFlag::locks('bio_page', $bioPage->id)) {
-            throw ValidationException::withMessages(['is_published' => 'This page was disabled by moderation. Contact support to appeal.']);
+        if (! empty($validated['is_published']) && ! $bioPage->is_published && $lock = Moderation::standingLock('bio_page', $bioPage->id)) {
+            throw ValidationException::withMessages(['is_published' => Moderation::reason($lock)]);
         }
+        $this->assertKeepsMark($validated, $bioPage);
         // The avatar path is set by uploads only; clients may clear it but not point it elsewhere, except at one of
         // the member's own pictures in PixelHop (the media picker): an https address on an allowed PixelHop host.
         if (array_key_exists('avatar_url', $validated) && $validated['avatar_url'] !== null && $validated['avatar_url'] !== $bioPage->avatar_url
@@ -863,10 +883,13 @@ class BioPageController extends Controller
         $newBioPage->title = $bioPage->title.' (Copy)';
         $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
         $newBioPage->save();
+        // The copy is under the same decisions of a moderator as the original: its mark, and its blocks that are switched off.
+        Moderation::inherit('bio_page', $bioPage->id, $newBioPage);
         foreach ($bioPage->links as $link) {
             $newLink = $link->replicate(['click_count', 'public_id']);
             $newLink->bio_page_id = $newBioPage->id;
             $newLink->save();
+            Moderation::inherit('bio_link', $link->id, $newLink);
         }
 
         return redirect()->route('bio.edit', $newBioPage)->with('success', 'Bio page duplicated successfully!')->with('bio_indexing_notice', true);
