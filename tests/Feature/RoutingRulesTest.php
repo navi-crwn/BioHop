@@ -102,5 +102,5 @@ test('rules from before the zone was stored keep their hours, and the editor say
     foreach (['Asia/Jakarta' => 200, 'Asia/Calcutta' => 200, 'Mars/Base' => 422] as $zone => $status) {
         $this->putJson("/bio/{$page->slug}/links/{$link->id}", ['settings' => ['rules_timezone' => $zone, 'rules' => []]])->assertStatus($status);
     }
-    expect($link->fresh()->rulesTimezone())->toBe('Asia/Calcutta');
+    expect($link->fresh()->rulesTimezone())->toBe('Asia/Kolkata');
 });
