@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\IpBan;
-use App\Support\VisitorHash;
+use App\Support\ClientNetwork;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -20,9 +20,7 @@ class CheckIpBan
             return $next($request);
         }
         $ip = $request->ip();
-        $ban = cache()->remember('ip-ban:'.VisitorHash::make($ip), 60, function () use ($ip) {
-            return IpBan::where('ip_address', $ip)->first();
-        });
+        $ban = cache()->remember('ip-ban:'.ClientNetwork::hash($ip), 60, fn () => IpBan::covering($ip));
         if ($ban) {
             if ($ban->isExpired()) {
                 $ban->delete();

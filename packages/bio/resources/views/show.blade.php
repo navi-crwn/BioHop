@@ -1184,7 +1184,7 @@
                         @elseif($link->type === 'poll' && $link->pollOptions())
                             @php
                                 $pOpts = $link->pollOptions();
-                                $pRes = $link->pollResults(\Hop\Bio\Models\BioPollVote::voterHash(request()->ip(), request()->userAgent()));
+                                $pRes = $link->pollResults(\Hop\Bio\Models\BioPollVote::voterHashes(request()->ip(), request()->userAgent()));
                             @endphp
                             <div id="poll-{{ $link->public_id }}" class="bio-poll w-full rounded-2xl p-4" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
                                 <div class="mb-2 text-sm font-semibold">{{ $link->title }}</div>
@@ -1194,6 +1194,7 @@
                                         @foreach($pOpts as $i => $opt)
                                             <button type="submit" name="option" value="{{ $i }}" class="bio-poll-opt">{{ $opt }}</button>
                                         @endforeach
+                                        @foreach($errors->getBag('poll_'.$link->public_id)->all() as $e)<p class="text-xs" role="alert">{{ $e }}</p>@endforeach
                                     </form>
                                 @else
                                     <ul class="grid gap-2" aria-label="{{ __('Results') }}">

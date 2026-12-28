@@ -129,6 +129,9 @@
                                     @if ($form->leads_count > 0)
                                         <a href="{{ route('bio.links.leads.csv', [$page, $form]) }}" class="btn-soft btn-sm">{{ __('Download CSV') }}</a>
                                     @endif
+                                    @if ($form->leads_count >= \Hop\Bio\Http\Controllers\PublicBioController::MAX_LEADS_PER_FORM)
+                                        <p class="w-full text-xs text-muted" role="status">{{ __('This form is full and takes no new entries. Download the entries, then delete them in the editor.') }}</p>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

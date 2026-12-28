@@ -650,6 +650,7 @@
                                         <button type="button" class="btn btn-secondary text-xs py-1 px-2" x-show="(editingBlock.leads_count ?? 0) > 0" @click="deleteLeads($event)">Delete all</button>
                                     </span>
                                 </div>
+                                <p class="text-xs text-red-600 dark:text-red-400" x-show="(editingBlock.leads_count ?? 0) >= {{ \Hop\Bio\Http\Controllers\PublicBioController::MAX_LEADS_PER_FORM }}">{{ __('This form is full and takes no new entries. Download the entries, then delete them in the editor.') }}</p>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'rss'">

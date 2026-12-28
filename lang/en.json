@@ -570,6 +570,7 @@
     "Send": "Send",
     "The security check failed. Please try again.": "The security check failed. Please try again.",
     "This form is not taking more entries right now.": "This form is not taking more entries right now.",
+    "This form is full and takes no new entries. Download the entries, then delete them in the editor.": "This form is full and takes no new entries. Download the entries, then delete them in the editor.",
     "Results": "Results",
     ":count vote|:count votes": ":count vote|:count votes",
     "Play video": "Play video",

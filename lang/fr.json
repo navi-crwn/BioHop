@@ -570,6 +570,7 @@
     "Send": "Envoyer",
     "The security check failed. Please try again.": "La vérification de sécurité a échoué. Réessayez.",
     "This form is not taking more entries right now.": "Ce formulaire n'accepte plus de réponses pour le moment.",
+    "This form is full and takes no new entries. Download the entries, then delete them in the editor.": "Ce formulaire est plein et n'accepte plus de réponses. Téléchargez les réponses, puis supprimez-les dans l'éditeur.",
     "Results": "Résultats",
     ":count vote|:count votes": ":count vote|:count votes",
     "Play video": "Lire la vidéo",

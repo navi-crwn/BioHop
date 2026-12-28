@@ -8,12 +8,13 @@ use App\Http\Controllers\Api\HopBioController;
 use App\Http\Controllers\BrandAssetController;
 use App\Services\GeoIpService;
 use App\Services\UserAgentService;
-use App\Support\VisitorHash;
+use App\Support\ClientNetwork;
 use Hop\Auth\HopEvents;
 use Hop\Bio\Contracts\GeoLookup;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Contracts\UserAgentParser;
+use Hop\Bio\Models\BioLink;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
@@ -55,9 +56,14 @@ class AppServiceProvider extends ServiceProvider
         // Defined here (not in routes) so they exist when routes are cached.
         RateLimiter::for('shorten', fn (Request $request) => $request->user()
             ? Limit::perMinute(30)->by('user:'.$request->user()->id)
-            : Limit::perMinute(10)->by(VisitorHash::make($request->ip())));
+            : Limit::perMinute(10)->by(ClientNetwork::hash($request->ip())));
         // Flood guard only: bio click limits normally just stop counting (see PublicBioController::click).
-        RateLimiter::for('bio-click', fn (Request $request) => Limit::perMinute(300)->by('bio-click:'.VisitorHash::make($request->ip())));
+        RateLimiter::for('bio-click', fn (Request $request) => Limit::perMinute(300)->by('bio-click:'.ClientNetwork::hash($request->ip())));
+        // Votes and form entries are counted per page: people behind one carrier address do not use up each other's tries on another page.
+        foreach (['bio-poll', 'bio-form'] as $name) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinutes(10, 20)->by(
+                BioLink::where('public_id', $request->route()?->originalParameter('bioLink'))->value('bio_page_id').':'.ClientNetwork::hash($request->ip())));
+        }
         // The shared tables the hub and LinkHop own exist in production; tests create them here.
         if ($this->app->runningUnitTests()) {
             $this->loadMigrationsFrom(database_path('migrations/testing'));

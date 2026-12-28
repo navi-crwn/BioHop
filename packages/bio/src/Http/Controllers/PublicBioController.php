@@ -5,6 +5,7 @@ namespace Hop\Bio\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
 use App\Services\TurnstileService;
+use App\Support\ClientNetwork;
 use App\Support\QrPng;
 use App\Support\VisitorHash;
 use Hop\Bio\Contracts\GeoLookup;
@@ -83,7 +84,7 @@ class PublicBioController extends Controller
         if ($this->needsPassword($bioPage)) {
             $sessionKey = "bio_unlocked_{$bioPage->id}";
             if ($request->isMethod('post') && $request->has('password')) {
-                $key = 'bio-password:'.$bioPage->id.':'.VisitorHash::make($request->ip());
+                $key = 'bio-password:'.$bioPage->id.':'.ClientNetwork::hash($request->ip());
                 if (RateLimiter::tooManyAttempts($key, 10)) {
                     return view('bio::password', compact('bioPage'))->withErrors(['password' => __('Too many attempts. Try again later.')]);
                 }
@@ -357,7 +358,14 @@ class PublicBioController extends Controller
         if (! is_numeric($choice) || (int) $choice < 0 || (int) $choice >= $count || ($bioLink->pollVotes()->count() >= 100000)) {
             return $back;
         }
-        if (! $request->attributes->get('hop.embed') && ! app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
+        if (! $request->attributes->get('hop.embed') && ! app(UserAgentParser::class)->parse($request->userAgent())['bot']
+            && ! $bioLink->pollVotes()->whereIn('voter_hash', BioPollVote::voterHashes($request->ip(), $request->userAgent()))->exists()) {
+            // The browser name is the visitor's to choose, so one network has a daily share: a new name is not an endless supply of votes.
+            $key = 'bio-poll-day:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
+            if (RateLimiter::tooManyAttempts($key, self::DAILY_VOTES_PER_NETWORK)) {
+                return $back->withErrors(['poll' => __('Too many attempts. Try again later.')], 'poll_'.$bioLink->public_id);
+            }
+            RateLimiter::hit($key, 86400);
             try {
                 $bioLink->pollVotes()->create(['option_index' => (int) $choice, 'voter_hash' => BioPollVote::voterHash($request->ip(), $request->userAgent())]);
             } catch (UniqueConstraintViolationException) {
@@ -372,6 +380,14 @@ class PublicBioController extends Controller
     public const SOURCES = ['qr', 'nfc', 'pwa'];
 
     public const MAX_LEADS_PER_FORM = 5000;
+
+    /**
+     * What one network can add in a day to one poll and to one form. Phones on one carrier share an address, so these leave
+     * room for them. At 50 a day and the usual 90 days of keeping entries, one address cannot fill a form (MAX_LEADS_PER_FORM).
+     */
+    public const DAILY_VOTES_PER_NETWORK = 100;
+
+    public const DAILY_LEADS_PER_NETWORK = 50;
 
     /** POST /b/form/{public_id}: stores one entry of a form block, then goes back to the page with a thank-you. */
     public function submitForm(Request $request, BioLink $bioLink, TurnstileService $turnstile)
@@ -388,7 +404,7 @@ class PublicBioController extends Controller
         if ($request->filled('website')) {
             return $back->with('form_sent', $bioLink->public_id);
         }
-        $key = 'bio-form:'.$bioLink->id.':'.VisitorHash::make($request->ip());
+        $key = 'bio-form:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id);
         }
@@ -407,6 +423,10 @@ class PublicBioController extends Controller
         if ($validator->fails()) {
             return $back->withErrors($validator, 'form_'.$bioLink->public_id)->withInput();
         }
+        $day = 'bio-form-day:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
+        if (RateLimiter::tooManyAttempts($day, self::DAILY_LEADS_PER_NETWORK)) {
+            return $back->withErrors(['form' => __('Too many attempts. Try again later.')], 'form_'.$bioLink->public_id);
+        }
         if ($bioLink->leads()->count() >= self::MAX_LEADS_PER_FORM) {
             return $back->withErrors(['form' => __('This form is not taking more entries right now.')], 'form_'.$bioLink->public_id);
         }
@@ -417,6 +437,7 @@ class PublicBioController extends Controller
             'phone' => isset($fields['phone']) ? ($data['phone'] ?? null) : null,
             'ip_hash' => VisitorHash::make($request->ip()),
         ]);
+        RateLimiter::hit($day, 86400);
         Webhooks::leadCreated($bioLink, $lead);
 
         return $back->with('form_sent', $bioLink->public_id);
@@ -436,7 +457,7 @@ class PublicBioController extends Controller
         if ($pin === '' || ! $bioLink->is_active || ! $this->isVisible($bioLink->bioPage)) {
             abort(404);
         }
-        $key = 'bio-link-pin:'.$bioLink->id.':'.VisitorHash::make($request->ip());
+        $key = 'bio-link-pin:'.$bioLink->id.':'.ClientNetwork::hash($request->ip());
         if (RateLimiter::tooManyAttempts($key, 10)) {
             return response()->view('bio::link-pin', compact('bioLink'))->withErrors(['pin' => __('Too many attempts. Try again later.')]);
         }

@@ -137,8 +137,11 @@ class BioLink extends Model
         return $this->hasMany(BioPollVote::class);
     }
 
-    /** @return array{counts:array<int,int>, total:int, voted:?int} votes per option and what this visitor chose (null: not voted) */
-    public function pollResults(?string $voterHash = null): array
+    /**
+     * @param  string|list<string>|null  $voterHash  see BioPollVote::voterHashes()
+     * @return array{counts:array<int,int>, total:int, voted:?int} votes per option and what this visitor chose (null: not voted)
+     */
+    public function pollResults(string|array|null $voterHash = null): array
     {
         $options = $this->pollOptions();
         $counts = array_fill(0, count($options), 0);
@@ -147,7 +150,7 @@ class BioLink extends Model
                 $counts[$i] = (int) $n;
             }
         }
-        $voted = $voterHash ? $this->pollVotes()->where('voter_hash', $voterHash)->value('option_index') : null;
+        $voted = $voterHash ? $this->pollVotes()->whereIn('voter_hash', (array) $voterHash)->value('option_index') : null;
 
         return ['counts' => $counts, 'total' => array_sum($counts), 'voted' => $voted === null ? null : (int) $voted];
     }

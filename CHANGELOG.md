@@ -4,6 +4,12 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
+### Fixed
+
+- **Limits and bans on IPv6.** Password tries, form entries, abuse reports and bans now count a whole IPv6 connection (its /64). Before, one connection could use a new address for every try. Bans that already exist cover the connection they were made for. Nothing changes for IPv4.
+- **Editor, imports and lookups.** Moving blocks around, fetching a product and importing a page each have their own limit now. They shared one counter, so sorting your blocks could stop an import with "Too many requests".
+- **Polls and forms.** Votes and entries are counted per page, so a busy page no longer uses up a visitor's tries on another one. One network can add at most 100 votes to a poll and 50 entries to a form in a day. Until now a visitor could vote again and again by changing the name of the browser, and one address could fill a form in a week. A full form says so on the Manage page and in the editor.
+
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 
 The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.

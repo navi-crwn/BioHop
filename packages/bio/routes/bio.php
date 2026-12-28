@@ -21,8 +21,8 @@ Route::middleware(['web', 'ip.ban'])->prefix('b')->name('bio.public.')->group(fu
     Route::get('/{slug}/qr', [PublicBioController::class, 'qr'])->name('qr');
     Route::get('/{slug}/manifest.webmanifest', [PublicBioController::class, 'manifest'])->name('manifest');
     Route::get('/click/{bioLink:public_id}', [PublicBioController::class, 'click'])->middleware('throttle:bio-click')->name('click');
-    Route::post('/poll/{bioLink:public_id}', [PublicBioController::class, 'vote'])->middleware('throttle:20,10')->name('poll');
-    Route::post('/form/{bioLink:public_id}', [PublicBioController::class, 'submitForm'])->middleware('throttle:20,10')->name('form');
+    Route::post('/poll/{bioLink:public_id}', [PublicBioController::class, 'vote'])->middleware('throttle:bio-poll')->name('poll');
+    Route::post('/form/{bioLink:public_id}', [PublicBioController::class, 'submitForm'])->middleware('throttle:bio-form')->name('form');
     Route::post('/click/{bioLink:public_id}/pin', [PublicBioController::class, 'pin'])->middleware('throttle:bio-click')->name('click.pin');
     // Anything else after a page's address (hel.ink/b/kopi/x) is not that page: a plain "Page not found", never the page
     // itself and never an error page. Registered last, so /qr, /manifest.webmanifest and the routes above still match.
@@ -38,6 +38,7 @@ Route::post('/b/{slug}/view', [PublicBioController::class, 'view'])
     ->middleware([EncryptCookies::class, 'ip.ban', 'throttle:bio-click'])
     ->name('bio.public.view');
 
+// The third part of throttle:N,M,name is the counter: without a name every such route of one person shares one counter.
 // The editor, for signed-in members. `hop.auth` (hop/auth) sends guests through the hub (HOP ID);
 // `verified` needs a verified email, which the hub handles (route verification.notice points there).
 Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->prefix('bio')->name('bio.')->group(function () {
@@ -50,12 +51,12 @@ Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->pref
     Route::get('/import', [BioPageController::class, 'importForm'])->name('import');
     // Prices, stock and goal figures of all the member's pages in one place; polls and forms to read.
     Route::get('/manage', [BioManageController::class, 'index'])->name('manage');
-    Route::patch('/manage/{bioLink}', [BioManageController::class, 'update'])->middleware(['verified', 'throttle:120,1'])->name('manage.update');
+    Route::patch('/manage/{bioLink}', [BioManageController::class, 'update'])->middleware(['verified', 'throttle:120,1,bio-manage'])->name('manage.update');
     // The member's own PixelHop pictures for the "Choose from PixelHop" picker, fetched server to server
     // (BIO_PIXELHOP_PICKER; 404 while it is off).
-    Route::get('/media/pixelhop', [BioMediaController::class, 'pixelhop'])->middleware('throttle:60,1')->name('media.pixelhop');
-    Route::get('/media/notehop', [BioMediaController::class, 'notehop'])->middleware('throttle:60,1')->name('media.notehop');
-    Route::post('/import', [BioPageController::class, 'import'])->middleware(['verified', 'throttle:6,1'])->name('import.store');
+    Route::get('/media/pixelhop', [BioMediaController::class, 'pixelhop'])->middleware('throttle:60,1,bio-pixelhop')->name('media.pixelhop');
+    Route::get('/media/notehop', [BioMediaController::class, 'notehop'])->middleware('throttle:60,1,bio-notehop')->name('media.notehop');
+    Route::post('/import', [BioPageController::class, 'import'])->middleware(['verified', 'throttle:6,1,bio-import'])->name('import.store');
     Route::get('/{bioPage}/edit', [BioPageController::class, 'edit'])->name('edit');
     Route::put('/{bioPage}', [BioPageController::class, 'update'])->middleware('verified')->name('update');
     Route::delete('/{bioPage}', [BioPageController::class, 'destroy'])->name('destroy');
@@ -77,9 +78,9 @@ Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->pref
     // Webhook for form entries: deliveries must belong to {bioPage}
     Route::prefix('{bioPage}/webhook')->name('webhook.')->scopeBindings()->group(function () {
         Route::get('/', [BioWebhookController::class, 'index'])->name('index');
-        Route::post('/test', [BioWebhookController::class, 'test'])->middleware(['verified', 'throttle:10,1'])->name('test');
+        Route::post('/test', [BioWebhookController::class, 'test'])->middleware(['verified', 'throttle:10,1,bio-webhook-test'])->name('test');
         Route::post('/secret', [BioWebhookController::class, 'rotate'])->middleware('verified')->name('rotate');
-        Route::post('/{delivery}/resend', [BioWebhookController::class, 'resend'])->middleware(['verified', 'throttle:20,1'])->name('resend');
+        Route::post('/{delivery}/resend', [BioWebhookController::class, 'resend'])->middleware(['verified', 'throttle:20,1,bio-webhook-resend'])->name('resend');
     });
     // Short links for blocks, through the ShortlinkCreator contract (BioHop: LinkHop's API with the member's token).
     Route::get('/links/search', [BioShortlinkController::class, 'search'])->name('links.search');
@@ -91,9 +92,9 @@ Route::middleware(['web', 'ip.ban', 'hop.auth', UploadStorageGate::class])->pref
         Route::post('/', [BioLinkController::class, 'store'])->middleware('verified')->name('store');
         Route::put('/{bioLink}', [BioLinkController::class, 'update'])->middleware('verified')->name('update');
         Route::delete('/{bioLink}', [BioLinkController::class, 'destroy'])->name('destroy');
-        Route::post('/app-hint', [BioLinkController::class, 'appHint'])->middleware('throttle:60,1')->name('app-hint');
-        Route::post('/fetch-meta', [BioLinkController::class, 'fetchMeta'])->middleware(['verified', 'throttle:20,1'])->name('fetch-meta');
-        Route::post('/reorder', [BioLinkController::class, 'reorder'])->middleware(['verified', 'throttle:60,1'])->name('reorder');
+        Route::post('/app-hint', [BioLinkController::class, 'appHint'])->middleware('throttle:60,1,bio-app-hint')->name('app-hint');
+        Route::post('/fetch-meta', [BioLinkController::class, 'fetchMeta'])->middleware(['verified', 'throttle:20,1,bio-fetch-meta'])->name('fetch-meta');
+        Route::post('/reorder', [BioLinkController::class, 'reorder'])->middleware(['verified', 'throttle:60,1,bio-reorder'])->name('reorder');
         Route::post('/{bioLink}/toggle', [BioLinkController::class, 'toggle'])->middleware('verified')->name('toggle');
         Route::post('/{bioLink}/archive', [BioLinkController::class, 'archive'])->middleware('verified')->name('archive');
         Route::post('/{bioLink}/restore', [BioLinkController::class, 'restore'])->middleware('verified')->name('restore');

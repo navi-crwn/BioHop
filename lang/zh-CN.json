@@ -570,6 +570,7 @@
     "Send": "发送",
     "The security check failed. Please try again.": "安全检查失败，请重试。",
     "This form is not taking more entries right now.": "此表单目前不再接受提交。",
+    "This form is full and takes no new entries. Download the entries, then delete them in the editor.": "此表单已满，不再接受新的回复。请先下载回复，然后在编辑器中删除。",
     "Results": "结果",
     ":count vote|:count votes": ":count 票|:count 票",
     "Play video": "播放视频",

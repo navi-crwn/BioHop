@@ -570,6 +570,7 @@
     "Send": "Отправить",
     "The security check failed. Please try again.": "Проверка безопасности не пройдена. Попробуйте ещё раз.",
     "This form is not taking more entries right now.": "Эта форма сейчас не принимает новые ответы.",
+    "This form is full and takes no new entries. Download the entries, then delete them in the editor.": "Форма заполнена и не принимает новые ответы. Скачайте ответы, затем удалите их в редакторе.",
     "Results": "Результаты",
     ":count vote|:count votes": ":count голос|:count голоса|:count голосов",
     "Play video": "Воспроизвести видео",
