@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bdbee2e0b9da8638750ad0122f381eff",
+    "content-hash": "2815400d1df19fb0695c84dff0fe695c",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1314,12 +1314,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/navi-crwn/hop-auth.git",
-                "reference": "41f2b6cf0899ee91b216cbe82f45ac902635309d"
+                "reference": "b57bb4c0eb51264d9472ccc56664b54d2232b0b6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/navi-crwn/hop-auth/zipball/41f2b6cf0899ee91b216cbe82f45ac902635309d",
-                "reference": "41f2b6cf0899ee91b216cbe82f45ac902635309d",
+                "url": "https://api.github.com/repos/navi-crwn/hop-auth/zipball/b57bb4c0eb51264d9472ccc56664b54d2232b0b6",
+                "reference": "b57bb4c0eb51264d9472ccc56664b54d2232b0b6",
                 "shasum": ""
             },
             "require": {
@@ -1381,16 +1381,16 @@
         },
         {
             "name": "hop/safety",
-            "version": "v0.2.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/navi-crwn/hop-safety.git",
-                "reference": "b9fb85cefa4672c94e43800e5cf244ce9ad1f446"
+                "reference": "962dffb1a0cdc91d01fa8d269f8f81a42460e036"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/navi-crwn/hop-safety/zipball/b9fb85cefa4672c94e43800e5cf244ce9ad1f446",
-                "reference": "b9fb85cefa4672c94e43800e5cf244ce9ad1f446",
+                "url": "https://api.github.com/repos/navi-crwn/hop-safety/zipball/962dffb1a0cdc91d01fa8d269f8f81a42460e036",
+                "reference": "962dffb1a0cdc91d01fa8d269f8f81a42460e036",
                 "shasum": ""
             },
             "require": {
