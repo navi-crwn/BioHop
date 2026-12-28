@@ -1,5 +1,10 @@
 {
     "Content warning": "コンテンツの警告",
+    "(and :count more error)": "（ほか :count 件のエラー）",
+    "(and :count more errors)": "（ほか :count 件のエラー）",
+    "This file is too large": "ファイルが大きすぎます",
+    "Nothing was sent. Go back and choose a smaller file.": "まだ何も送信されていません。前のページに戻り、小さいファイルを選んでください。",
+    "This slug is reserved.": "このアドレスは使えません。別のものを選んでください。",
     "None": "なし",
     "Sensitive content": "センシティブな内容",
     "Adult 18+": "成人向け（18歳以上）",

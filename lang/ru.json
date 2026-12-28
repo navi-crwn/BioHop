@@ -1,5 +1,10 @@
 {
     "Content warning": "Предупреждение о контенте",
+    "(and :count more error)": "(и ещё :count ошибка)",
+    "(and :count more errors)": "(и ещё :count ошибка)|(и ещё :count ошибки)|(и ещё :count ошибок)",
+    "This file is too large": "Файл слишком большой",
+    "Nothing was sent. Go back and choose a smaller file.": "Ничего не отправлено. Вернитесь назад и выберите файл поменьше.",
+    "This slug is reserved.": "Этот адрес зарезервирован. Выберите другой.",
     "None": "Нет",
     "Sensitive content": "Деликатное содержимое",
     "Adult 18+": "Для взрослых 18+",
