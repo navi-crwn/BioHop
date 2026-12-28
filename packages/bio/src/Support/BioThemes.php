@@ -13,7 +13,7 @@ class BioThemes
 
         return collect(config('bio-themes.picker'))
             ->filter(fn ($id) => isset($all[$id]))
-            ->mapWithKeys(fn ($id) => [$id => $all[$id]])
+            ->mapWithKeys(fn ($id) => [$id => ['name' => $id === 'default' ? __('Default') : $all[$id]['name']] + $all[$id]])
             ->all();
     }
 }

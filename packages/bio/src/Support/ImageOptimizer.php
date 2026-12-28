@@ -31,7 +31,7 @@ class ImageOptimizer
     public static function assertFits(array|false $size, string $field): void
     {
         if ($size && ($size[0] * $size[1] > self::MAX_PIXELS || ! self::fitsInMemory($size[0], $size[1]))) {
-            throw ValidationException::withMessages([$field => 'This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.']);
+            throw ValidationException::withMessages([$field => __('This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.')]);
         }
     }
 
@@ -53,7 +53,7 @@ class ImageOptimizer
         self::assertFits($info, $field);
         if ($type === IMAGETYPE_GIF && self::isAnimatedGif($bytes)) {
             if (strlen($bytes) > self::ANIMATED_MAX_BYTES) {
-                throw ValidationException::withMessages([$field => 'This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.']);
+                throw ValidationException::withMessages([$field => __('This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.')]);
             }
 
             return $file->store($directory, 'public');

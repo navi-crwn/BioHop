@@ -69,7 +69,7 @@ class BioRevisions
     {
         $data = json_decode($revision->snapshot, true) ?: [];
         DB::transaction(function () use ($page, $revision, $data) {
-            self::snapshot($page, 'Before restoring '.$revision->created_at?->format('j M H:i'));
+            self::snapshot($page, __('Before restoring :date', ['date' => $revision->created_at?->translatedFormat('j M H:i')]));
             $fields = Arr::only($data['page'] ?? [], self::PAGE_FIELDS);
             // The Verified check is given and taken by an admin, so an old version neither brings it back nor removes it.
             if ($page->badge === 'verified' || 'verified' === ($fields['badge'] ?? null)) {

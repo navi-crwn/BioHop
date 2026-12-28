@@ -465,7 +465,7 @@ class BioLink extends Model
 
     public function typeName(): string
     {
-        return self::TYPE_NAMES[$this->type] ?? Str::headline($this->type ?: 'block');
+        return __(self::TYPE_NAMES[$this->type] ?? Str::headline($this->type ?: 'block'));
     }
 
     /** The receive-payment block as the public page prints it (see Support\PayBlock); null when it holds nothing usable. */

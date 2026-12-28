@@ -18,6 +18,7 @@
 //   data-fallback="hide"             on an img: hide it when it fails to load
 //   data-fallback-src="url"          on an img: swap to this image when it fails to load
 
+import { tr } from './words';
 import { confirmDialog, promptDialog } from './dialogs';
 
 function handleImageError(img) {
@@ -34,7 +35,7 @@ function copyText(button, text) {
     // Kept as nodes, so an icon button gets its icon back after the "Copied" text.
     const original = [...button.childNodes].map((node) => node.cloneNode(true));
     navigator.clipboard?.writeText(text).then(() => {
-        button.textContent = button.dataset.copiedText || 'Copied!';
+        button.textContent = button.dataset.copiedText || tr('Copied');
         setTimeout(() => button.replaceChildren(...original), 2000);
     });
 }

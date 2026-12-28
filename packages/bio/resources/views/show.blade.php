@@ -730,7 +730,7 @@
 @endphp
 <body class="bio-container {{ $hoverEffect && $hoverEffect !== 'none' ? 'hover-' . $hoverEffect : '' }}" data-theme="{{ $bioPage->theme }}" data-bg-animation="{{ $bgAnimation }}">
     <div class="bg-animation-container" id="bg-animation"></div>
-    <button aria-label="Share this page" data-show="#share-modal" 
+    <button aria-label="{{ __('Share this page') }}" data-show="#share-modal" 
             class="fixed top-4 right-4 z-40 w-10 h-10 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xs rounded-full shadow-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-700 transition-all">
         <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
@@ -740,15 +740,15 @@
         <div class="absolute inset-0 bg-black/60 backdrop-blur-xs"></div>
         <div class="share-modal-content relative rounded-2xl p-4 max-w-xs w-full shadow-2xl" style="background: {{ $isDarkTheme ? '#1e293b' : '#ffffff' }}; color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }}; max-height: 90vh; overflow-y: auto;">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-base font-semibold" style="color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }};">Share this Page</h3>
-                <button aria-label="Close" data-hide="#share-modal" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">
+                <h3 class="text-base font-semibold" style="color: {{ $isDarkTheme ? '#f1f5f9' : '#1e293b' }};">{{ __('Share this page') }}</h3>
+                <button aria-label="{{ __('Close') }}" data-hide="#share-modal" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
             <div class="flex items-center gap-2 p-2 rounded-lg mb-3" style="background: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }};">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
                 <input type="text" value="{{ public_url('b/'.$bioPage->slug) }}" readonly class="flex-1 bg-transparent border-none text-xs focus:outline-hidden min-w-0" style="color: {{ $isDarkTheme ? '#e2e8f0' : '#334155' }};" id="share-url">
-                <button data-copy-from="#share-url" class="px-2 py-1 text-xs font-medium rounded-md transition-colors shrink-0" style="background: #3b82f6; color: #ffffff;">Copy</button>
+                <button data-copy-from="#share-url" class="px-2 py-1 text-xs font-medium rounded-md transition-colors shrink-0" style="background: #3b82f6; color: #ffffff;">{{ __('Copy') }}</button>
             </div>
             <div class="grid grid-cols-4 gap-2 mb-3">
                 <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(public_url('b/'.$bioPage->slug)) }}" target="_blank" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="Facebook">
@@ -778,12 +778,12 @@
             </div>
             <div class="border-t pt-3" style="border-color: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }};">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">QR Code</span>
+                    <span class="text-xs font-medium" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">{{ __('QR code') }}</span>
                     <span class="flex items-center gap-1.5">
                     <button data-call="downloadShareCard" class="px-2 py-1 text-[10px] font-medium rounded-sm transition-colors flex items-center gap-1" style="background: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }}; color: {{ $isDarkTheme ? '#e2e8f0' : '#334155' }};" title="{{ __('A picture for Instagram or WhatsApp stories') }}">{{ __('Story image') }}</button>
                     <button data-call="downloadShareQR" class="px-2 py-1 text-[10px] font-medium rounded-sm transition-colors flex items-center gap-1" style="background: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }}; color: {{ $isDarkTheme ? '#e2e8f0' : '#334155' }};">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        Save
+                        {{ __('Save') }}
                     </button>
                     </span>
                 </div>
@@ -794,10 +794,10 @@
             <div class="flex items-center justify-between mt-3 pt-3 border-t" style="border-color: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }};">
                 <a href="{{ route('report.create', ['slug' => $bioPage->slug]) }}" class="text-xs text-red-500 hover:text-red-600 flex items-center gap-1">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    Report
+                    {{ __('Report') }}
                 </a>
                 <a href="{{ url('/register') }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors">
-                    Create your own
+                    {{ __('Create your own') }}
                 </a>
             </div>
         </div>
@@ -899,7 +899,7 @@
                 @endphp
                 @if($hasShop)
                     {{-- Links · Shop: a tab bar once the page sells something; without script the address ?tab=shop opens the shop --}}
-                    <div class="bio-tabs mt-8" role="tablist" aria-label="Page sections">
+                    <div class="bio-tabs mt-8" role="tablist" aria-label="{{ __('Page sections') }}">
                         <a href="{{ public_url('b/'.$bioPage->slug) }}" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="{{ $openShop ? 'false' : 'true' }}" :aria-selected="String(tab === 'links')" @click.prevent="tab = 'links'" class="bio-tab" style="--tab-bg: {{ $linkBgColor ?? $blockBg ?? 'rgba(255,255,255,.2)' }}; --tab-text: {{ $linkTextColor }}">{{ __('Links') }}</a>
                         <a href="{{ public_url('b/shop/'.$bioPage->slug) }}" role="tab" id="tab-shop" aria-controls="panel-shop" aria-selected="{{ $openShop ? 'true' : 'false' }}" :aria-selected="String(tab === 'shop')" @click.prevent="tab = 'shop'" class="bio-tab" style="--tab-bg: {{ $linkBgColor ?? $blockBg ?? 'rgba(255,255,255,.2)' }}; --tab-text: {{ $linkTextColor }}">{{ __('Shop') }} <span class="bio-tab-count">{{ $products->count() }}</span></a>
                     </div>
@@ -1018,7 +1018,7 @@
                                          class="block-icon" width="24" height="24" loading="lazy" decoding="async"
                                          style="{{ $iconStyle }}">
                                 @endif
-                                <span class="block-title">{{ $link->title ?? 'Untitled Link' }}</span>
+                                <span class="block-title">{{ $link->title ?? __('Untitled') }}</span>
                             </a>
                         @elseif($link->type === 'text')
                             <div class="text-block-styled" data-toggle-class="expanded">
@@ -1046,7 +1046,7 @@
                             <div class="image-block-wrapper">
                                 <div class="image-block">
                                     <img src="{{ $imageUrl }}" 
-                                         alt="{{ $link->title ?? 'Image' }}" 
+                                         alt="{{ $link->title ?? __('Image') }}" 
                                          class="image-block-img" loading="lazy" decoding="async">
                                 </div>
                                 @if($link->title)
@@ -1115,26 +1115,26 @@
                             </div>
                         @elseif($link->type === 'countdown' && $link->countdown_date)
                             <div class="countdown-block w-full rounded-2xl p-4 text-center overflow-hidden" style="background: {{ $countdownBg }}; color: {{ $countdownText }};">
-                                <div class="text-sm font-medium mb-3 opacity-90">{{ $link->countdown_label ?? 'Countdown' }}</div>
+                                <div class="text-sm font-medium mb-3 opacity-90">{{ $link->countdown_label ?? __('Countdown') }}</div>
                                 <div class="countdown-timer flex justify-center items-center gap-1 sm:gap-2 flex-wrap" data-target="{{ $link->countdown_date->copy()->utc()->toIso8601ZuluString() }}">
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-days text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">Days</span>
+                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Days') }}</span>
                                     </div>
                                     <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-hours text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">Hours</span>
+                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Hours') }}</span>
                                     </div>
                                     <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-minutes text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">Min</span>
+                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Minutes') }}</span>
                                     </div>
                                     <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-seconds text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">Sec</span>
+                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Seconds') }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -1263,7 +1263,7 @@
                                 <span class="block-title">📄 {{ $link->title ?: __('Document') }} <small class="opacity-70">PDF</small></span>
                             </a>
                         @elseif($link->type === 'carousel' && $link->carouselImages())
-                            <div class="bio-carousel w-full" role="region" aria-roledescription="carousel" aria-label="{{ $link->title ?: __('Pictures') }}" tabindex="0">
+                            <div class="bio-carousel w-full" role="region" aria-roledescription="{{ __('Picture carousel') }}" aria-label="{{ $link->title ?: __('Pictures') }}" tabindex="0">
                                 @foreach($link->carouselImages() as $img)
                                     <figure class="bio-slide"><img src="{{ bio_media_url($img['url']) }}" alt="{{ $img['caption'] }}" loading="lazy" decoding="async" {!! \Hop\Bio\Support\ImageMeta::attrs($img['url']) !!}>@if($img['caption'])<figcaption>{{ $img['caption'] }}</figcaption>@endif</figure>
                                 @endforeach
@@ -1294,7 +1294,7 @@
                             </div>
                         @endif
                     @empty
-                        <p class="py-8 text-center text-sm opacity-60">No links yet</p>
+                        <p class="py-8 text-center text-sm opacity-60">{{ __('No links yet') }}</p>
                     @endforelse
                     @if($openCollection)</div></section>@endif
                 </div>
@@ -1337,7 +1337,7 @@
                         <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd"></path>
                         </svg>
-                        Powered by BioHop
+                        {{ __('Powered by BioHop') }}
                     </a>
                 </div>
             </div>

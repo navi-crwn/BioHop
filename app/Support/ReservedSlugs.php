@@ -24,11 +24,11 @@ class ReservedSlugs
     }
 
     /** Validation rule; $current is the slug the record already has, which stays allowed. */
-    public static function rule(?string $current = null, string $message = 'This slug is reserved.'): \Closure
+    public static function rule(?string $current = null, ?string $message = null): \Closure
     {
         return function ($attribute, $value, $fail) use ($current, $message) {
             if (is_string($value) && strcasecmp($value, (string) $current) !== 0 && self::isReserved($value)) {
-                $fail($message);
+                $fail($message ?? __('This address is reserved.'));
             }
         };
     }

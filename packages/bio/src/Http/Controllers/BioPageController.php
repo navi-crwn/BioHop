@@ -500,7 +500,7 @@ class BioPageController extends Controller
         $errors = [];
         $text = implode(' ', array_filter([$data['slug'] ?? null, $data['title'] ?? null, $data['bio'] ?? null, $data['seo_title'] ?? null, $data['seo_description'] ?? null]));
         if ($text !== '' && array_intersect($safety->assess(null, $text)['signals'], config('safety.block_categories', [])) !== []) {
-            $errors['title'] = 'This content is not allowed due to our security policy.';
+            $errors['title'] = __('This content is not allowed due to our security policy.');
         }
         // Every address the page would link to after this save, of the fields that are being saved. The editor sends only what
         // changed, so the floating button's type or address can be the one already on the page.
@@ -524,7 +524,7 @@ class BioPageController extends Controller
                 $errors['webhook_url'] = $reason;
             } elseif (! app(UrlGuard::class)->isSafe($data['webhook_url'])) {
                 // our server must be able to reach it over the internet: no private or internal addresses
-                $errors['webhook_url'] = 'This address is not reachable from the internet. Use a public https address.';
+                $errors['webhook_url'] = __('This address is not reachable from the internet. Use a public https address.');
             }
         }
         // An uploaded background is a path on our own disk (bio-images/…); only an outside address is checked.
@@ -591,7 +591,7 @@ class BioPageController extends Controller
             'qr_settings' => $qrSettings,
         ]);
 
-        return redirect()->route('bio.edit', $bioPage)->with('success', 'Bio page created successfully!')->with('bio_indexing_notice', true);
+        return redirect()->route('bio.edit', $bioPage)->with('success', __('Your page has been created.'))->with('bio_indexing_notice', true);
     }
 
     public function edit(BioPage $bioPage)
@@ -614,7 +614,7 @@ class BioPageController extends Controller
         if (is_string($base) && $base !== '' && $bioPage->updated_at
             && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
             return response()->json([
-                'message' => 'This page was changed in another tab or window. Reload the editor to get the latest version.',
+                'message' => __('This page was changed in another tab or window. Reload the editor to get the latest version.'),
                 'conflict' => true,
             ], 409);
         }
@@ -779,12 +779,12 @@ class BioPageController extends Controller
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Bio page updated successfully!',
+                'message' => __('Your changes are saved.'),
                 'bioPage' => $bioPage->fresh(),
             ]);
         }
 
-        return back()->with('success', 'Bio page updated successfully!');
+        return back()->with('success', __('Your changes are saved.'));
     }
 
     public function destroy(BioPage $bioPage)
@@ -794,7 +794,7 @@ class BioPageController extends Controller
         $bioPage->delete();
         BioUploads::deleteUnused($files);
 
-        return redirect()->route('bio.index')->with('success', 'Bio page deleted successfully!');
+        return redirect()->route('bio.index')->with('success', __('The page has been deleted.'));
     }
 
     public function analytics(BioPage $bioPage)
@@ -852,22 +852,22 @@ class BioPageController extends Controller
             ->orderByDesc('count')
             ->get();
         $deviceChartLabels = $devicesData->pluck('device')->map(function ($device) {
-            return ucfirst($device);
+            return self::deviceName($device);
         })->toArray();
         $deviceChartData = $devicesData->pluck('count')->toArray();
-        $sourceLabels = ['qr' => 'QR code', 'nfc' => 'NFC tag', 'pwa' => 'Home-screen app'];
+        $sourceLabels = ['qr' => __('QR code'), 'nfc' => __('NFC tag'), 'pwa' => __('Home-screen app')];
         $sources = BioClick::query()
             ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
             ->where('clicked_at', '>=', now()->subDays($days))
             ->selectRaw('source, COUNT(*) as n')->groupBy('source')->orderByDesc('n')->get()
-            ->map(fn ($r) => ['label' => $sourceLabels[$r->source] ?? 'Link in bio', 'value' => (int) $r->n])->values();
+            ->map(fn ($r) => ['label' => $sourceLabels[$r->source] ?? __('Link in bio'), 'value' => (int) $r->n])->values();
         // where the visitor came from, by site (the browser tells us only the address of the previous page)
         $referrers = BioClick::query()
             ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
             ->where('clicked_at', '>=', now()->subDays($days))
             ->latest('clicked_at')->limit(3000)->pluck('referrer')
             ->map(fn ($r) => $r ? preg_replace('/^(www|m|l|lm)\./', '', strtolower((string) parse_url($r, PHP_URL_HOST))) : '')
-            ->map(fn ($h) => $h === '' || $h === preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST))) ? 'Direct or unknown' : $h)
+            ->map(fn ($h) => $h === '' || $h === preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST))) ? __('Direct or unknown') : $h)
             ->countBy()->sortDesc()->map(fn ($n, $host) => ['label' => $host, 'value' => $n])->values();
         $recentClicks = BioClick::query()
             ->with('bioLink')
@@ -898,6 +898,18 @@ class BioPageController extends Controller
         ];
 
         return view('bio::analytics', compact('bioPage', 'stats', 'days'));
+    }
+
+    /** What the analytics call a kind of device. */
+    public static function deviceName(?string $device): string
+    {
+        return match (strtolower((string) $device)) {
+            'mobile', 'phone' => __('Phone'),
+            'tablet' => __('Tablet'),
+            'desktop' => __('Computer'),
+            'bot' => __('Bot'),
+            default => __('Unknown'),
+        };
     }
 
     private function getCountryFlag($countryCode)
@@ -952,7 +964,7 @@ class BioPageController extends Controller
             Moderation::inherit('bio_link', $link->id, $newLink);
         }
 
-        return redirect()->route('bio.edit', $newBioPage)->with('success', 'Bio page duplicated successfully!')->with('bio_indexing_notice', true);
+        return redirect()->route('bio.edit', $newBioPage)->with('success', __('The page has been copied.'))->with('bio_indexing_notice', true);
     }
 
     /**
@@ -977,7 +989,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload image: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -1024,7 +1036,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload avatar: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -1047,7 +1059,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload thumbnail: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -1063,7 +1075,7 @@ class BioPageController extends Controller
         if ($file && $file->isValid() && (strtolower($file->getClientOriginalExtension()) === 'svg' || $file->getClientMimeType() === 'image/svg+xml')) {
             $svg = $file->getSize() <= SvgSanitizer::MAX_BYTES ? SvgSanitizer::clean((string) file_get_contents($file->getRealPath())) : null;
             if ($svg === null) {
-                throw ValidationException::withMessages([$field => 'This SVG cannot be used. Use a plain SVG without scripts or external files, up to 1 MB.']);
+                throw ValidationException::withMessages([$field => __('This SVG cannot be used. Use a plain SVG without scripts or external files, up to 1 MB.')]);
             }
             $path = $directory.'/'.Str::random(40).'.svg';
             Storage::disk('public')->put($path, $svg);
@@ -1101,7 +1113,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload icon: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }
@@ -1130,7 +1142,7 @@ class BioPageController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload QR logo: '.$e->getMessage(),
+                'message' => __('Failed to upload image: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }

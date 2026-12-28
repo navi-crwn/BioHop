@@ -25,7 +25,7 @@ class CheckIpBan
             if ($ban->isExpired()) {
                 $ban->delete();
             } else {
-                abort(Response::HTTP_FORBIDDEN, 'Your IP is temporarily blocked.');
+                abort(Response::HTTP_FORBIDDEN, __('Your connection is blocked for now.'));
             }
         }
 
