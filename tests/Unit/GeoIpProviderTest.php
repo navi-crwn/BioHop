@@ -35,7 +35,7 @@ test('a missing or broken database never breaks a lookup', function () {
 });
 
 test('the web provider keys come from config', function () {
-    config(['services.ipinfo.api_key' => null, 'services.abstractapi.api_key' => null]);
+    config(['services.ipinfo.api_key' => null, 'services.abstractapi.api_key' => null, 'services.visitor_lookups.abstractapi' => true]);
     expect((new AbstractApiProvider)->isAvailable())->toBeFalse();
     config(['services.abstractapi.api_key' => 'key']);
     expect((new AbstractApiProvider)->isAvailable())->toBeTrue();

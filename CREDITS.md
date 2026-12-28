@@ -76,9 +76,11 @@ the server.
 
 - Cloudflare Turnstile (https://www.cloudflare.com/website-terms/): bot check on public forms such as abuse reports, only when
   the Turnstile keys are set. The browser loads Cloudflare's script for it.
-- IP geolocation, tried after the local database (see `.env.example`): freeipapi.com, ipapi.co, ipinfo.io and
-  abstractapi.com (all over https). Each has its own terms and free-tier limits. The visitor's address is sent to the one that
-  answers; `GEOIP_WEB_PROVIDERS=false` turns this off.
+- The location database that `php artisan geolite:update` downloads: IP Geolocation by DB-IP (https://db-ip.com, CC BY 4.0), or
+  MaxMind GeoLite2 with your own license key. Only the file is fetched; no visitor address is sent.
+- IP geolocation, only when the operator switches a service on by name (`SEND_VISITOR_IP_TO_…` in `.env.example`, all off):
+  freeipapi.com, ipapi.co, ipinfo.io and abstractapi.com (all over https). The visitor's address is sent to the service, each
+  with its own terms and free-tier limits.
 - Google Safe Browsing, abuse.ch URLhaus and Spamhaus DBL: optional reputation checks of links, through hop/safety.
 - A page owner's own analytics pixels (Google Analytics, Meta, TikTok, Google Tag Manager) load only when the owner enters an ID
   and the visitor consents.

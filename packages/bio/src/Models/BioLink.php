@@ -437,7 +437,8 @@ class BioLink extends Model
             'country' => $data['country'] ?? null,
             'device' => $data['device'] ?? null,
             'browser' => $data['browser'] ?? null,
-            'referrer' => $data['referrer'] ?? null,
+            // whole characters only: MariaDB refuses a cut one, and the click was then not counted
+            'referrer' => isset($data['referrer']) ? Str::limit(mb_scrub((string) $data['referrer'], 'UTF-8'), 2000, '') : null,
             'source' => $data['source'] ?? null,
             'ip_address' => $data['ip_address'] ?? null,
         ]);
