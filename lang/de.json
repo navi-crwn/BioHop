@@ -1675,5 +1675,6 @@
     "Music player": "Musikplayer",
     "Video player": "Videoplayer",
     "Too many requests in a short time. Try again in :seconds seconds.": "Zu viele Anfragen in kurzer Zeit. Versuch es in :seconds Sekunden noch einmal.",
-    "Custom CSS is too long. Keep it under :max KB.": "Das eigene CSS ist zu lang. Bleib unter :max KB."
+    "Custom CSS is too long. Keep it under :max KB.": "Das eigene CSS ist zu lang. Bleib unter :max KB.",
+    "Choose a date between 1970 and 2037.": "Wähle ein Datum zwischen 1970 und 2037."
 }

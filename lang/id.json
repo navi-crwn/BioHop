@@ -1675,5 +1675,6 @@
     "Music player": "Pemutar musik",
     "Video player": "Pemutar video",
     "Too many requests in a short time. Try again in :seconds seconds.": "Terlalu banyak permintaan dalam waktu singkat. Coba lagi dalam :seconds detik.",
-    "Custom CSS is too long. Keep it under :max KB.": "CSS kustom terlalu panjang. Buat di bawah :max KB."
+    "Custom CSS is too long. Keep it under :max KB.": "CSS kustom terlalu panjang. Buat di bawah :max KB.",
+    "Choose a date between 1970 and 2037.": "Pilih tanggal antara 1970 dan 2037."
 }

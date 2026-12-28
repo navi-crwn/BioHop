@@ -16,6 +16,7 @@ use Hop\Bio\Support\PayBlock;
 use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\ProductMeta;
 use Hop\Bio\Support\SingleLine;
+use Hop\Bio\Support\StorableDate;
 use Hop\Safety\DeepLinks;
 use Hop\Safety\SafeContent;
 use Illuminate\Http\Request;
@@ -266,8 +267,8 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date|after:1970-01-01|before:2038-01-19',
-            'expire_at' => ['bail', 'nullable', 'date', 'after:1970-01-01', 'before:2038-01-19', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => ['nullable', 'date', new StorableDate],
+            'expire_at' => ['bail', 'nullable', 'date', new StorableDate, function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
                     $fail(__('The end time must be after the time it goes live.'));
                 }
@@ -276,7 +277,7 @@ class BioLinkController extends Controller
             'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date|after:1970-01-01|before:2038-01-19',
+            'countdown_date' => ['nullable', 'date', new StorableDate],
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',
@@ -423,8 +424,8 @@ class BioLinkController extends Controller
             'settings.images.*.url' => self::carouselImageRule(),
             'settings.images.*.caption' => 'nullable|string|max:100',
             'settings.pay' => 'nullable|array',
-            'publish_at' => 'nullable|date|after:1970-01-01|before:2038-01-19',
-            'expire_at' => ['bail', 'nullable', 'date', 'after:1970-01-01', 'before:2038-01-19', function ($attribute, $value, $fail) use ($request) {
+            'publish_at' => ['nullable', 'date', new StorableDate],
+            'expire_at' => ['bail', 'nullable', 'date', new StorableDate, function ($attribute, $value, $fail) use ($request) {
                 if ($value && $request->input('publish_at') && strtotime((string) $value) <= strtotime((string) $request->input('publish_at'))) {
                     $fail(__('The end time must be after the time it goes live.'));
                 }
@@ -433,7 +434,7 @@ class BioLinkController extends Controller
             'order' => 'nullable|integer|min:0|max:100000',
             // Advanced block fields
             'embed_url' => 'nullable|string|max:500',
-            'countdown_date' => 'nullable|date|after:1970-01-01|before:2038-01-19',
+            'countdown_date' => ['nullable', 'date', new StorableDate],
             'countdown_label' => 'nullable|string|max:100',
             'map_address' => 'nullable|string|max:500',
             'map_zoom' => 'nullable|integer|min:10|max:18',

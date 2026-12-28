@@ -25,6 +25,7 @@ use Hop\Bio\Support\LinktreeImport;
 use Hop\Bio\Support\NoteKeys;
 use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\SlugHold;
+use Hop\Bio\Support\StorableDate;
 use Hop\Bio\Support\SvgSanitizer;
 use Hop\Bio\Support\UploadLedger;
 use Hop\Bio\Support\UploadLimits;
@@ -689,7 +690,7 @@ class BioPageController extends Controller
             'privacy_mode' => 'nullable|boolean',
             'status_text' => 'nullable|string|max:60',
             // a time the database can keep
-            'status_until' => 'nullable|date|after:1970-01-01|before:2038-01-19',
+            'status_until' => ['nullable', 'date', new StorableDate],
             'webhook_url' => ['nullable', 'string', 'max:500', 'regex:#^https://#i'],
             'fab_type' => 'nullable|in:'.implode(',', BioPage::FAB_TYPES),
             'fab_label' => 'nullable|string|max:30',
