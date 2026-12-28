@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Takes the GPS position, the camera and other notes out of the pictures that were uploaded before new uploads lost them.
  * The files keep their name, their quality and their format, so nothing that points at them changes. Dry run unless
- * --apply; a second run finds nothing left to do.
+ * --apply. It can be stopped and started again: every file is replaced in one step, the copies at Cloudflare are
+ * purged along the way, and the next run goes on with what is left.
  */
 class StripPictureData extends Command
 {
@@ -23,10 +24,17 @@ class StripPictureData extends Command
     {
         $disk = Storage::disk('public');
         $apply = (bool) $this->option('apply');
-        $changed = [];
-        $files = 0;
+        $changed = $files = 0;
+        $purge = [];
+        $stop = false;
+        $this->trap(fn () => [SIGINT, SIGTERM], function () use (&$stop) {
+            $stop = true;
+        });
         foreach ([...array_keys(ImageOptimizer::EDGE), 'qr-logos'] as $dir) {
             foreach ($disk->files($dir) as $path) {
+                if ($stop) {
+                    break 2;
+                }
                 if (! preg_match('/\.(jpe?g|png|gif|webp)$/i', $path)) {
                     continue;
                 }
@@ -36,20 +44,32 @@ class StripPictureData extends Command
                 if ($clean === null) {
                     $this->warn("{$path}: not a picture this can read, left as it is");
                 } elseif ($clean !== $bytes) {
-                    if ($apply && ! $disk->put($path, $clean)) {
+                    // Written next to it and then renamed: a stop halfway never leaves half a picture.
+                    if ($apply && ! ($disk->put($path.'.part', $clean) && $disk->move($path.'.part', $path))) {
+                        $disk->delete($path.'.part');
+                        EdgeCache::purgeFiles($purge);
                         $this->error("{$path}: could not be written");
 
                         return self::FAILURE;
                     }
-                    $changed[] = $path;
+                    $changed++;
                     $this->line($path);
+                    if ($apply) {
+                        $purge[] = $path;
+                    }
+                    if (count($purge) >= 10) {
+                        EdgeCache::purgeFiles($purge);
+                        $purge = [];
+                    }
                 }
             }
         }
-        if ($apply) {
-            EdgeCache::purgeFiles($changed);
+        EdgeCache::purgeFiles($purge);
+        $this->info(sprintf('%d of %d pictures %s', $changed, $files, $apply ? 'cleaned' : 'carry such data (dry run: add --apply to take it out)'));
+
+        if ($stop) {
+            $this->warn('Stopped before the end. Run it again to go on with the rest.');
         }
-        $this->info(sprintf('%d of %d pictures %s', count($changed), $files, $apply ? 'cleaned' : 'carry such data (dry run: add --apply to take it out)'));
 
         return self::SUCCESS;
     }
