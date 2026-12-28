@@ -73,3 +73,7 @@ test('the page lets an allowed Google Analytics reach its regional addresses', f
     preg_match('/connect-src ([^;]+)/', $this->get('/b/'.$page->slug)->assertOk()->headers->get('Content-Security-Policy'), $m);
     expect(explode(' ', $m[1]))->toContain('https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com');
 });
+
+test('the PixelHop button stays after a refusal that passes by itself', function () {
+    expect(file_get_contents(resource_path('js/editor.js')))->toContain('if (![404, 419, 429].includes(res.status)) this.pixelhop.unavailable = true;');
+});

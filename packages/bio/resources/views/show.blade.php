@@ -769,11 +769,11 @@
                     </div>
                     <span class="text-[10px]" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">LinkedIn</span>
                 </a>
-                <a href="mailto:?subject={{ urlencode($bioPage->title) }}&body={{ urlencode(public_url('b/'.$bioPage->slug)) }}" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="Email">
+                <a href="mailto:?subject={{ urlencode($bioPage->title) }}&body={{ urlencode(public_url('b/'.$bioPage->slug)) }}" class="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors hover:bg-black/5" title="{{ __('Email') }}">
                     <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: #64748b;">
                         <svg class="w-5 h-5" style="color: #ffffff;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                     </div>
-                    <span class="text-[10px]" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">Email</span>
+                    <span class="text-[10px]" style="color: {{ $isDarkTheme ? '#94a3b8' : '#64748b' }};">{{ __('Email') }}</span>
                 </a>
             </div>
             <div class="border-t pt-3" style="border-color: {{ $isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }};">
