@@ -13,4 +13,12 @@ class OutsideLookups
     {
         return (bool) config('services.visitor_lookups.'.$service, false);
     }
+
+    /** The services that are switched on, by address, for the privacy page. @return list<string> */
+    public static function hosts(): array
+    {
+        $hosts = ['freeipapi' => 'freeipapi.com', 'ipapico' => 'ipapi.co', 'ipinfo' => 'ipinfo.io', 'abstractapi' => 'abstractapi.com'];
+
+        return array_values(array_filter($hosts, self::allowed(...), ARRAY_FILTER_USE_KEY));
+    }
 }

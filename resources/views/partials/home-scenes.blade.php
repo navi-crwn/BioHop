@@ -1,8 +1,8 @@
 {{-- The BioHop home below the hero: one scroll scene per feature (resources/js/home.js). Every scene is complete as plain HTML; the script only adds motion. --}}
-<div class="bx-marq" data-bx-marq aria-label="{{ __('What you get') }}"><div>@foreach (['Your name', '20+ themes', 'Blocks for everything', 'QR codes', 'Analytics without tracking', 'Password and 18+ gate', 'Your own CSS', 'Open source', '9 languages'] as $t)<span>{{ __($t) }}</span>@endforeach</div></div>
+<div class="bx-marq" data-bx-marq aria-label="{{ __('What you get') }}"><div>@foreach (['Your name', ':count themes', 'Blocks for everything', 'QR codes', 'Analytics without tracking', 'Password and 18+ gate', 'Sign-up forms', 'Open source', '9 languages'] as $t)<span>{{ __($t, ['count' => count(\Hop\Bio\Support\BioThemes::picker())]) }}</span>@endforeach</div></div>
 
 <div class="bx-nums" data-bx-nums>
-    <div><b data-count="20" data-suffix="+">20+</b><span>{{ __('themes') }}</span></div>
+    <div><b data-count="{{ count(\Hop\Bio\Support\BioThemes::picker()) }}">{{ count(\Hop\Bio\Support\BioThemes::picker()) }}</b><span>{{ __('themes') }}</span></div>
     <div><b data-count="{{ count(\Hop\Ui\Locales::codes()) }}">{{ count(\Hop\Ui\Locales::codes()) }}</b><span>{{ __('languages') }}</span></div>
     <div><b data-count="0">0</b><span>{{ __('ads and trackers') }}</span></div>
     <div><b data-count="100" data-suffix="%">100%</b><span>{{ __('free and open source') }}</span></div>
@@ -16,7 +16,7 @@
         <div class="hop-bento bx-bento" data-bx-bento>
             <article class="bx-cell" data-span="3"><div class="bx-vis v-link" aria-hidden="true"><span class="bx-pill">{{ __('Portfolio') }} <i>↗</i></span><span class="bx-pill">{{ __('Book a call') }} <i>↗</i></span><span class="bx-cursor"></span></div><h3>{{ __('Link') }}</h3><p>{{ __('Any address, with an icon, a thumbnail and a style of its own.') }}</p></article>
             <article class="bx-cell" data-span="3"><div class="bx-vis v-text" aria-hidden="true"><span></span><span></span><span></span><span class="short"></span></div><h3>{{ __('Text') }}</h3><p>{{ __('A heading, a paragraph, a quote. Say a little more than a link can.') }}</p></article>
-            <article class="bx-cell" data-span="3"><div class="bx-vis v-image" aria-hidden="true"><span class="sun"></span><span class="hill"></span></div><h3>{{ __('Image') }}</h3><p>{{ __('Photos and artwork, cropped to fit and loaded fast.') }}</p></article>
+            <article class="bx-cell" data-span="3"><div class="bx-vis v-image" aria-hidden="true"><span class="sun"></span><span class="hill"></span></div><h3>{{ __('Image') }}</h3><p>{{ __('Photos and artwork, resized to fit and loaded fast.') }}</p></article>
             <article class="bx-cell" data-span="3"><div class="bx-vis v-video" aria-hidden="true"><span class="play"></span><span class="bar"><i></i></span></div><h3>{{ __('Video') }}</h3><p>{{ __('YouTube and Vimeo play right on your page.') }}</p></article>
             <article class="bx-cell" data-span="3"><div class="bx-vis v-music" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>{{ __('Music') }}</h3><p>{{ __('Spotify, SoundCloud and Apple Music players.') }}</p></article>
             <article class="bx-cell" data-span="3"><div class="bx-vis v-map" aria-hidden="true"><span class="pin"></span><span class="ring"></span></div><h3>{{ __('Map') }}</h3><p>{{ __('Show where you are, with a pin people can tap.') }}</p></article>
@@ -83,7 +83,7 @@
 <section id="analytics" class="bx" aria-labelledby="analytics-title" data-bx-analytics>
     <div class="bx-wrap bx-two rev">
         <div class="bx-head"><h2 id="analytics-title"><span>{{ __('See what') }} <em>{{ __('connects.') }}</em></span></h2><p class="h-sub"><span>{{ __('Views and clicks per block, countries, devices and where people came from. Counted with a keyed hash, never the visitor itself.') }}</span></p>
-            <ul class="bx-facts"><li><b>{{ __('Per block.') }}</b> <span>{{ __('Find the link people actually tap.') }}</span></li><li><b>{{ __('No cookies.') }}</b> <span>{{ __('Nothing to accept, nothing to follow.') }}</span></li><li><b>{{ __('Yours to export.') }}</b> <span>{{ __('Download everything from the settings.') }}</span></li></ul></div>
+            <ul class="bx-facts"><li><b>{{ __('Per block.') }}</b> <span>{{ __('Find the link people actually tap.') }}</span></li><li><b>{{ __('No tracking cookies.') }}</b> <span>{{ __('A click sets one random cookie, only to avoid counting it twice.') }}</span></li><li><b>{{ __('Yours to export.') }}</b> <span>{{ __('Download your pages and blocks from the settings.') }}</span></li></ul></div>
         <div class="bx-analytics-vis">
         <div class="bx-iso" data-bx-iso aria-label="{{ __('Clicks per day, last four weeks') }}"><div class="bx-iso-grid">@foreach ([3,5,4,7,6,9,8, 4,6,5,8,7,10,9, 5,4,7,9,8,12,10, 6,8,7,11,9,14,12] as $n)<i style="--h:{{ round($n / 14, 2) }}" data-n="{{ $n }}"><b class="top"></b><b class="front"></b><b class="side"></b></i>@endforeach</div><p class="bx-iso-label">{{ __('Clicks per day, last four weeks') }}</p></div>
         <article class="bx-card" aria-label="{{ __('Sample analytics') }}">
@@ -122,12 +122,12 @@
 {{-- 07 your own style --}}
 <section id="style" class="bx" aria-labelledby="style-title" data-bx-style>
     <div class="bx-wrap bx-two rev">
-        <div class="bx-head"><h2 id="style-title"><span>{{ __('Your fonts.') }} <em>{{ __('Your colours. Your CSS.') }}</em></span></h2><p class="h-sub"><span>{{ __('Start from a theme, then change the font, the colours or the whole stylesheet. Nothing is locked.') }}</span></p></div>
+        <div class="bx-head"><h2 id="style-title"><span>{{ __('Your fonts.') }} <em>{{ __('Your colours.') }}</em></span></h2><p class="h-sub"><span>{{ __('Start from a theme, then change the font, the colours and the buttons. Nothing is locked.') }}</span></p></div>
         <div class="bx-style-vis">
-            <article class="bx-card bx-code" aria-hidden="true"><div class="bx-card-bar"><span>● ● ●</span> {{ __('Custom CSS') }} <span>{{ __('Demo') }}</span></div><pre><code data-style-code>.page { font-family: "Instrument Serif"; }
-.page { background: #0f172a; }
-.link { border-radius: 999px; }
-.link { background: #a78bfa; color: #0f172a; }</code></pre></article>
+            <article class="bx-card bx-code" aria-hidden="true"><div class="bx-card-bar"><span>● ● ●</span> {{ __('Fonts and colours') }} <span>{{ __('Demo') }}</span></div><pre><code data-style-code>{{ __('Font') }}: Serif
+{{ __('Background') }}: #0f172a
+{{ __('Button shape') }}: {{ __('Pill') }}
+{{ __('Button colour') }}: #a78bfa</code></pre></article>
             <x-bx-phone id="style-phone"></x-bx-phone>
         </div>
     </div>
@@ -147,7 +147,7 @@
 <section id="faq" class="bx" aria-labelledby="faq-title">
     <div class="bx-wrap">
         <div class="bx-head"><h2 id="faq-title"><span>{{ __('A few things') }} <em>{{ __('to know.') }}</em></span></h2><p class="h-sub"><span>{{ __('No premium tier and no locked features.') }}</span></p></div>
-        <div class="bx-faq" data-bx-faq>@foreach (['Is BioHop really free?' => 'Yes. No paid plan and no locked feature. The code is MIT licensed.', 'Do I need an account?' => 'Yes, a free HOP ID. The same account works in LinkHop, PixelHop, NoteHop, FileHop and PayHop.', 'Do you track my visitors?' => 'Views and clicks are counted with a keyed hash of the IP address, never the address itself. Pixels you add load only after the visitor agrees.', 'Can I move my page later?' => 'Yes. You can rename it, and export everything from the settings.', 'Can I have more than one page?' => 'Yes. One HOP ID can hold several pages, each with its own name, theme and blocks.', 'Can I put a password on my page?' => 'Yes. Add a password or an 18+ check, and visitors see a gate before the page opens.'] as $question => $answer)<article class="bx-cell bx-q"><h3>{{ __($question) }}</h3><p>{{ __($answer) }}</p></article>@endforeach</div>
+        <div class="bx-faq" data-bx-faq>@foreach (['Is BioHop really free?' => 'Yes. No paid plan and no locked feature. The code is MIT licensed.', 'Do I need an account?' => 'Yes, a free HOP ID. The same account works in LinkHop, PixelHop, NoteHop, FileHop and PayHop.', 'Do you track my visitors?' => 'Views and clicks are counted with a keyed hash of the IP address, never the address itself. Pixels you add load only after the visitor agrees.', 'Can I move my page later?' => 'Yes. You can rename it, and export your pages and blocks from the settings.', 'Can I have more than one page?' => 'Yes. One HOP ID can hold several pages, each with its own name, theme and blocks.', 'Can I put a password on my page?' => 'Yes. Add a password or an 18+ check, and visitors see a gate before the page opens.'] as $question => $answer)<article class="bx-cell bx-q"><h3>{{ __($question) }}</h3><p>{{ __($answer) }}</p></article>@endforeach</div>
     </div>
 </section>
 
