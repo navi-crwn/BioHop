@@ -837,7 +837,7 @@
                             @if(is_array($socialLink) && $isEnabled && !empty($linkValue))
                                 @php
                                     $platform = $socialLink['platform'];
-                                    $url = \Hop\Safety\SafeContent::url(SocialUrlHelper::buildUrl($platform, $linkValue));
+                                    $url = \Hop\Safety\SafeContent::url(SocialUrlHelper::buildUrl($platform, $linkValue), \Hop\Bio\Contracts\UrlSafety::BIO_SCHEMES);
                                     $platformConfig = config("brands.platforms.{$platform}");
                                     $brandColor = $platformConfig['color'] ?? '#6b7280';
                                 @endphp
@@ -964,7 +964,7 @@
                                 // http(s) links go through the click tracker; mailto/tel/sms stay direct
                                 $linkHref = $link->type === 'app' || preg_match('#^https?://#i', trim((string) $link->url))
                                     ? $clickHref($link->public_id)
-                                    : \Hop\Safety\SafeContent::url($link->url);
+                                    : \Hop\Safety\SafeContent::url($link->url, \Hop\Bio\Contracts\UrlSafety::BIO_SCHEMES);
                                 $entranceAnim = $link->entrance_animation ?? 'none';
                                 $attentionAnim = $link->attention_animation ?? 'none';
                                 $animClasses = '';
@@ -1285,7 +1285,7 @@
                             @if(is_array($socialLink) && $isEnabled && !empty($linkValue))
                                 @php
                                     $platform = $socialLink['platform'];
-                                    $url = \Hop\Safety\SafeContent::url(SocialUrlHelper::buildUrl($platform, $linkValue));
+                                    $url = \Hop\Safety\SafeContent::url(SocialUrlHelper::buildUrl($platform, $linkValue), \Hop\Bio\Contracts\UrlSafety::BIO_SCHEMES);
                                     $platformConfig = config("brands.platforms.{$platform}");
                                     $brandColor = $platformConfig['color'] ?? '#6b7280';
                                 @endphp

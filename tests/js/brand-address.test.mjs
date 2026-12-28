@@ -87,3 +87,10 @@ test('another site and the front page of a platform are not', () => {
     assert.equal(addressProblem('instagram', ''), null);
     assert.equal(addressProblem(undefined, 'anything'), null);
 });
+
+test('a Viber button takes a number and becomes a chat', () => {
+    assert.equal(brandAddress('viber', '+62 812-3456-7890'), 'viber://chat?number=6281234567890');
+    assert.equal(addressProblem('viber', '+62 812-3456-7890'), null);
+    assert.equal(addressProblem('viber', 'viber://chat?number=6281234567890'), null);
+    assert.equal(addressProblem('viber', 'studio'), 'address');
+});

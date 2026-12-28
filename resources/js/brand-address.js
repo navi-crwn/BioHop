@@ -132,6 +132,10 @@ export function brandAddress(brandId, typed) {
         const number = digitsOf(url);
         if (/^\+\d+$/.test(number)) return brandId === 'whatsapp' ? 'https://wa.me/' + number.slice(1) : 'https://signal.me/#p/' + number;
     }
+    if (brandId === 'viber') {
+        const number = digitsOf(url);
+        if (/^\+?\d{7,15}$/.test(number)) return 'viber://chat?number=' + number.replace('+', '');
+    }
     if (brandId === 'cash-app' && /^\$\w+$/.test(url)) return 'https://cash.app/' + url;
     if (brandId === 'reddit' && /^\/?(u|r|user)\//i.test(url)) return 'https://reddit.com/' + url.replace(/^\//, '');
     const names = NAMES[brandId];

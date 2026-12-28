@@ -40,3 +40,27 @@ test('a page that still holds more than five icons shows five, and the wizard bu
     expect($html)->toContain('href="https://youtube.com/@helena"')->toContain('href="https://t.me/helena"')
         ->not->toContain('youtube.com/@youtube.com')->not->toContain('t.me/t.me');
 });
+
+test('every platform on the list can be saved with a number or a name and leads somewhere', function () {
+    $this->actingAs(User::factory()->create(['email_verified_at' => now()]));
+    foreach (array_keys(config('brands.platforms')) as $i => $platform) {
+        $value = match (true) {
+            str_starts_with($platform, 'email') => 'hi@example.com',
+            in_array($platform, ['phone', 'sms', 'whatsapp', 'signal', 'viber'], true) => '+6281234567890',
+            default => 'helena',
+        };
+        $made = $this->postJson('/bio/wizard', ['slug' => 'only-'.$i, 'title' => 'One', 'platforms' => [['platform' => $platform, 'value' => $value]]]);
+        expect($made->status())->toBe(200, $platform.': '.$made->getContent());
+        BioPage::query()->get()->each->delete();
+    }
+});
+
+test('a Viber number is a button and an icon that open the chat', function () {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+    $chat = 'viber://chat?number=6281234567890';
+    BioPage::create(['user_id' => $user->id, 'slug' => 'viberpage', 'title' => 'Viber', 'is_published' => true]);
+    $this->actingAs($user)->putJson('/bio/viberpage', ['social_links' => [['platform' => 'viber', 'value' => '+62 812-3456-7890', 'enabled' => true]]])->assertOk();
+    $this->postJson('/bio/viberpage/links', ['type' => 'link', 'title' => 'Chat', 'brand' => 'viber', 'url' => $chat])->assertSuccessful();
+    expect(substr_count($this->get('/b/viberpage')->assertOk()->getContent(), 'href="'.$chat.'"'))->toBe(2);
+    $this->postJson('/bio/viberpage/links', ['type' => 'link', 'title' => 'No', 'url' => 'skype:me?chat'])->assertStatus(422);
+});
