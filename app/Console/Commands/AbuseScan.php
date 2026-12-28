@@ -11,6 +11,7 @@ use App\Support\Moderation;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\EdgeCache;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -308,7 +309,8 @@ class AbuseScan extends Command
             if ($this->dryRun) {
                 continue;
             }
-            BioPage::where('user_id', $user->id)->update(['is_published' => false]);
+            // Their pages answer "not found" while the account is suspended, and work again when it is restored.
+            EdgeCache::purgeSlugs(...BioPage::where('user_id', $user->id)->where('is_published', true)->pluck('slug'));
         }
     }
 

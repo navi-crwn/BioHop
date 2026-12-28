@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Accounts abuse:scan suspended while the hub could not be asked; the call is made again on the next scan. */
+/** Accounts that were suspended by abuse:scan, or restored from Imperium, while the hub could not be asked; the next scan asks again. */
 return new class extends Migration
 {
     public function up(): void
@@ -14,6 +14,7 @@ return new class extends Migration
         }
         Schema::create('bio_pending_suspensions', function (Blueprint $table) {
             $table->unsignedBigInteger('user_id')->primary();
+            $table->string('action', 16)->default('suspend'); // suspend or activate
             $table->string('reason');
             $table->timestamp('created_at')->nullable();
         });

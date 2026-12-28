@@ -974,7 +974,7 @@
     "You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.": "Вы создали столько коротких ссылок, сколько LinkHop разрешает на сегодня. Попробуйте завтра; длинный адрес пока работает.",
     "Your own recording, up to :size MB": "Ваша запись, до :size МБ",
     "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "Старый адрес сразу перестанет работать, в том числе в напечатанных QR-кодах и в уже отправленных ссылках. В течение 90 дней его не сможет занять никто другой, поэтому до этого срока можно вернуться.",
-    "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "Этот адрес принадлежал чужой странице и закрыт до :date. Выберите другой.",
+    "This address was in use before and is on hold until :date. Choose another one.": "Этот адрес уже использовался и закрыт до :date. Выберите другой.",
     "Time zone of the hours": "Часовой пояс для часов",
     "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Эти часы всегда действовали в показанном здесь часовом поясе. Если вы имели в виду своё время, выберите свой часовой пояс.",
     "Use digits and one decimal separator, for example 12.50.": "Используйте цифры и один десятичный разделитель, например 12.50.",

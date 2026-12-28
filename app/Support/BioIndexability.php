@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AbuseFlag;
+use App\Models\User;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,7 @@ final class BioIndexability
     public static function scopeAllowed(Builder $query): Builder
     {
         return $query->where('is_published', true)
+            ->whereDoesntHave('user', fn ($u) => $u->where('status', User::STATUS_SUSPENDED))
             ->where('allow_indexing', true)
             ->where('is_adult_content', false)
             ->where(fn ($q) => $q->whereNull('password_enabled')->orWhere('password_enabled', false))

@@ -33,6 +33,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Imperium, restoring an account.** Restoring an account the automatic check had suspended now works in every HOP app, and its pages are online again. It only worked in the apps that share a database with the hub, and the pages stayed offline.
+- **Pages a moderator removed.** The address of such a page is closed to everybody for 90 days. It was free at once, so somebody else could take it and catch the visitors of the old page.
 - **Form webhooks, product details and Linktree import.** An address on a private network can no longer be reached in roundabout ways: shared address space (100.64.0.0/10), test networks and IPv6 addresses that carry a private IPv4 address are refused too.
 - **Features.** The label of the button "Create your bio" can be read again. It was violet on violet.
 - **Editor, page name.** The name and address of the page stay readable on narrow laptop windows. The buttons beside them used to push both away.

@@ -13,6 +13,7 @@ use App\Models\HopAudit;
 use App\Models\User;
 use App\Support\BioLimits;
 use App\Support\HopSignature;
+use App\Support\HubAccounts;
 use App\Support\Moderation;
 use App\Support\Reminders;
 use Carbon\CarbonImmutable;
@@ -449,6 +450,9 @@ class HopBioController extends Controller
             if ($action === 'confirm') {
                 $f->update(['status' => AbuseFlag::STATUS_CONFIRMED]);
             } elseif (in_array($action, ['restore', 'dismiss', 'resolve'], true)) {
+                if ($action === 'restore' && $f->subject_type === 'user' && ! $this->restoreAccount($f, $audit)) {
+                    return $this->fail('suspended_by_admin', 'An admin suspended this account, not the scan. Activate it on the page of the account.', 409);
+                }
                 if ($action === 'restore') {
                     $subject = match ($f->subject_type) {
                         'bio_page' => BioPage::find($f->subject_id),
@@ -471,6 +475,22 @@ class HopBioController extends Controller
         }
 
         return $this->fail('unknown_type', 'kind must be flag or bio_report', 422);
+    }
+
+    /**
+     * Undoes a suspension of the scan. The hub lifts it, as it was the hub that suspended, so every app hears of it.
+     * False: an administrator suspended the account, and the finding stays open.
+     *
+     * @param  array<string, mixed>  $audit
+     */
+    private function restoreAccount(AbuseFlag $flag, array $audit): bool
+    {
+        $user = User::find($flag->subject_id);
+        if (! $user || $flag->status === AbuseFlag::STATUS_DISMISSED || $flag->action !== AbuseFlag::ACTION_SUSPENDED) {
+            return true;
+        }
+
+        return HubAccounts::activate($user, $audit['reason'] ?: 'An admin restored the account: the finding was wrong', $audit['actor']) !== HubAccounts::BY_ADMIN;
     }
 
     /** @param array<string, mixed> $audit */
