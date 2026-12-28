@@ -15,7 +15,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
-- **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address.
+- **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address. The pictures on Features show today's screens.
 - **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
 - **Every language.** BioHop speaks to you in one way everywhere: "kamu" in Indonesian, "du" in German. The Indonesian privacy and terms pages stay formal.
 - **Forms, every language.** The message under a field you still have to fix is now in your language and calls the field what the page calls it, for example "Page address" instead of "slug". This covers new pages, imports, reports, the forms on your page and what the editor refuses to save. These messages were in English in all nine languages.
@@ -33,6 +33,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Editor, page name.** The name and address of the page stay readable on narrow laptop windows. The buttons beside them used to push both away.
 - **Forms on your page.** What a visitor still has to fix is shown in the text colour of the block. It was pale pink, which nobody could read on a light block.
 - **Tracking on a page.** Google Analytics also counts visitors from Europe who allowed it. The page's own security rules blocked Google's regional addresses.
 - **Editor, saving.** An emptied colour or option goes back to its default, and a date far in the future or a very long custom CSS is refused with a message. These saves used to fail with a server error.
