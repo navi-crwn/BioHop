@@ -15,7 +15,7 @@ function run({ host = 'localhost', cookie = '', stored = null, systemDark = fals
     const document = {
         get cookie() { return [...jar].map(([k, v]) => k + '=' + v).join('; '); },
         set cookie(raw) { writes.push(raw); const [pair] = raw.split('; '); const [k, v] = pair.split('='); jar.set(k, v); },
-        documentElement: { classList: { add: (c) => classes.add(c) } },
+        documentElement: { classList: { add: (c) => classes.add(c) }, hasAttribute: () => false, setAttribute: () => {}, removeAttribute: () => {} },
     };
     const localStorage = {
         getItem: (k) => { if (blocked) throw new Error('blocked'); return store.has(k) ? store.get(k) : null; },
