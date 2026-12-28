@@ -4,34 +4,39 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
-### Changed
-- install.sh: choose "join an existing HOP hub" or "install the HOP hub with BioHop" (and pick other apps); standalone is gone (a clear message explains why). BioHop adds itself at the hub (php artisan hop:app-add, so it gets account events) and joins family.list; with the hub on this computer it takes the hub's database settings, and it stops with a clear message instead of reporting success when the database is not the hub's. Works without LinkHop now that the hub creates the shared moderation tables. uninstall.sh takes BioHop off the hub.
-- **Family row.** The sidebar and footer say "Part of HEL.ink" and lead to this install's own hub (hel.ink on the public family). The HOP ID mark next to it comes from the copy in public/images/brand, so it no longer shows as a broken picture when hel.ink is not reachable. Reason: the row still used the old name, always linked to hel.ink, and its mark was empty on self-hosted installs.
-- **Editor, Build tab.** Collections start closed, with "Show 13 blocks" under the name. Each collection you open stays open in this browser, and a collection opens by itself when you move, drop or add a block into it. Reason: a collection with many blocks pushed the rest of the list off the screen.
+## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
+
+The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.
 
 ### Added
 
-- **Wizard, last step.** Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links have Skip, and a refresh keeps your answers.
-- **Video, spacer and divider blocks have real editors**: a video address (YouTube or Vimeo), a height for the spacer (it is now drawn on the page), a style for the divider (line, dots, space only). The block editor says what it edits ("Edit YouTube video").
-- **"No access" page** in the same look as "Page not found", with a way back to your pages.
+- **Wizard, last step.** Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links each have Skip, and your answers stay when you refresh the page.
+- **Video, spacer and divider blocks.** Each has its own editor now: a video address (YouTube or Vimeo), a height for the spacer, which is now drawn on the page, and a style for the divider (line, dots or space only). The block editor names what it edits, for example "Edit YouTube video".
+- **"No access" page.** It has the same look as "Page not found" and a way back to your pages.
 
 ### Changed
 
-- **Page addresses take hyphens** (`kopi-senja`), with the same rules as LinkHop, and a refused address says why in plain words.
-- **Prices** show their currency and thousands separators: rupiah always reads "Rp 65.000". The goal bar reads "Rp 7.500.000 of Rp 20.000.000".
-- **Password, content-warning and not-found pages** share one look: the page's picture and name, one button colour, "Powered by BioHop". The password page is translated and its Show button works.
-- **Collections** show where they end in the editor and on the page; a carousel inside a grid collection takes the whole row.
+- **Editor, Build tab.** Collections start closed, with "Show 13 blocks" under the name. A collection you open stays open in this browser, and a collection opens by itself when you move, drop or add a block into it. A collection with many blocks used to push the rest of the list off the screen.
+- **Page addresses.** An address can contain hyphens (kopi-senja), with the same rules as LinkHop, and a refused address says why in plain words.
+- **Prices.** Prices show their currency and thousands separators, so rupiah always reads "Rp 65.000". The goal bar reads "Rp 7.500.000 of Rp 20.000.000".
+- **Password, content warning and not found pages.** These pages share one look: the page's picture and name, one button colour and "Powered by BioHop". The password page is translated and its Show button works.
+- **Collections.** The editor and the public page show where a collection ends, and a carousel inside a grid collection takes the whole row.
 - **My pages.** A page a moderator switched off says so and has no Duplicate button.
+- **Family row.** The sidebar and the footer say "Part of HEL.ink" and lead to this install's own hub (hel.ink on the public family). The HOP ID mark next to it now comes from the copy inside BioHop, so it no longer shows as a broken picture when hel.ink cannot be reached. The row used the old name, always linked to hel.ink, and had an empty mark on self-hosted installs.
+- **Installing.** install.sh asks whether to join an existing HOP hub or to install the HOP hub together with BioHop, and lets you pick other apps. Installing BioHop on its own is no longer offered, and a clear message explains why. BioHop adds itself to the hub (php artisan hop:app-add), so it receives account events, and to family.list. When the hub runs on the same computer, BioHop takes the hub's database settings, and if the database is not the hub's, the installer stops with a clear message instead of reporting success. BioHop no longer needs LinkHop, because the hub now creates the shared moderation tables. uninstall.sh takes BioHop off the hub.
 
 ### Fixed
 
-- **Rounded avatar** saves again and shows rounded on the public page.
-- **Anything after a bio page address** (`/b/name/more`) answers "Page not found" with a 404; the title and the heading now agree.
-- **No error 500 when the IP-ban table is missing** (an update that has not run its migrations yet).
-- **Imperium.** The admin pages for BioHop in Imperium load again on a hub with its own APP_KEY. BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, copied from the hub's .env by install.sh and update.sh). When the key is missing the signed request is refused instead of failing with a server error. Reason: every admin request answered "500 The MAC is invalid".
+- **My pages.** The "maximum number of pages" message and the Delete button are in your language. Before, they stayed in English.
+- **Wizard, profile picture.** When the wizard refuses your picture (too many pixels), it no longer makes the page anyway without the picture. You can pick a smaller picture and press "Create my page" again with the same address.
+- **Picture uploads on servers with PHP's default settings.** PHP refused every file over 2 MB before BioHop saw it. BioHop now brings its own limits (10 MB for a file) in public/.user.ini, so self-hosted installs with PHP-FPM need no change to php.ini.
+- **Editor, profile picture and picture blocks.** A phone photo between 2 and 8 MB can be your profile picture again, and block pictures take up to 10 MB, the same limits the server has. The size message is in your language, and a refused upload says why instead of showing a code error. A picture you upload as a block no longer shows its file name (like IMG_2041.jpg) under it on your page.
+- **Rounded picture.** The rounded profile picture saves again and shows rounded on the public page.
+- **Anything after a page address.** An address such as /b/name/more answers "Page not found" with a 404, and the page title and the heading now agree.
+- **Missing IP ban table.** BioHop no longer shows error 500 when the IP ban table is missing, which happens after an update that has not run its migrations yet.
+- **Imperium.** The BioHop admin pages in Imperium load again on a hub that has its own APP_KEY. Every admin request used to fail with "500 The MAC is invalid". BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, which install.sh and update.sh copy from the hub's .env). When the key is missing, the signed request is refused instead of ending in a server error.
 - **Public page, divider after a collection.** A line divider placed right after a collection no longer draws a second line under the collection's own end line.
-- **Wizard, phone preview.** With a theme picked, the name and bio in the phone use the theme's own text colours, as the finished page does. On themes with see-through buttons (Ocean, Sunset, Forest, Galaxy, Midnight) the name could hardly be read.
-
+- **Wizard, phone preview.** With a theme picked, the name and bio in the phone preview use the theme's own text colours, as the finished page does. On themes with see-through buttons (Ocean, Sunset, Forest, Galaxy, Midnight) the name was hard to read.
 
 ## [1.7.0] - 2026-11-16 - A Feedback link, and page reports reach the right queue
 

@@ -21,6 +21,8 @@ const csrf = () => document.head.querySelector('meta[name="csrf-token"]')?.conte
 // say so before the upload, in the member's language. Icons and the QR logo take SVG and do not use this.
 const isSvg = (file) => !!file && (file.type === 'image/svg+xml' || /\.svgz?$/i.test(file.name || ''));
 const RASTER_ONLY = () => (CONFIG.uploads || {}).rasterOnly || 'SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.';
+// A picture over the server's limit, said before the upload in the member's language.
+const tooBig = (mb) => String((CONFIG.uploads || {}).tooBig || 'Pictures can be up to :size MB.').replace(':size', mb);
 // The reason an upload was refused (422 names the field), not only "Upload failed".
 const uploadError = (data, field, status) => data?.errors?.[field]?.[0] || data?.message
     || (status === 413 ? (CONFIG.uploads || {}).tooLarge || 'The file is too large.' : (CONFIG.uploads || {}).failed || 'Upload failed');
@@ -1268,9 +1270,9 @@ window.bioEditorV2 = function() {
         async uploadAvatar(event) {
             const file = event.target.files[0];
             if (!file) return;
-            // Validate file size (max 2MB)
-            if (file.size > 2 * 1024 * 1024) {
-                this.showNotification('Avatar must be less than 2MB', 'error');
+            // The server takes up to 8 MB and shrinks it (uploadAvatar)
+            if (file.size > 8 * 1024 * 1024) {
+                this.showNotification(tooBig(8), 'error');
                 event.target.value = '';
                 return;
             }
@@ -1301,8 +1303,9 @@ window.bioEditorV2 = function() {
             })
             .then(res => {
                 if (!res.ok) {
-                    return res.json().then(data => {
-                        throw new Error(data.message || 'Upload failed');
+                    // a refused upload may answer with a page, not JSON (413 from the web server)
+                    return res.json().catch(() => ({})).then(data => {
+                        throw new Error(uploadError(data, 'avatar', res.status));
                     });
                 }
                 return res.json();
@@ -2258,8 +2261,8 @@ window.bioEditorV2 = function() {
                 this.showNotification(isSvg(file) ? RASTER_ONLY() : 'Please select an image file', 'error');
                 return;
             }
-            if (file.size > 5 * 1024 * 1024) {
-                this.showNotification('Image size must be less than 5MB', 'error');
+            if (file.size > 10 * 1024 * 1024) {
+                this.showNotification(tooBig(10), 'error');
                 return;
             }
             const formData = new FormData();
@@ -2307,7 +2310,7 @@ window.bioEditorV2 = function() {
                     const newBlock = {
                         id: Date.now(),
                         type: 'image',
-                        title: file.name || '',
+                        title: '', // the title shows as a caption under the picture: never the file name
                         url: '',
                         content: imageUrl,
                         thumbnail_url: imageUrl,

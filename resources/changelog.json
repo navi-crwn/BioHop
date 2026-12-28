@@ -1,9 +1,127 @@
 {
   "schema": 2,
   "sources": {
-    "BioHop": "1.7.0"
+    "BioHop": "1.8.0"
   },
   "entries": [
+    {
+      "kind": "tag",
+      "date": "2026-12-27T00:00:00Z",
+      "title": "A friendlier wizard and real editors for every block",
+      "url": "https://github.com/navi-crwn/BioHop/releases/tag/v1.8.0",
+      "id": "v1.8.0",
+      "app": "BioHop",
+      "repo": "BioHop",
+      "version": "1.8.0",
+      "summary": "The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.",
+      "items": [
+        {
+          "type": "added",
+          "where": "Wizard, last step",
+          "text": "Pick colours or one of eight themes, and the shape of your picture. Goal, platforms and links each have Skip, and your answers stay when you refresh the page."
+        },
+        {
+          "type": "added",
+          "where": "Video, spacer and divider blocks",
+          "text": "Each has its own editor now: a video address (YouTube or Vimeo), a height for the spacer, which is now drawn on the page, and a style for the divider (line, dots or space only). The block editor names what it edits, for example \"Edit YouTube video\"."
+        },
+        {
+          "type": "added",
+          "where": "\"No access\" page",
+          "text": "It has the same look as \"Page not found\" and a way back to your pages."
+        },
+        {
+          "type": "changed",
+          "where": "Editor, Build tab",
+          "text": "Collections start closed, with \"Show 13 blocks\" under the name. A collection you open stays open in this browser, and a collection opens by itself when you move, drop or add a block into it. A collection with many blocks used to push the rest of the list off the screen."
+        },
+        {
+          "type": "changed",
+          "where": "Page addresses",
+          "text": "An address can contain hyphens (kopi-senja), with the same rules as LinkHop, and a refused address says why in plain words."
+        },
+        {
+          "type": "changed",
+          "where": "Prices",
+          "text": "Prices show their currency and thousands separators, so rupiah always reads \"Rp 65.000\". The goal bar reads \"Rp 7.500.000 of Rp 20.000.000\"."
+        },
+        {
+          "type": "changed",
+          "where": "Password, content warning and not found pages",
+          "text": "These pages share one look: the page's picture and name, one button colour and \"Powered by BioHop\". The password page is translated and its Show button works."
+        },
+        {
+          "type": "changed",
+          "where": "Collections",
+          "text": "The editor and the public page show where a collection ends, and a carousel inside a grid collection takes the whole row."
+        },
+        {
+          "type": "changed",
+          "where": "My pages",
+          "text": "A page a moderator switched off says so and has no Duplicate button."
+        },
+        {
+          "type": "changed",
+          "where": "Family row",
+          "text": "The sidebar and the footer say \"Part of HEL.ink\" and lead to this install's own hub (hel.ink on the public family). The HOP ID mark next to it now comes from the copy inside BioHop, so it no longer shows as a broken picture when hel.ink cannot be reached. The row used the old name, always linked to hel.ink, and had an empty mark on self-hosted installs."
+        },
+        {
+          "type": "changed",
+          "where": "Installing",
+          "text": "install.sh asks whether to join an existing HOP hub or to install the HOP hub together with BioHop, and lets you pick other apps. Installing BioHop on its own is no longer offered, and a clear message explains why. BioHop adds itself to the hub (php artisan hop:app-add), so it receives account events, and to family.list. When the hub runs on the same computer, BioHop takes the hub's database settings, and if the database is not the hub's, the installer stops with a clear message instead of reporting success. BioHop no longer needs LinkHop, because the hub now creates the shared moderation tables. uninstall.sh takes BioHop off the hub."
+        },
+        {
+          "type": "fixed",
+          "where": "My pages",
+          "text": "The \"maximum number of pages\" message and the Delete button are in your language. Before, they stayed in English."
+        },
+        {
+          "type": "fixed",
+          "where": "Wizard, profile picture",
+          "text": "When the wizard refuses your picture (too many pixels), it no longer makes the page anyway without the picture. You can pick a smaller picture and press \"Create my page\" again with the same address."
+        },
+        {
+          "type": "fixed",
+          "where": "Picture uploads on servers with PHP's default settings",
+          "text": "PHP refused every file over 2 MB before BioHop saw it. BioHop now brings its own limits (10 MB for a file) in public/.user.ini, so self-hosted installs with PHP-FPM need no change to php.ini."
+        },
+        {
+          "type": "fixed",
+          "where": "Editor, profile picture and picture blocks",
+          "text": "A phone photo between 2 and 8 MB can be your profile picture again, and block pictures take up to 10 MB, the same limits the server has. The size message is in your language, and a refused upload says why instead of showing a code error. A picture you upload as a block no longer shows its file name (like IMG_2041.jpg) under it on your page."
+        },
+        {
+          "type": "fixed",
+          "where": "Rounded picture",
+          "text": "The rounded profile picture saves again and shows rounded on the public page."
+        },
+        {
+          "type": "fixed",
+          "where": "Anything after a page address",
+          "text": "An address such as /b/name/more answers \"Page not found\" with a 404, and the page title and the heading now agree."
+        },
+        {
+          "type": "fixed",
+          "where": "Missing IP ban table",
+          "text": "BioHop no longer shows error 500 when the IP ban table is missing, which happens after an update that has not run its migrations yet."
+        },
+        {
+          "type": "fixed",
+          "where": "Imperium",
+          "text": "The BioHop admin pages in Imperium load again on a hub that has its own APP_KEY. Every admin request used to fail with \"500 The MAC is invalid\". BioHop now reads the app secrets in the shared database with the hub's key (HOP_HUB_APP_KEY, which install.sh and update.sh copy from the hub's .env). When the key is missing, the signed request is refused instead of ending in a server error."
+        },
+        {
+          "type": "fixed",
+          "where": "Public page, divider after a collection",
+          "text": "A line divider placed right after a collection no longer draws a second line under the collection's own end line."
+        },
+        {
+          "type": "fixed",
+          "where": "Wizard, phone preview",
+          "text": "With a theme picked, the name and bio in the phone preview use the theme's own text colours, as the finished page does. On themes with see-through buttons (Ocean, Sunset, Forest, Galaxy, Midnight) the name was hard to read."
+        }
+      ]
+    },
     {
       "kind": "tag",
       "date": "2026-11-16T00:00:00Z",
