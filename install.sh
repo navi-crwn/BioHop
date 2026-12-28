@@ -353,6 +353,10 @@ U
 }
 while [ $# -gt 0 ]; do
   case "$1" in
+    --dir|--name|--url|--port|--run|--hub|--hub-url|--hub-secret|--db|--db-path|--db-host|--db-port|--db-name|--db-user|--admin|--hub-dir|--hub-port|--apps|--mail-host|--mail-port|--mail-user|--mail-from)
+      case "${2:-}" in ''|--*) bad "$1 needs a value"; usage; exit 2 ;; esac ;;
+  esac
+  case "$1" in
     -y|--yes) YES=1 ;; --dry-run) DRY=1 ;; --star) STAR=yes ;; --no-star) STAR=no ;;
     --dir) DIR="$2"; shift ;; --name) NAME="$2"; shift ;; --url) URL="$2"; shift ;; --port) PORT="$2"; shift ;;
     --run) RUN="$2"; shift ;; --hub) HUB="$2"; shift ;; --hub-url) HUB_URL="$2"; shift ;; --hub-secret) HUB_SECRET="$2"; shift ;;
@@ -376,10 +380,10 @@ if have "$PHP_BIN"; then
   if version_ge "$PHPV" "8.3"; then ok "PHP $PHPV"; else need "PHP $PHPV is too old (need 8.3 or newer)" "macOS: brew install php   ·   Debian/Ubuntu: https://deb.sury.org   ·   Windows: use WSL"; fi
   MISSING=''
   MODS="$("$PHP_BIN" -m 2>/dev/null)"
-  for e in mbstring openssl pdo tokenizer xml ctype fileinfo curl dom; do printf '%s\n' "$MODS" | grep -qi "^$e\$" || MISSING="$MISSING $e"; done
-  [ -n "$MISSING" ] && need "PHP extensions missing:$MISSING" "Debian/Ubuntu: sudo apt install php-mbstring php-xml php-curl php-sqlite3 php-mysql   ·   macOS (brew) has them"
+  for e in mbstring openssl pdo tokenizer xml ctype fileinfo curl dom gd intl; do printf '%s\n' "$MODS" | grep -qi "^$e\$" || MISSING="$MISSING $e"; done
+  [ -n "$MISSING" ] && need "PHP extensions missing:$MISSING" "Debian/Ubuntu: sudo apt install php-mbstring php-xml php-curl php-gd php-intl php-sqlite3 php-mysql   ·   macOS (brew) has them"
 else
-  need "PHP is not installed" "macOS: brew install php   ·   Debian/Ubuntu: sudo apt install php-cli php-mbstring php-xml php-curl php-sqlite3"
+  need "PHP is not installed" "macOS: brew install php   ·   Debian/Ubuntu: sudo apt install php-cli php-mbstring php-xml php-curl php-gd php-intl php-sqlite3"
 fi
 have composer && ok "Composer $(composer_run --version 2>/dev/null | awk '{print $3}')" || need "Composer is not installed" "https://getcomposer.org/download/"
 if have node && have npm; then
@@ -395,10 +399,36 @@ hdr "A few questions (press Enter for the suggestion)"
 if [ -f "$SELF_DIR/artisan" ] && [ -z "$DIR" ]; then DIR="$SELF_DIR"; fi
 ask DIR "Install into which folder?" "$HOME/biohop"
 case "$DIR" in "~"*) DIR="$HOME${DIR#\~}" ;; esac
-ask NAME "What do you want to call your site?" "BioHop"
-ask PORT "Port for the built-in server?" "8002"
+# Run again over an install: what is there stays (name, port, address, hub, database) unless a flag says otherwise. A new
+# hub next to the old one would leave everybody without their account.
+OLD_PORT=''; OLD_URL=''; OLD_NAME=''; OLD_KEY=''
+if [ -f "$DIR/.env" ]; then
+  OLD_NAME="$(get_env "$DIR/.env" APP_NAME)"; OLD_URL="$(get_env "$DIR/.env" APP_URL)"; OLD_URL="${OLD_URL%/}"
+  OLD_PORT="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' "$DIR/start.sh" 2>/dev/null | head -1)" || OLD_PORT=''
+  OLD_SECRET="$(get_env "$DIR/.env" HOP_SSO_SECRET)"; [ -n "$OLD_SECRET" ] || OLD_SECRET="$(get_env "$DIR/.env" HOP_SSO_SECRET_BIOHOP)"
+  if [ -n "$OLD_SECRET" ] && [ -z "$HUB$HUB_DIR$HUB_URL" ]; then
+    HUB=existing; HUB_DIR="$(get_env "$DIR/.env" HOP_HUB_DIR)"
+    say "  ${D}Keeping the hub from the existing .env: $(get_env "$DIR/.env" HOP_HUB_URL) (--hub changes it)${Z}"
+    if [ -z "$HUB_DIR" ] || [ ! -f "$HUB_DIR/artisan" ] || [ ! -f "$HUB_DIR/.env" ]; then
+      HUB_DIR=''; HUB_URL="$(get_env "$DIR/.env" HOP_HUB_URL)"; [ -n "$HUB_SECRET" ] || HUB_SECRET="$OLD_SECRET"
+      if [ -z "$DB$DB_PATH$DB_HOST$DB_PORT$DB_NAME$DB_USER" ]; then
+        case "$(get_env "$DIR/.env" DB_CONNECTION)" in
+          sqlite) DB=sqlite; DB_PATH="$(get_env "$DIR/.env" DB_DATABASE)" ;;
+          mysql|mariadb) DB=mysql; DB_HOST="$(get_env "$DIR/.env" DB_HOST)"; DB_PORT="$(get_env "$DIR/.env" DB_PORT)"
+            DB_NAME="$(get_env "$DIR/.env" DB_DATABASE)"; DB_USER="$(get_env "$DIR/.env" DB_USERNAME)"; [ -n "$DB_PASS" ] || DB_PASS="$(get_env "$DIR/.env" DB_PASSWORD)" ;;
+        esac
+      fi
+    fi
+  fi
+fi
+ask NAME "What do you want to call your site?" "${OLD_NAME:-BioHop}"
+ask PORT "Port for the built-in server?" "${OLD_PORT:-$PORT_DEFAULT}"
 case "$PORT" in ''|*[!0-9]*) die "Port must be a number" ;; esac
-if [ -z "$URL" ] && [ -f "$DIR/.env" ]; then URL="$(get_env "$DIR/.env" APP_URL)"; [ -n "$URL" ] && say "  ${D}Keeping the address from the existing .env: $URL${Z}"; fi
+if [ -z "$URL" ] && [ -n "$OLD_URL" ]; then
+  URL="$OLD_URL"
+  case "$URL" in "http://localhost:$OLD_PORT"|"http://127.0.0.1:$OLD_PORT") URL="${URL%:*}:$PORT" ;; esac   # it names the port
+  [ -n "$URL" ] && say "  ${D}Keeping the address from the existing .env: $URL${Z}"
+fi
 ask URL "Public address of BioHop?" "http://localhost:$PORT"
 URL="${URL%/}"
 if [ -z "${NO_HUB_QUESTION:-}" ]; then
@@ -477,7 +507,19 @@ step "Building the front end" npm run build --silent
 if [ -f .env ] && [ "$DRY" = 0 ]; then
   if confirm ".env already exists. Keep it and only add what is missing?" y; then KEEP_ENV=1; else ( umask 077; cp .env ".env.backup-$(date +%Y%m%d%H%M%S)" ); KEEP_ENV=0; ok "Old .env saved next to it"; fi
 else KEEP_ENV=0; fi
+if [ "$KEEP_ENV" = 1 ]; then   # what the hub was told above is what the app must use
+  if [ "$NAME" != "$OLD_NAME" ]; then set_env .env APP_NAME "$NAME"; ok "Name changed to $NAME in .env"; fi
+  if [ "$URL" != "$OLD_URL" ]; then
+    set_env .env APP_URL "$URL"; set_env .env PUBLIC_URL "$URL"; set_env .env BIOHOP_URL "$URL"
+    case "$URL" in
+      https://*) set_env .env APP_ENV production; set_env .env SESSION_SECURE_COOKIE true ;;
+      *) set_env .env APP_ENV local; set_env .env SESSION_SECURE_COOKIE false ;;
+    esac
+    ok "Address changed to $URL in .env"
+  fi
+fi
 if [ "$KEEP_ENV" = 0 ] && [ "$DRY" = 0 ]; then
+  if [ -f .env ]; then OLD_KEY="$(get_env .env APP_KEY)"; fi   # the webhook secrets in the database can only be read with this key
   ( umask 077; cp .env.example .env )   # private from the first byte: secrets are written below
   set_env .env APP_NAME "$NAME"
   set_env .env APP_URL "$URL"
@@ -520,6 +562,7 @@ if [ "$KEEP_ENV" = 0 ] && [ "$DRY" = 0 ]; then
     set_env .env DB_HOST "$DB_HOST"; set_env .env DB_PORT "$DB_PORT"; set_env .env DB_DATABASE "$DB_NAME"
     set_env .env DB_USERNAME "$DB_USER"; set_env .env DB_PASSWORD "$DB_PASS"
   fi
+  if [ -n "$OLD_KEY" ]; then set_env .env APP_KEY "$OLD_KEY"; fi
   chmod 600 .env
   ok "Wrote .env (private to you; never committed)"
 fi
@@ -544,7 +587,8 @@ step "Warming caches" "$PHP_BIN" artisan optimize
 #!/usr/bin/env bash
 # Start BioHop: the web server, the queue worker and the scheduler. Stop with Ctrl+C.
 cd "\$(dirname "\$0")"
-$PHP_BIN artisan serve --host=127.0.0.1 --port=$PORT &
+# public/.user.ini has the upload limits; PHP-FPM reads it, the built-in server only this way.
+PHP_INI_SCAN_DIR=":\$PWD/public" $PHP_BIN artisan serve --host=127.0.0.1 --port=$PORT &
 $PHP_BIN artisan queue:work --tries=3 --sleep=3 &
 $PHP_BIN artisan schedule:work &
 trap 'kill 0' INT TERM

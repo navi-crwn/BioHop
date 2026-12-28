@@ -174,11 +174,11 @@ main() {
 # Uninstall BioHop (Laravel). By default only the generated parts go (installed
 # packages, built files, start script). Your data goes only if you say so.
 # ---------------------------------------------------------------------------
-PURGE=0; IS_HUB=0
+PURGE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -y|--yes) YES=1 ;; --dry-run) DRY=1 ;; --purge) PURGE=1 ;;
-    -h|--help) say "Usage: ./uninstall.sh [--purge] [--yes] [--dry-run]"; say "  --purge  also delete .env, the SQLite file, uploads and logs (asks you to type the site name)"; exit 0 ;;
+    -h|--help) say "Usage: ./uninstall.sh [--purge] [--yes] [--dry-run]"; say "  --purge  also delete .env, uploads, logs and backups/ (asks you to type the site name). The database is the hub's and stays"; exit 0 ;;
     *) bad "Unknown option: $1"; exit 2 ;;
   esac; shift
 done
@@ -187,17 +187,14 @@ cd "$SELF_DIR"
 [ -f artisan ] || die "Run this from the BioHop folder (artisan not found here)."
 hdr "Uninstalling BioHop from $SELF_DIR"
 
-DBC="$(get_env .env DB_CONNECTION 2>/dev/null || true)"; DBF="$(get_env .env DB_DATABASE 2>/dev/null || true)"
+DBF="$(get_env .env DB_DATABASE 2>/dev/null || true)"
 say "  Will remove:     vendor/  node_modules/  public/build  public/storage (link)  start.sh  cached files"
 if [ "$PURGE" = 1 ]; then
   say "  ${R}Will also delete your data:${Z}  .env  storage/ (uploads, logs)  backups/"
-  [ "$DBC" = sqlite ] && say "                   the SQLite database $DBF"
-  [ "$DBC" = mysql ] && say "                   (the MySQL database is not touched: drop it yourself if you want it gone)"
+  say "                   (the database is the hub's and is not touched${DBF:+: $DBF}; BioHop's tables stay in it, unused)"
 else
   say "  Will keep:       .env  database  uploads  logs  (run with --purge to remove them too)"
 fi
-if [ "$IS_HUB" = 1 ]; then warn "This is the hub. The other HOP apps sign in through it: they stop working without it."; fi
-if [ "$PURGE" = 1 ] && [ "$DBC" = sqlite ] && [ "$IS_HUB" = 0 ]; then warn "The SQLite file is shared with the hub; this app will NOT delete it. Only its own tables stay unused."; fi
 proceed "Continue?" || { say "Nothing was changed."; exit 0; }
 if [ "$PURGE" = 1 ] && [ "$YES" = 0 ]; then
   NAME="$(get_env .env APP_NAME 2>/dev/null || echo 'BioHop')"
@@ -210,8 +207,7 @@ rm_() { for p in "$@"; do if [ -e "$p" ] || [ -L "$p" ]; then if [ "$DRY" = 1 ];
 [ "$DRY" = 1 ] || "$PHP_BIN" artisan queue:restart >/dev/null 2>&1 || true
 rm_ vendor node_modules public/build public/hot public/storage start.sh bootstrap/cache/*.php
 if [ "$PURGE" = 1 ]; then
-  [ "$DBC" = sqlite ] && [ "$IS_HUB" = 1 ] && [ -n "$DBF" ] && rm_ "$DBF"
-  rm_ .env storage/app storage/logs storage/framework/sessions storage/framework/cache backups
+  rm_ .env .env.backup-* storage/app storage/logs storage/framework/sessions storage/framework/cache backups
 fi
 hdr "Done"
 if [ "$DRY" = 1 ]; then ok "Dry run finished: nothing was removed"; else ok "BioHop was removed from this folder."; fi
