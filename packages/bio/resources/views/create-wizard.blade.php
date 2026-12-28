@@ -127,7 +127,7 @@
         </div>
         @endif
     </div>
-    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'looks' => $looks ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
+    <script type="application/json" id="bio-wizard-config">{!! json_encode(['who' => (string) auth()->id(), 'platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'looks' => $looks ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
         ['id' => 'creator', 'title' => __('Creator'), 'text' => __('Grow a following and share what you make.'), 'color' => 'linear-gradient(135deg,#d9f99d,#d946ef)'],
         ['id' => 'business', 'title' => __('Business'), 'text' => __('Reach customers and sell.'), 'color' => 'linear-gradient(135deg,#4c1d95,#c4b5fd)'],
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
@@ -146,10 +146,12 @@
             init() {
                 try {
                     const s = JSON.parse(sessionStorage.getItem('bio-wizard') || 'null');
+                    // Answers of somebody else who used this tab before are not shown.
+                    if (s && s.who !== C.who) sessionStorage.removeItem('bio-wizard'); else
                     if (s) { this.saved.forEach(k => { if (s[k] !== undefined) this[k] = s[k]; }); if (this.theme && !this.themes[this.theme]) this.theme = null; if (this.slug) { if (bioSlug.problem(this.slug)) this.step = 1; this.checkSlug(); } }
                 } catch (e) {}
                 this.$watch(() => JSON.stringify(this.saved.map(k => this[k])), () => {
-                    try { sessionStorage.setItem('bio-wizard', JSON.stringify(Object.fromEntries(this.saved.map(k => [k, this[k]])))); } catch (e) {}
+                    try { sessionStorage.setItem('bio-wizard', JSON.stringify({ who: C.who, ...Object.fromEntries(this.saved.map(k => [k, this[k]])) })); } catch (e) {}
                 });
             },
             // Skip leaves an optional step empty, so nothing typed there by mistake is kept.
