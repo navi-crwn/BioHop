@@ -41,7 +41,8 @@ class ContentSecurityPolicyMiddleware
             "img-src 'self' data: https: blob: https://www.google-analytics.com https://www.facebook.com".self::plainHttpPixelHop(),
             "media-src 'self'{$assets}",
             "font-src 'self'{$assets} https://hel.ink data:",
-            "connect-src 'self'{$assets} data: blob: https://challenges.cloudflare.com https://www.google-analytics.com https://analytics.google.com https://www.facebook.com https://analytics.tiktok.com",
+            // Google counts visitors from Europe at region1.google-analytics.com and the like
+            "connect-src 'self'{$assets} data: blob: https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://analytics.tiktok.com",
             "frame-src 'self' {$publicHost} https://challenges.cloudflare.com https://maps.google.com https://www.google.com https://youtube.com ".implode(' ', BioEmbed::FRAME_HOSTS),
             "object-src 'none'",
             "base-uri 'self'",
