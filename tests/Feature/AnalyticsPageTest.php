@@ -67,3 +67,9 @@ test('a refusal for too many requests is said in the language of the page, with 
     $answer = $this->postJson("/bio/{$page->slug}/links/fetch-meta", ['url' => 'nothing'])->assertStatus(429);
     expect($answer->json('message'))->toStartWith('Terlalu banyak permintaan')->toMatch('/\\d+ detik/')->and((int) $answer->headers->get('Retry-After'))->toBeGreaterThan(0);
 });
+
+test('the page lets an allowed Google Analytics reach its regional addresses', function () {
+    $page = statPage(['google_analytics_id' => 'G-ABC123DEF4']);
+    preg_match('/connect-src ([^;]+)/', $this->get('/b/'.$page->slug)->assertOk()->headers->get('Content-Security-Policy'), $m);
+    expect(explode(' ', $m[1]))->toContain('https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com');
+});
