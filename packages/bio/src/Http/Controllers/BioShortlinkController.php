@@ -5,8 +5,10 @@ namespace Hop\Bio\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Hop\Bio\Contracts\UrlSafety;
+use Hop\Bio\Exceptions\ShortlinkBusy;
 use Hop\Bio\Exceptions\ShortlinkUnavailable;
 use Hop\Bio\Support\NoteKeys;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -31,6 +33,8 @@ class BioShortlinkController extends Controller
         $query = trim(mb_substr((string) $raw, 0, 100));
         try {
             return response()->json($this->shortlinks->search($user, $query, 20))->header('Cache-Control', 'no-store');
+        } catch (ShortlinkBusy $e) {
+            return self::busy($e->retryAfter);
         } catch (ShortlinkUnavailable $e) {
             report($e);
 
@@ -55,6 +59,8 @@ class BioShortlinkController extends Controller
         }
         try {
             $link = $this->shortlinks->findOrCreate($user, $url, $data['title'] ?? null);
+        } catch (ShortlinkBusy $e) {
+            return self::busy($e->retryAfter);
         } catch (ShortlinkUnavailable $e) {
             report($e);
 
@@ -67,6 +73,24 @@ class BioShortlinkController extends Controller
         }
 
         return response()->json($link, $link['reused'] ? 200 : 201);
+    }
+
+    /**
+     * 429 in the member's words: what is going on and when to try again. Also the answer of our own limit on these routes
+     * (AppServiceProvider, "shorten"), so both read the same.
+     */
+    public static function busy(?int $seconds): JsonResponse
+    {
+        if ($seconds === null) {
+            return response()->json(['message' => __('You have made as many short links as LinkHop allows for today. Try again tomorrow; the long address works in the meantime.')], 429);
+        }
+        // a little over the full number, so 60 seconds reads "1 minute" and not "59 seconds"
+        $when = now()->addSeconds($seconds)->addMilliseconds(900)->locale(str_replace('-', '_', app()->getLocale()))->diffForHumans();
+
+        return response()->json([
+            'message' => __('Too many short link requests at once. Try again :when; the long address works in the meantime.', ['when' => $when]),
+            'retry_after' => $seconds,
+        ], 429, ['Retry-After' => (string) $seconds]);
     }
 
     /** Adds https:// when no scheme was typed. */

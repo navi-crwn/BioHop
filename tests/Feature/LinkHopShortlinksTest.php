@@ -4,8 +4,10 @@ use App\Bio\LinkHopShortlinks;
 use App\Models\LinkHopToken;
 use App\Models\User;
 use Hop\Auth\Models\ApiToken;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 test('shortening a block url asks LinkHop with a service token made on first use', function () {
     Http::fake(['https://link.test/api/shorten' => Http::sequence()
@@ -109,4 +111,122 @@ test('the search asks the token route of LinkHop with the words typed and a limi
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://link.test/api/me/links?')
         && $request['search'] === 'Toko Ana' && (int) $request['limit'] === 20
         && str_starts_with($request->header('Authorization')[0] ?? '', 'Bearer '));
+});
+
+/** The hub's migration, which a deploy may bring before or after this version of BioHop. */
+function linkHopServiceColumn(): void
+{
+    Schema::table('api_tokens', fn (Blueprint $table) => $table->string('service', 32)->nullable());
+}
+
+function linkHopAnswers(): void
+{
+    Http::fake(['https://link.test/api/me/links*' => Http::response(['data' => [], 'next' => ''])]);
+}
+
+test('the key is marked as made by BioHop, with no limit of its own, and works before that column exists', function (bool $column) {
+    if ($column) {
+        linkHopServiceColumn();
+    }
+    linkHopAnswers();
+    $user = User::factory()->create();
+    $this->actingAs($user)->getJson('/bio/links/search?query=a')->assertOk();
+    $key = ApiToken::where('user_id', $user->id)->sole();
+    expect($key->rate_limit)->toBe(100)
+        ->and($key->getAttributes()['service'] ?? null)->toBe($column ? 'biohop' : null);
+})->with(['hub not updated yet' => false, 'hub updated' => true]);
+
+test('a key made before the column exists is marked on its next use and keeps working', function () {
+    linkHopAnswers();
+    $user = User::factory()->create();
+    $made = ApiToken::generate($user->id, 'BioHop', 300, null, LinkHopShortlinks::SCOPES);
+    LinkHopToken::create(['user_id' => $user->id, 'api_token_id' => $made['model']->id, 'token' => $made['plain_token']]);
+    linkHopServiceColumn();
+    $this->actingAs($user)->getJson('/bio/links/search?query=a')->assertOk();
+    $key = ApiToken::where('user_id', $user->id)->sole();
+    expect($key->id)->toBe($made['model']->id)->and($key->service)->toBe('biohop')->and($key->rate_limit)->toBe(100);
+    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer '.$made['plain_token']));
+});
+
+test('a key revoked at the hub is made again, leftovers go, and the keys of the person stay', function () {
+    linkHopServiceColumn();
+    linkHopAnswers();
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $theirs = ApiToken::generate($other->id, 'BioHop', 100)['model'];
+    $theirs->forceFill(['service' => 'biohop'])->save();
+    $own = ApiToken::generate($user->id, 'BioHop', 100, null, ['link:read'])['model']; // a person may use this name too
+    $this->actingAs($user)->getJson('/bio/links/search?query=a')->assertOk();
+    $first = ApiToken::where('user_id', $user->id)->where('service', 'biohop')->sole();
+
+    $first->delete(); // "Revoke" at the hub
+    foreach ([['BioHop', 300, null], ['BioHop', 100, 'biohop']] as [$name, $limit, $service]) {
+        ApiToken::generate($user->id, $name, $limit, null, LinkHopShortlinks::SCOPES)['model']->forceFill(['service' => $service])->save();
+    }
+    $this->getJson('/bio/links/search?query=a')->assertOk();
+    $keys = ApiToken::where('user_id', $user->id)->get();
+    expect($keys)->toHaveCount(2)
+        ->and($keys->pluck('id'))->toContain($own->id)
+        ->and($keys->firstWhere('service', 'biohop')->id)->toBe((int) LinkHopToken::where('user_id', $user->id)->sole()->api_token_id)
+        ->and(ApiToken::whereKey($theirs->id)->exists())->toBeTrue();
+});
+
+test('a key that cannot be kept is not left behind', function () {
+    linkHopAnswers();
+    $user = User::factory()->create();
+    LinkHopToken::creating(fn () => throw new RuntimeException('disk full'));
+    try {
+        $this->actingAs($user)->getJson('/bio/links/search?query=a')->assertStatus(500);
+    } finally {
+        LinkHopToken::flushEventListeners();
+    }
+    expect(ApiToken::where('user_id', $user->id)->count())->toBe(0);
+});
+
+test('a refused key that another request already replaced is not replaced again', function () {
+    $user = User::factory()->create();
+    $new = null;
+    Http::fake(function ($request) use ($user, &$new) {
+        if ($new === null) {
+            // while this request was on its way, a second one had the key refused and made a new one
+            app(LinkHopShortlinks::class)->forget($user->id);
+            $new = ApiToken::generate($user->id, 'BioHop', 100, null, LinkHopShortlinks::SCOPES);
+            LinkHopToken::create(['user_id' => $user->id, 'api_token_id' => $new['model']->id, 'token' => $new['plain_token']]);
+
+            return Http::response(['error' => 'Unauthorized'], 401);
+        }
+
+        return Http::response(['data' => []], $request->hasHeader('Authorization', 'Bearer '.$new['plain_token']) ? 200 : 401);
+    });
+    $this->actingAs($user)->getJson('/bio/links/search?query=a')->assertOk();
+    expect(ApiToken::where('user_id', $user->id)->sole()->id)->toBe($new['model']->id);
+});
+
+test('when LinkHop has had enough requests the member reads when to try again', function (array $body, array $headers, ?int $wait, string $words) {
+    Http::fake(['https://link.test/*' => Http::response($body, 429, $headers)]);
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    foreach ([$this->postJson('/bio/shorten', ['url' => 'https://example.com/a']), $this->postJson('/api/bio/shorten', ['url' => 'https://example.com/a']), $this->getJson('/bio/links/search?query=a')] as $answer) {
+        $answer->assertStatus(429);
+        expect($answer->json('message'))->toContain($words)->toContain('the long address works')
+            ->and($answer->json('retry_after'))->toBe($wait)
+            ->and($answer->headers->get('Retry-After'))->toBe($wait === null ? null : (string) $wait);
+    }
+    expect(ApiToken::where('user_id', $user->id)->count())->toBe(1);
+})->with([
+    'minute limit' => [['success' => false, 'retry_after' => 45], ['Retry-After' => '45'], 45, 'Try again 45 seconds from now'],
+    'hour limit' => [['success' => false, 'retry_after' => 1500], ['Retry-After' => '1500'], 1500, 'Try again 25 minutes from now'],
+    'seconds in the body only' => [['retry_after' => 60], [], 60, 'Try again 1 minute from now'],
+    'daily link quota' => [['error' => 'Quota Exceeded', 'message' => 'Daily link quota reached. Please try again tomorrow.'], [], null, 'Try again tomorrow'],
+]);
+
+test('BioHop’s own limit on shortening says the same, in the language of the member', function () {
+    Http::fake(['https://link.test/*' => Http::response(['short_url' => 'https://hel.ink/l/a', 'url' => 'https://example.com/a'], 200)]);
+    $this->actingAs(User::factory()->create());
+    foreach (range(1, 30) as $ignored) {
+        $this->postJson('/bio/shorten', ['url' => 'https://example.com/a'])->assertOk();
+    }
+    $answer = $this->withCredentials()->withUnencryptedCookie('hop_lang', 'id')->postJson('/bio/shorten', ['url' => 'https://example.com/a'])->assertStatus(429);
+    expect($answer->json('message'))->toContain('Coba lagi')->toContain('dari sekarang')
+        ->and($answer->headers->get('Retry-After'))->not->toBeNull();
 });

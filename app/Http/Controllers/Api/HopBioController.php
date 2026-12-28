@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Bio\LinkHopShortlinks;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\VerifyHubRequest;
 use App\Models\AbuseFlag;
@@ -11,6 +12,7 @@ use App\Models\HopAudit;
 use App\Models\User;
 use App\Support\BioLimits;
 use App\Support\HopSignature;
+use App\Support\Reminders;
 use Carbon\CarbonImmutable;
 use Hop\Auth\Http\Controllers\EventController;
 use Hop\Bio\Models\BioClick;
@@ -742,16 +744,19 @@ class HopBioController extends Controller
     /** DELETE /internal/accounts/{user}: called by the hub on account deletion. */
     public function purge(int $user, Request $request): JsonResponse
     {
-        $stats = $this->purgeAccountFiles($user, (array) $request->input('bio_uploads', []));
+        $stats = $this->purgeAccount($user, (array) $request->input('bio_uploads', []));
 
         return response()->json(['ok' => true, 'app' => 'biohop', 'data' => $stats]);
     }
 
     /**
+     * Everything BioHop keeps of an account: its pages with their blocks and files, its key for LinkHop and its hidden
+     * reminder cards. Works after the users row is gone too (none of it needs the user), and a repeat finds nothing.
+     *
      * @param  array<int, string>  $explicitUploads
      * @return array{bio_pages: int}
      */
-    public function purgeAccountFiles(int $userId, array $explicitUploads = []): array
+    public function purgeAccount(int $userId, array $explicitUploads = []): array
     {
         $files = $explicitUploads;
         $count = 0;
@@ -762,6 +767,8 @@ class HopBioController extends Controller
                 array_push($files, ...BioUploads::ofPage($page));
                 $page->delete();
             }
+            app(LinkHopShortlinks::class)->forget($userId);
+            Reminders::forget($userId);
         }
         BioUploads::deleteUnused(array_unique(array_filter($files)));
 

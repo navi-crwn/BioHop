@@ -16,7 +16,8 @@ class BioUploads
     /** @return array<int, string|null> */
     public static function ofPage(BioPage $bioPage): array
     {
-        $files = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
+        // the same columns deleteIfUnused() looks in: a column missing here leaves its file behind for good
+        $files = [$bioPage->avatar_url, $bioPage->background_image, $bioPage->background_value, $bioPage->cover_image, $bioPage->og_image, $bioPage->favicon, $bioPage->qr_settings['image'] ?? null, $bioPage->qr_settings['logo_url'] ?? null];
         foreach ($bioPage->links()->get(['thumbnail_url', 'custom_icon', 'content', 'settings']) as $link) {
             array_push($files, ...self::ofLink($link));
         }

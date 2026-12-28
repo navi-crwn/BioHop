@@ -2,6 +2,7 @@
 
 namespace App\Bio;
 
+use Hop\Bio\Exceptions\ShortlinkBusy;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,7 @@ class LinkHopClient
      * @return array{id: int|string|null, title: ?string, url: string, short_url: string, reused: bool}
      *
      * @throws LinkHopUnavailable when LinkHop is off, unreachable or answers with an error
+     * @throws ShortlinkBusy when LinkHop takes no more requests from this member for now
      */
     public function shorten(string $token, string $url, ?string $title = null): array
     {
@@ -104,12 +106,30 @@ class LinkHopClient
             || ($response->status() === 403 && str_contains((string) $response->json('message'), 'scope'))) {
             throw new LinkHopTokenRejected('LinkHop rejected the API token.', $response->status());
         }
+        if ($response->status() === 429) {
+            throw new ShortlinkBusy('LinkHop answered 429: '.$response->json('message', ''), self::retryAfter($response));
+        }
         if ($response->failed()) {
             $message = (string) ($response->json('message') ?? $response->json('error') ?? 'LinkHop answered '.$response->status());
             throw new LinkHopUnavailable($message, $response->status());
         }
 
         return $response;
+    }
+
+    /**
+     * Seconds until LinkHop takes requests again: the Retry-After header (seconds or a date), else retry_after in the body.
+     * Its daily link quota names neither: that ends "tomorrow", so null.
+     */
+    private static function retryAfter(Response $response): ?int
+    {
+        $header = trim($response->header('Retry-After'));
+        $seconds = ctype_digit($header) ? (int) $header : (strtotime($header) ?: 0) - time();
+        if ($seconds <= 0) {
+            $seconds = (int) $response->json('retry_after', 0);
+        }
+
+        return $seconds > 0 ? min($seconds, 86400) : null;
     }
 
     /** @return array<string, mixed> */
