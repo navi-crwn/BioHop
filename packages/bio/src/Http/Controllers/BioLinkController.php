@@ -18,6 +18,7 @@ use Hop\Bio\Support\PixelHopMedia;
 use Hop\Bio\Support\ProductMeta;
 use Hop\Bio\Support\SingleLine;
 use Hop\Bio\Support\StorableDate;
+use Hop\Bio\Support\ZoneName;
 use Hop\Safety\DeepLinks;
 use Hop\Safety\SafeContent;
 use Illuminate\Http\Request;
@@ -229,9 +230,19 @@ class BioLinkController extends Controller
         return $stored->contentVersion();
     }
 
+    /** The zone of the hours under the name it has today. */
+    private function todaysZone(Request $request): void
+    {
+        $settings = $request->input('settings');
+        if (is_array($settings) && isset($settings['rules_timezone'])) {
+            $request->merge(['settings' => ['rules_timezone' => ZoneName::today($settings['rules_timezone'])] + $settings]);
+        }
+    }
+
     private function make(Request $request, BioPage $bioPage): BioLink
     {
         BioRevisions::maybeSnapshot($bioPage);
+        $this->todaysZone($request);
         $validated = $request->validate([
             'type' => 'required|in:link,image,text,header,divider,spacer,video,music,vcard,html,countdown,map,faq,youtube,spotify,soundcloud,email,code,product,collection,app,goal,audio,carousel,pdf,form,rss,poll,pay',
             'title' => 'nullable|string|max:100',
@@ -274,7 +285,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
-            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'],
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -390,6 +401,7 @@ class BioLinkController extends Controller
             ], 409);
         }
         BioRevisions::maybeSnapshot($bioPage);
+        $this->todaysZone($request);
         $validated = $request->validate([
             'type' => 'nullable|in:link,image,text,header,divider,spacer,video,music,vcard,html,countdown,map,faq,youtube,spotify,soundcloud,email,code,product,collection,app,goal,audio,carousel,pdf,form,rss,poll,pay',
             'title' => 'nullable|string|max:100',
@@ -432,7 +444,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
-            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'],
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',

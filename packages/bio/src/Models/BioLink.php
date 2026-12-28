@@ -10,6 +10,7 @@ use Hop\Bio\Support\ColumnDefaults;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\FeedReader;
 use Hop\Bio\Support\PayBlock;
+use Hop\Bio\Support\ZoneName;
 use Hop\Safety\DeepLink;
 use Hop\Safety\DeepLinks;
 use Hop\Safety\SafeContent;
@@ -289,6 +290,7 @@ class BioLink extends Model
     public function rulesTimezone(?User $owner = null): string
     {
         foreach ([$this->settings['rules_timezone'] ?? null, $owner?->timezone] as $zone) {
+            $zone = ZoneName::today($zone);
             if (is_string($zone) && in_array($zone, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true)) {
                 return $zone;
             }
