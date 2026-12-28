@@ -1586,6 +1586,7 @@
     "This destination is not allowed due to our security policy.": "Этот адрес назначения запрещён нашей политикой безопасности.",
     "This is not a :name address. Enter one from :name.": "Это не адрес :name. Введите адрес с :name.",
     "This link type is not allowed.": "Этот тип ссылки не разрешён.",
+    "This picture cannot be read. Save it as JPG or PNG and try again.": "Не удалось прочитать эту картинку. Сохраните её в JPG или PNG и попробуйте ещё раз.",
     "This picture is too large to process. Resize it a little (under about 25 megapixels) and try again.": "Это изображение слишком большое для обработки. Немного уменьшите его (примерно до 25 мегапикселей) и попробуйте ещё раз.",
     "This policy explains BioHop-specific data processing. It operates alongside the Master HOP Privacy Policy at <a href=\"https://hel.ink/privacy\" class=\"underline font-medium\">hel.ink/privacy</a>. Both documents govern your data protection rights across the HOP ecosystem.": "Эта политика описывает обработку данных именно в BioHop. Она действует вместе с общей политикой конфиденциальности HOP: <a href=\"https://hel.ink/privacy\" class=\"underline font-medium\">hel.ink/privacy</a>. Оба документа определяют ваши права на защиту данных во всех сервисах HOP.",
     "This site did not answer a moment ago.": "Этот сайт только что не ответил.",

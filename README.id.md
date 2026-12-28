@@ -175,7 +175,7 @@ Penjadwal menjalankan perintah-perintah ini:
 | `bio:webhooks:retry` | setiap menit | Mengirim webhook yang waktu percobaan berikutnya sudah tiba |
 | `queue:claim` | setiap 10 menit | Memindahkan tugas BioHop yang masih menunggu di antrean bersama lama `default` ke `biohop` |
 
-Perintah lain, dijalankan manual: `bio:official-page` mengisi halaman resmi HEL.ink dari manifes bersama, `bio:optimize-images` mengubah unggahan lama menjadi WebP, `bio:unwrap-family-links` mengembalikan tautan ke situs HOP yang sempat dibungkus menjadi tautan pendek, dan `bio:scrub-note-keys` menghapus kunci catatan NoteHop terenkripsi yang disimpan versi lama. Keempatnya hanya melaporkan kecuali kamu menambahkan `--apply`.
+Perintah lain, dijalankan manual: `bio:official-page` mengisi halaman resmi HEL.ink dari manifes bersama, `bio:optimize-images` mengubah unggahan lama menjadi WebP, `bio:unwrap-family-links` mengembalikan tautan ke situs HOP yang sempat dibungkus menjadi tautan pendek, `bio:scrub-note-keys` menghapus kunci catatan NoteHop terenkripsi yang disimpan versi lama, dan `bio:strip-picture-data` membuang posisi GPS dan data kamera dari gambar yang diunggah sebelum unggahan baru kehilangan data itu. Kelimanya hanya melaporkan kecuali kamu menambahkan `--apply`.
 
 ### Di balik Cloudflare: halaman publik dari edge
 
@@ -221,7 +221,8 @@ Berikut yang dilakukan kode saat ini.
 - Negara pengunjung ditentukan di servermu sendiri: dari header `CF-IPCountry` milik Cloudflare bila Cloudflare ada di depan (`TRUSTED_PROXIES`), jika tidak, dari file yang diunduh `php artisan geolite:update` setiap minggu. Layanan web menerima alamat pengunjung hanya bila kamu menyalakan layanan itu dengan baris `SEND_VISITOR_IP_TO_…=true`; semuanya mati, dan kunci saja tidak menyalakan apa pun. Tanpa header dan file itu, negara tetap kosong dan aturan tautan dengan negara tidak berlaku.
 - Untuk menghitung satu tayangan halaman sekali sehari, membatasi klik per alamat, dan mengingat blokir atau jawaban geolokasi, aplikasi memakai kunci cache yang memuat hash berkunci dari alamat, bukan alamatnya sendiri (24 jam untuk tayangan dan jawaban geolokasi, hingga 10 menit untuk batas klik dan kata sandi).
 - Sebuah cookie acak, `hel_vid`, berlaku satu tahun dan dipasang saat klik. Gunanya hanya untuk menghilangkan duplikasi hitungan klik. Pembaca yang pertama kali membuka halaman publik biasa tidak mendapat sesi maupun cookie. Anggota yang masuk memiliki baris sesi yang memuat alamatnya, seperti pada sesi basis data Laravel mana pun.
-- Saat halaman dihapus atau diganti namanya, alamatnya disimpan bersama nomor akun pemiliknya selama 90 hari agar tidak diambil orang lain; pemiliknya dapat memakainya kembali. Bila akun dihapus, hanya alamat dan tanggalnya yang disimpan. Setelah itu `privacy:prune` menghapus catatannya.
+- Saat halaman dihapus atau diganti namanya, alamatnya disimpan bersama nomor akun pemiliknya selama 90 hari agar tidak diambil orang lain; pemiliknya dapat memakainya kembali, kecuali moderator yang menghapus halaman itu. Bila akun dihapus, hanya alamat dan tanggalnya yang disimpan. Setelah itu `privacy:prune` menghapus catatannya.
+- Gambar yang diunggah kehilangan posisi GPS, data kamera, dan catatan lain di dalam file sebelum disimpan.
 - Mode privasi pada sebuah halaman menghentikan penghitungan tayangan dan klik untuk halaman itu.
 - Laporan penyalahgunaan menyimpan alamat email pelapor, alasan, dan alamat IP pelapor di tabel bersama `abuse_reports`. Repositori ini tidak membersihkan tabel itu.
 - BioHop tidak menambahkan skrip iklan atau analitik sendiri. Font, ikon, dan bendera disajikan dari aplikasi, sehingga pengunjung tidak menghubungi Google atau CDN.

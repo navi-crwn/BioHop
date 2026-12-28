@@ -175,7 +175,7 @@ BioHop 的任务放在队列 `biohop`（`DB_QUEUE`）中，因为 hub、LinkHop 
 | `bio:webhooks:retry` | 每分钟 | 发送到了重试时间的 webhook |
 | `queue:claim` | 每 10 分钟 | 把仍在旧共享队列 `default` 中等待的 BioHop 任务移到 `biohop` |
 
-其他命令需手动运行：`bio:official-page` 用共享清单填充 HEL.ink 官方页面，`bio:optimize-images` 把旧的上传文件转换为 WebP，`bio:unwrap-family-links` 把曾被包装成短链接的 HOP 站点链接还原，`bio:scrub-note-keys` 删除旧版本保存的 NoteHop 加密笔记密钥。除非加上 `--apply`，这四个命令都只报告。
+其他命令需手动运行：`bio:official-page` 用共享清单填充 HEL.ink 官方页面，`bio:optimize-images` 把旧的上传文件转换为 WebP，`bio:unwrap-family-links` 把曾被包装成短链接的 HOP 站点链接还原，`bio:scrub-note-keys` 删除旧版本保存的 NoteHop 加密笔记密钥，`bio:strip-picture-data` 从以前上传的图片中去除 GPS 位置和相机信息（新上传的图片会自动去除）。除非加上 `--apply`，这五个命令都只报告。
 
 ### 在 Cloudflare 之后：从边缘节点提供公开页面
 
@@ -221,7 +221,8 @@ vendor/bin/pint --test
 - 访客的国家在你自己的服务器上确定：前面有 Cloudflare 时（`TRUSTED_PROXIES`）使用它的 `CF-IPCountry` 请求头，否则使用 `php artisan geolite:update` 每周下载的文件。只有当你用 `SEND_VISITOR_IP_TO_…=true` 开启某个网络服务时，它才会收到访客的地址；这些服务默认全部关闭，只填密钥不会开启任何服务。没有请求头也没有文件时，国家留空，带有国家条件的链接规则不会生效。
 - 为了让一次浏览每天只计一次、限制每个地址的点击数，并记住封禁或定位结果，应用使用的缓存键包含地址的带密钥哈希，绝不包含地址本身（浏览和定位结果 24 小时，点击和密码限制最多 10 分钟）。
 - 一个随机 cookie `hel_vid` 有效期一年，在点击时设置，只用于点击计数去重。首次访问普通公开页面的读者不会得到会话，也没有 cookie。已登录的成员有包含其地址的会话记录，这与任何 Laravel 数据库会话一样。
-- 删除或重命名页面后，其地址会与所有者的账号编号一起保留 90 天，以免被他人占用；所有者可以重新使用。删除账号后只保留地址和日期。之后 `privacy:prune` 会删除这条记录。
+- 删除或重命名页面后，其地址会与所有者的账号编号一起保留 90 天，以免被他人占用；所有者可以重新使用，但版主删除的页面除外。删除账号后只保留地址和日期。之后 `privacy:prune` 会删除这条记录。
+- 上传的图片在保存前会去除 GPS 位置、相机信息和文件中的其他备注。
 - 页面的隐私模式会停止该页面的浏览和点击计数。
 - 举报会把举报人的电子邮件地址、理由和举报人的 IP 地址保存在共享的 `abuse_reports` 表中。本仓库不会清理这张表。
 - BioHop 自己不添加任何广告或分析脚本。字体、图标和旗帜都由应用提供，所以访客不会连接 Google 或 CDN。

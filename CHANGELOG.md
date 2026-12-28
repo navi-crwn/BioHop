@@ -33,6 +33,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Pictures you upload.** Every picture now loses the GPS position, the camera data and other notes in the file before it is stored. A small picture that BioHop kept as you sent it, an animated GIF and a QR logo still had them, so anybody could read where a phone photo was taken. Pictures that are already online are cleaned with the command bio:strip-picture-data.
+- **Photos taken sideways.** They stand upright on every server, also on one without PHP's exif extension, and mirrored photos too.
 - **Running install.sh again on your own server.** It keeps the name, the port, the address, the hub and the database, unless you give a flag. Before, install.sh --yes on a BioHop that belonged to a hub installed a second, empty hub and connected BioHop to that one, so people could no longer reach their pages. An option without its value gets a clear message, and the check at the start now also looks for the PHP extensions gd and intl, which the packages need.
 - **Trying BioHop with start.sh.** Uploads have the same limits as on a real server (10 MB for a picture in a block). They stopped at 2 MB.
 - **Removing BioHop from your own server.** uninstall.sh --purge no longer says that it deletes the database file. That file is the hub's, and it was never deleted. Older copies of .env, which hold the same secrets, are deleted now. The .gitignore files in the storage folders stay, so update.sh still works afterwards.

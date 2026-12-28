@@ -175,7 +175,7 @@ The scheduler runs these commands:
 | `bio:webhooks:retry` | every minute | Sends webhooks whose next try is due |
 | `queue:claim` | every 10 minutes | Moves jobs of BioHop that still wait in the old shared queue `default` to `biohop` |
 
-Other commands, run by hand: `bio:official-page` fills the official HEL.ink page from the shared manifest, `bio:optimize-images` converts old uploads to WebP, `bio:unwrap-family-links` restores links to HOP sites that were wrapped in short links, and `bio:scrub-note-keys` removes keys of encrypted NoteHop notes that older versions saved. Each of the four only reports unless you pass `--apply`.
+Other commands, run by hand: `bio:official-page` fills the official HEL.ink page from the shared manifest, `bio:optimize-images` converts old uploads to WebP, `bio:unwrap-family-links` restores links to HOP sites that were wrapped in short links, `bio:scrub-note-keys` removes keys of encrypted NoteHop notes that older versions saved, and `bio:strip-picture-data` takes the GPS position and camera data out of pictures uploaded before new uploads lost them. Each of the five only reports unless you pass `--apply`.
 
 ### Behind Cloudflare: public pages from the edge
 
@@ -221,7 +221,8 @@ This is what the code does today.
 - The country of a visitor is worked out on your own server: from Cloudflare's `CF-IPCountry` header when Cloudflare is in front (`TRUSTED_PROXIES`), else from a file that `php artisan geolite:update` downloads every week. A web service gets the visitor's address only when you switch that service on with its `SEND_VISITOR_IP_TO_…=true` line; all are off, and a key alone switches nothing on. Without the header and the file the country stays empty, and a link rule with a country does not apply.
 - To count a page view once a day, to cap clicks per address and to remember a ban or a geolocation answer, the app uses cache keys that contain a keyed hash of the address, never the address itself (24 hours for views and geolocation answers, up to 10 minutes for click and password limits).
 - A random cookie, `hel_vid`, lasts one year and is set on a click. It only helps de-duplicate click counts. A first-time reader of a plain public page gets no session and no cookies. Signed-in members have session rows that include their address, as with any Laravel database session.
-- When a page is deleted or renamed, its address is kept with the owner's account number for 90 days, so nobody else can take it; the owner can take it back. When the account is deleted, only the address and the date are kept. `privacy:prune` deletes the entry afterwards.
+- When a page is deleted or renamed, its address is kept with the owner's account number for 90 days, so nobody else can take it; the owner can take it back, unless a moderator removed the page. When the account is deleted, only the address and the date are kept. `privacy:prune` deletes the entry afterwards.
+- Uploaded pictures lose the GPS position, the camera data and other notes in the file before they are stored.
 - Privacy mode on a page stops view and click counting for that page.
 - Abuse reports store the reporter's e-mail address, the reason and the reporter's IP address in the shared `abuse_reports` table. This repository does not prune that table.
 - BioHop adds no advertising or analytics scripts of its own. Fonts, icons and flags are served from the app, so a visitor does not contact Google or a CDN.
