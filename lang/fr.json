@@ -730,9 +730,6 @@
     "The name contains hidden characters. Retype it.": "Le nom contient des caractères cachés. Saisissez-le à nouveau.",
     "This does not look like a valid name, number or address for this method.": "Cela ne ressemble pas à un nom, un numéro ou une adresse valide pour ce moyen de paiement.",
     "This IBAN is not valid. Check the digits.": "Cet IBAN n'est pas valide. Vérifiez les chiffres.",
-    "Enter the amount as digits, with at most one decimal point.": "Saisissez le montant en chiffres, avec au plus un séparateur décimal.",
-    "Leave out thousands separators: write 1000.50, not 1,000.50.": "Pas de séparateur de milliers : écrivez 1000.50, pas 1,000.50.",
-    "This currency has no decimals.": "Cette devise n'a pas de décimales.",
     "The amount must be more than zero.": "Le montant doit être supérieur à zéro.",
     "This amount is too large.": "Ce montant est trop élevé.",
     "Choose a currency this method supports.": "Choisissez une devise prise en charge par ce moyen de paiement.",
@@ -943,5 +940,11 @@
     "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "L’ancienne adresse cesse aussitôt de fonctionner, y compris sur les QR codes imprimés et dans les liens déjà partagés. Personne d’autre ne peut la prendre pendant 90 jours ; vous pouvez donc y revenir jusque-là.",
     "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "Cette adresse appartenait à la page de quelqu’un d’autre et reste bloquée jusqu’au :date. Choisissez-en une autre.",
     "Time zone of the hours": "Fuseau horaire des heures",
-    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Ces heures ont toujours été appliquées dans le fuseau affiché ici. Si vous pensiez à votre heure locale, choisissez votre fuseau."
+    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "Ces heures ont toujours été appliquées dans le fuseau affiché ici. Si vous pensiez à votre heure locale, choisissez votre fuseau.",
+    "Use digits and one decimal separator, for example 12.50.": "Utilisez des chiffres et un séparateur décimal, par exemple 12.50.",
+    "Write the amount without a thousands separator and with at most two decimals, or none for currencies that have no cents. For example 50000 or 12.50.": "Écrivez le montant sans séparateur de milliers et avec deux décimales au maximum, ou aucune pour les devises sans centimes. Par exemple 50000 ou 12.50.",
+    "This currency has no decimals. Write whole units only, for example 50000.": "Cette devise n’a pas de décimales. Écrivez uniquement des unités entières, par exemple 50000.",
+    "This amount is smaller than the currency's smallest unit.": "Ce montant est inférieur à la plus petite unité de la devise.",
+    "Solana takes at most 9 decimals. Remove the extra digits.": "Solana accepte 9 décimales au maximum. Retirez les chiffres en trop.",
+    "The amount was rounded to the currency's smallest unit.": "Le montant a été arrondi à la plus petite unité de la devise."
 }

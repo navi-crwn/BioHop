@@ -1368,6 +1368,12 @@ window.bioEditorV2 = function() {
         setPayFormat(id) { if (PAY_FORMATS[id]) { const keep = this.editingBlock.settings.pay; this.setProductSetting('pay', Object.assign(emptyPay(PAY_FORMATS, id), { amount: keep.amount || '', note: keep.note || '', open_amount: !!keep.open_amount })); } },
         setPayField(key, value) { this.setPay((p) => { p.fields = Object.assign({}, p.fields, { [key]: value }); return p; }); },
         setPayTop(key, value) { this.setPay((p) => { p[key] = value; if (key === 'amount' && String(value).trim() !== '') p.open_amount = false; return p; }); },
+        // More decimals than the currency has: the code holds the rounded amount, so say which one.
+        payRounded() {
+            const pay = this.editingBlock?.settings?.pay;
+            const r = pay && String(pay.amount || '').trim() !== '' ? payCheck(pay, PAY_FORMATS) : null;
+            return r?.ok && r.warnings.includes('amount_rounded') ? (CONFIG.pay?.rounded || '') + ' ' + r.display.amount + ' ' + r.display.currency : '';
+        },
         // The message under a field: only for what the member has typed (or after a save attempt), so an empty form is not red.
         payError(field) {
             const pay = this.editingBlock?.settings?.pay;

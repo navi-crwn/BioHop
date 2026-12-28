@@ -730,10 +730,7 @@
     "The name contains hidden characters. Retype it.": "名前に非表示の文字が含まれています。入力し直してください。",
     "This does not look like a valid name, number or address for this method.": "この方法で有効な名前、番号、アドレスには見えません。",
     "This IBAN is not valid. Check the digits.": "このIBANは無効です。数字を確認してください。",
-    "Enter the amount as digits, with at most one decimal point.": "金額は数字で、小数点は1つまでで入力してください。",
-    "Leave out thousands separators: write 1000.50, not 1,000.50.": "桁区切りは使わないでください。1,000.50 ではなく 1000.50 と入力します。",
-    "This currency has no decimals.": "この通貨には小数がありません。",
-    "The amount must be more than zero.": "金額は0より大きくしてください。",
+    "The amount must be more than zero.": "金額は0より大きい必要があります。",
     "This amount is too large.": "金額が大きすぎます。",
     "Choose a currency this method supports.": "この方法が対応している通貨を選んでください。",
     "Choose a payment method.": "支払い方法を選んでください。",
@@ -943,5 +940,11 @@
     "The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.": "古いアドレスはすぐに使えなくなります。印刷済みの QR コードや共有済みのリンクも同じです。90 日間はほかの人が取得できないため、その間は元に戻せます。",
     "This address belonged to somebody else’s page and is on hold until :date. Choose another one.": "このアドレスはほかの人のページで使われていたため、:date まで取得できません。別のアドレスを選んでください。",
     "Time zone of the hours": "時刻のタイムゾーン",
-    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "これらの時刻は、ここに表示されているタイムゾーンで動いてきました。自分の現地時間のつもりだった場合は、タイムゾーンを選んでください。"
+    "These hours have always run in the time zone shown here. If you meant your own time, pick your time zone.": "これらの時刻は、ここに表示されているタイムゾーンで動いてきました。自分の現地時間のつもりだった場合は、タイムゾーンを選んでください。",
+    "Use digits and one decimal separator, for example 12.50.": "数字と小数点1つで入力してください（例：12.50）。",
+    "Write the amount without a thousands separator and with at most two decimals, or none for currencies that have no cents. For example 50000 or 12.50.": "金額は桁区切りなしで、小数点以下は2桁まで入力してください。補助単位のない通貨では小数を使えません。例：50000、12.50。",
+    "This currency has no decimals. Write whole units only, for example 50000.": "この通貨には小数がありません。整数の単位だけで入力してください（例：50000）。",
+    "This amount is smaller than the currency's smallest unit.": "この金額は通貨の最小単位より小さいです。",
+    "Solana takes at most 9 decimals. Remove the extra digits.": "Solana の金額は小数点以下 9 桁までです。余分な桁を削除してください。",
+    "The amount was rounded to the currency's smallest unit.": "金額を通貨の最小単位に丸めました。"
 }

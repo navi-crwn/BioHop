@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as H from '../../resources/js/vendor/hop-pay.js';
 import { payCheck, payParams, emptyPay } from '../../resources/js/pay-shared.js';
-import { buildFormats } from '../../scripts/vendor-hop-pay.mjs';
+import { buildFormats, NOT_OFFERED } from '../../scripts/vendor-hop-pay.mjs';
 
 const formats = JSON.parse(readFileSync(new URL('../../resources/pay/formats.json', import.meta.url), 'utf8'));
 const SYS = '11111111111111111111111111111111';
@@ -27,8 +27,8 @@ const VECTORS = {
 };
 
 test('the form list is the module\'s own format list, and every format has a form', async () => {
-    assert.deepEqual(Object.keys(formats).sort(), Object.keys(H.formats).sort());
-    assert.deepEqual(Object.keys(VECTORS).sort(), Object.keys(H.formats).sort(), 'a new module format needs a vector here');
+    assert.deepEqual(Object.keys(formats).sort(), Object.keys(H.formats).filter((id) => !NOT_OFFERED.includes(id)).sort());
+    assert.deepEqual(Object.keys(VECTORS).sort(), Object.keys(H.formats).filter((id) => !NOT_OFFERED.includes(id)).sort(), 'a new module format needs a vector here');
     // resources/pay/formats.json is exactly what scripts/vendor-hop-pay.mjs builds from the vendored module + fields.json
     assert.equal(JSON.stringify(formats, null, 4) + '\n', await buildFormats());
     for (const [id, d] of Object.entries(formats)) {
@@ -108,4 +108,18 @@ test('the note goes under the format\'s own key, and formats without one ignore 
 test('emptyPay picks the default currency of the format', () => {
     assert.equal(emptyPay(formats, 'paypal').fields.currency, 'USD');
     assert.equal(emptyPay(formats).format, Object.keys(formats)[0]);
+});
+
+test('amounts follow the shared table the server is checked against too (tests/Feature/PayBlockTest.php)', () => {
+    const table = JSON.parse(readFileSync(new URL('../Fixtures/pay-amounts.json', import.meta.url), 'utf8'));
+    const details = {
+        paypal: { user: 'jdoe' }, cashapp: { cashtag: 'jdoe' }, venmo: { user: 'jane-doe' }, solana: { recipient: SYS, label: 'Ana' }, upi: { name: 'Ana', vpa: 'ana@okbank' },
+        epc: { name: 'Ana', iban: IBAN }, promptpay: { name: 'Ana', phone: '0812345678' }, vietqr: { name: 'Ana', bin: '970436', account: '123456' },
+    };
+    assert.deepEqual([...new Set(table.map((c) => c.format))].sort(), Object.keys(formats).sort());
+    for (const { format, currency, amount, code, shows } of table) {
+        const fields = { ...details[format], ...(formats[format].fields.some((f) => f.kind === 'currency') ? { currency } : {}) };
+        const r = payCheck({ format, fields, amount }, formats);
+        assert.equal(r.ok ? r.display.amount : r.code, code ?? shows, `${format} ${currency} ${amount}`);
+    }
 });

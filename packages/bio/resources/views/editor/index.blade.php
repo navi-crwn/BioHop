@@ -25,7 +25,7 @@
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
         'blockText' => ['audio' => [__('Audio clip'), __('Your own recording, up to :size MB', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])], 'music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
         // The receive-payment block: the module's own format list with its forms (resources/pay/formats.json), and the words for them.
-        'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages()],
+        'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages(), 'rounded' => __('The amount was rounded to the currency\'s smallest unit.')],
         'dialogs' => [
             'deletePage' => ['title' => __('Delete this page?'), 'message' => __('The page, its blocks and its click counts are deleted for good. This cannot be undone.')],
             'renamePage' => ['title' => __('Change the address to :slug?'), 'message' => __('The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.'), 'ok' => __('Change address')],
@@ -716,6 +716,7 @@
                                     <label for="bfindex-pay-amount" class="form-label">{{ __('Fixed amount (optional)') }} <span class="editor-text-muted font-normal" x-text="'(' + payCurrency() + ')'"></span></label>
                                     <input id="bfindex-pay-amount" type="text" inputmode="decimal" maxlength="24" autocomplete="off" class="form-input" :value="editingBlock.settings.pay.amount ?? ''" @input="setPayTop('amount', $event.target.value)" :aria-invalid="payError('amount') ? 'true' : 'false'" aria-describedby="bfindex-pay-amount-e">
                                     <p id="bfindex-pay-amount-e" class="text-xs text-red-600 mt-1" role="alert" x-show="payError('amount')" x-text="payError('amount')"></p>
+                                    <p class="text-xs editor-text-muted mt-1" aria-live="polite" x-show="payRounded()" x-text="payRounded()" data-pay-rounded></p>
                                     <label class="flex items-center gap-2 mt-2 text-sm"><input type="checkbox" :checked="editingBlock.settings.pay.open_amount && !String(editingBlock.settings.pay.amount || '').trim()" :disabled="String(editingBlock.settings.pay.amount || '').trim() !== ''" @change="setPayTop('open_amount', $event.target.checked)"> {{ __('Let visitors type the amount') }}</label>
                                     <p class="text-xs editor-text-muted mt-1">{{ __('Leave both empty and the payer chooses the amount in their own app.') }}</p>
                                 </div>

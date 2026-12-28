@@ -40,9 +40,9 @@ beforeEach(function () {
 test('the format list is the module\'s list: every format has a valid stored shape here', function () {
     expect(array_keys(PayBlock::formats()))->toEqual(array_keys(payValid()));
     foreach (payValid() as $id => $fields) {
-        [$clean, $errors] = PayBlock::clean(['format' => $id, 'fields' => $fields, 'amount' => '12.5', 'note' => 'Thanks']);
+        [$clean, $errors] = PayBlock::clean(['format' => $id, 'fields' => $fields, 'amount' => $amount = $id === 'vietqr' ? '50000' : '12.5', 'note' => 'Thanks']);
         expect($errors)->toBe([], $id)->and($clean['format'])->toBe($id);
-        expect($clean['amount'])->toBe('12.5');
+        expect($clean['amount'])->toBe($amount);
         // formats without a note field keep none
         expect($clean['note'])->toBe(PayBlock::formats()[$id]['note'] ? 'Thanks' : '');
     }
@@ -257,4 +257,19 @@ test('updating a payment block with other settings keeps the stored payment deta
     // a change that does carry details replaces them
     $this->putJson('/bio/payupd/links/'.$id, ['settings' => ['pay' => ['format' => 'cashapp', 'fields' => ['cashtag' => 'other1']]]])->assertOk();
     expect(BioLink::find($id)->settings['pay']['fields']['cashtag'])->toBe('other1');
+});
+
+test('the server refuses an amount for the same reason as the browser, and every reason has its words', function () {
+    $table = json_decode(file_get_contents(base_path('tests/Fixtures/pay-amounts.json')), true);
+    $differs = [];
+    foreach ($table as $c) {
+        $code = PayBlock::amountProblem($c['format'], $c['currency'], $c['amount']);
+        if ($code !== ($c['code'] ?? null)) {
+            $differs[] = "{$c['format']} {$c['currency']} {$c['amount']}: ".($c['code'] ?? 'fine').' in the browser, '.($code ?? 'fine').' here';
+        }
+        expect(PayBlock::messages())->toHaveKey($c['code'] ?? 'other');
+    }
+    expect($differs)->toBe([]);
+    [, $errors] = PayBlock::clean(['format' => 'solana', 'fields' => ['recipient' => str_repeat('1', 32)], 'amount' => '0.1234567891']);
+    expect($errors['settings.pay.amount'])->toBe('Solana takes at most 9 decimals. Remove the extra digits.');
 });

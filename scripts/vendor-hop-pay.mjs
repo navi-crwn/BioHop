@@ -18,13 +18,18 @@ const OUT = resolve(root, 'resources/js/vendor/hop-pay.js');
 const FORMATS = resolve(root, 'resources/pay/formats.json');
 const FIELDS = resolve(root, 'resources/pay/fields.json');
 
+// Formats PayHop has and the payment block does not offer. QRIS needs the merchant's own printed code instead of typed
+// details, so it has no form here; the module carries it, the editor and the server do not know it.
+export const NOT_OFFERED = ['qris'];
+
 export async function buildFormats() {
     const mod = await import(pathToFileURL(OUT).href + '?v=' + Date.now());
     const fields = JSON.parse(readFileSync(FIELDS, 'utf8'));
-    const missing = Object.keys(mod.formats).filter((id) => !fields[id]);
+    const missing = Object.keys(mod.formats).filter((id) => !fields[id] && !NOT_OFFERED.includes(id));
     if (missing.length) throw new Error('hop-pay has format(s) without a form in resources/pay/fields.json: ' + missing.join(', '));
     const list = {};
     for (const [id, meta] of Object.entries(mod.formats)) {
+        if (NOT_OFFERED.includes(id)) continue;
         const f = fields[id];
         if (!f.fields.some((x) => x.key === f.payee)) throw new Error(id + ': payee field "' + f.payee + '" is not in its form');
         list[id] = { name: f.name, group: meta.group, confidence: meta.confidence, country: meta.country, currencies: meta.currencies, payee: f.payee, note: f.note, fields: f.fields };
