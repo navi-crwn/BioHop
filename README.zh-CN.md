@@ -34,7 +34,7 @@
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-在克隆的仓库里运行：`./install.sh`。更新用 `./update.sh`，卸载用 `./uninstall.sh`。加上 `--yes` 会采用所有默认值，`--help` 列出全部选项。安装程序需要 PHP 8.3 或更高版本、Composer、Node 20 或更高版本，以及约 1 GB 的可用磁盘空间。`--dry-run` 只打印步骤，不执行。
+在克隆的仓库里运行：`./install.sh`。更新用 `./update.sh`，卸载用 `./uninstall.sh`。加上 `--yes` 会采用所有默认值，`--help` 列出全部选项。安装程序需要 PHP 8.3 或更高版本（带扩展 `mbstring`、`xml`、`curl`、`gd`、`intl`，以及 `sqlite3`，用 MariaDB 时为 `mysql`）、Composer、Node 20 或更高版本，以及约 1 GB 的可用磁盘空间。`--dry-run` 只打印步骤，不执行。
 
 > [!NOTE]
 > BioHop 的账号保存在 HOP ID 枢纽（[HEL.ink](https://github.com/navi-crwn/HEL.ink)）中，没有不依赖枢纽的模式。安装程序会在 BioHop 旁边装一个枢纽（默认做法，约一分钟），也可以连接你已有的枢纽。要一次装好枢纽和多个应用，请使用 HEL.ink 仓库里的 `install-family.sh`。
@@ -66,7 +66,7 @@ BioHop 里没有注册，也没有密码。你在枢纽用 HOP ID 登录一次�
 - 公开页面位于 `/b/{slug}`，带二维码（`/b/{slug}/qr` 下载 PNG）和可安装的 Web 应用清单。
 - 新建页面的六步向导：地址、用途、平台、首批链接、个人资料和颜色，并带实时手机预览。普通表单仍可通过 `?classic=1` 使用。
 - 可以从公开的 Linktree 页面导入，生成一个草稿页面。
-- `/bio` 的编辑器是一个可正常滚动的页面，旁边是实时预览。你停止输入约一秒后它会自动保存，并且只发送改动的部分。`Ctrl/Cmd+S` 立即保存，`Ctrl/Cmd+K` 打开命令面板。
+- `/bio` 是你的页面列表，每个页面的编辑器在 `/bio/{page}/edit`。编辑器有五个标签页（资料、搭建、社交、设计、设置），旁边是实时预览。你停止输入约一秒后它会自动保存，并且只发送改动的部分。`Ctrl/Cmd+S` 立即保存，`Ctrl/Cmd+K` 打开命令面板。
 - 拖动即可排序。选择模式可以一次显示、隐藏、归档或删除多个区块。归档的区块会从页面上消失，但保留它的点击数。
 - 管理：在一个页面里修改所有页面的价格、库存和目标，不用打开编辑器，也可以查看表单结果。
 - 版本：每次编辑会话开始前，编辑器会保存一个版本。你也可以给版本命名，并恢复任何一个版本。系统保留最近 30 个版本。
@@ -111,7 +111,7 @@ BioHop 里没有注册，也没有密码。你在枢纽用 HOP ID 登录一次�
 - `abuse:scan` 用 `hop/safety` 的规则和共享的 `domain_blacklist` 检查 bio 页面和区块。它每小时扫描有变动的内容，每天对全部内容扫描一次。Google Safe Browsing、abuse.ch URLhaus 和 Spamhaus DBL 的查询是可选的。
 - 访客可以在 `/report-abuse` 举报页面（设置了密钥时，表单由 Cloudflare Turnstile 保护）。举报以 `source = biohop` 保存在共享表 `abuse_reports` 中，并出现在 Imperium 的 BioHop 队列里。管理员可以在那里把它标记为调查中或已关闭，也可以一步取消发布被举报的页面并关闭举报（HOP 所有者的页面不会以这种方式取消发布）。在 LinkHop 的迁移添加 `source` 列之前，举报仍会保存，但不会进入 BioHop 的队列。
 - 管理工作在 Imperium（HOP 控制面板）里进行。BioHop 响应它签名的 `/api/hop/*` 请求，`/admin` 会把管理员送过去。
-- 磁盘快满时，上传会被拒绝并返回 507（见 [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)）。上传的图片会缩小为 WebP。SVG 只用于区块的自定义图标和二维码 Logo，存储前会按白名单重建；头像、图片、封面、背景、分享图和网站图标只接受 PNG、JPG、GIF、WebP 或 BMP。
+- 磁盘快满时，上传会被拒绝并返回 507（见 [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)）。上传的图片会缩小并去掉 GPS 和相机信息，如果 WebP 文件更小就存为 WebP。SVG 只用于区块的自定义图标和二维码 Logo，存储前会按白名单重建；头像、图片、封面、背景、分享图和网站图标只接受 PNG、JPG、GIF、WebP 或 BMP。
 - 订阅源读取器和 webhook 发送器只连接它们检查过的地址，所以域名不会在检查和请求之间解析到另一个地址。
 - 内容安全策略不包含任何 CDN、字体或图标主机，库都随应用打包。
 - bio.hel.ink 的首页是一个交互式导览，手机里展示官方 HEL.ink 页面。开启“减少动态效果”后，每个场景都显示最终状态。
@@ -120,7 +120,7 @@ BioHop 里没有注册，也没有密码。你在枢纽用 HOP ID 登录一次�
 
 ## 自行部署
 
-你需要 PHP 8.3 或更高版本、Composer 和 Node 20 或更高版本。共享包 `hop/auth`、`hop/ui` 和 `hop/safety` 来自各自的 GitHub 仓库（`navi-crwn/hop-auth`、`hop-ui` 和 `hop-safety`，在 `composer.json` 中列为 `vcs` 仓库）。上面的安装程序会替你完成这些。手动安装的步骤：
+你需要 PHP 8.3 或更高版本（带扩展 `mbstring`、`xml`、`curl`、`gd`、`intl`，以及 `sqlite3`，用 MariaDB 时为 `mysql`）、Composer 和 Node 20 或更高版本。共享包 `hop/auth`、`hop/ui` 和 `hop/safety` 来自各自的 GitHub 仓库（`navi-crwn/hop-auth`、`hop-ui` 和 `hop-safety`，在 `composer.json` 中列为 `vcs` 仓库）。上面的安装程序会替你完成这些。手动安装的步骤：
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ BioHop 的设计是与枢纽和 LinkHop 共用一个数据库。每个应用有�
 
 ### 测试
 
-测试在内存 SQLite 上运行。其他应用拥有的表由 `database/migrations/testing/` 创建，而且只在运行测试套件时创建。CI 在 PHP 8.3 上运行 `composer audit`、Pint 和测试。
+测试在内存 SQLite 上运行。其他应用拥有的表由 `database/migrations/testing/` 创建，而且只在运行测试套件时创建。CI 在 PHP 8.3 上运行 `composer audit`、Pint 和测试（SQLite 与 MariaDB 各一遍），还会运行编辑器测试（`node --test tests/js/*.mjs`）、`npm run build` 和安装程序测试。
 
 ```bash
 php artisan test

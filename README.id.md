@@ -34,7 +34,7 @@ Satu perintah. Skrip ini memeriksa komputermu terlebih dahulu, mengajukan bebera
 curl -fsSL https://raw.githubusercontent.com/navi-crwn/BioHop/main/install.sh | bash
 ```
 
-Dari hasil clone: `./install.sh`. Perbarui dengan `./update.sh`, hapus dengan `./uninstall.sh`. Tambahkan `--yes` untuk memakai semua nilai bawaan; `--help` menampilkan daftar opsi. Penginstal memerlukan PHP 8.3 atau lebih baru, Composer, Node 20 atau lebih baru, dan sekitar 1 GB ruang disk kosong. `--dry-run` mencetak langkah-langkahnya tanpa menjalankannya.
+Dari hasil clone: `./install.sh`. Perbarui dengan `./update.sh`, hapus dengan `./uninstall.sh`. Tambahkan `--yes` untuk memakai semua nilai bawaan; `--help` menampilkan daftar opsi. Penginstal memerlukan PHP 8.3 atau lebih baru dengan ekstensi `mbstring`, `xml`, `curl`, `gd`, `intl`, dan `sqlite3` (atau `mysql` untuk MariaDB), Composer, Node 20 atau lebih baru, dan sekitar 1 GB ruang disk kosong. `--dry-run` mencetak langkah-langkahnya tanpa menjalankannya.
 
 > [!NOTE]
 > BioHop menyimpan akunnya di hub HOP ID ([HEL.ink](https://github.com/navi-crwn/HEL.ink)). Tidak ada mode tanpa hub. Penginstal memasang hub di samping BioHop (pilihan bawaan, sekitar satu menit) atau terhubung ke hub yang sudah kamu jalankan. Untuk memasang hub dan beberapa aplikasi sekaligus, gunakan `install-family.sh` dari repositori HEL.ink.
@@ -66,7 +66,7 @@ Tangkapan layar di bawah berasal dari instalasi lokal dengan data contoh rekaan 
 - Halaman publik di `/b/{slug}` dengan kode QR (`/b/{slug}/qr` mengunduh PNG) dan manifes aplikasi web yang dapat dipasang.
 - Wizard enam langkah untuk halaman baru: alamat, tujuan, platform, tautan pertama, profil, dan warna, dengan ponsel pratinjau langsung. Formulir biasa tetap tersedia di `?classic=1`.
 - Impor dari halaman Linktree publik menjadi halaman draf.
-- Editor di `/bio` adalah satu halaman yang bisa digulir seperti biasa, dengan pratinjau langsung di sebelahnya. Editor menyimpan sendiri sekitar satu detik setelah kamu berhenti mengetik dan hanya mengirim yang berubah. `Ctrl/Cmd+S` menyimpan seketika dan `Ctrl/Cmd+K` membuka palet perintah.
+- `/bio` berisi daftar halamanmu; editor sebuah halaman ada di `/bio/{page}/edit`. Editor punya lima tab (Profil, Susun, Sosial, Desain, Pengaturan) dengan pratinjau langsung di sebelahnya. Editor menyimpan sendiri sekitar satu detik setelah kamu berhenti mengetik dan hanya mengirim yang berubah. `Ctrl/Cmd+S` menyimpan seketika dan `Ctrl/Cmd+K` membuka palet perintah.
 - Seret untuk mengurutkan. Mode pilih menampilkan, menyembunyikan, mengarsipkan, atau menghapus beberapa blok sekaligus. Blok yang diarsipkan hilang dari halaman tetapi tetap menyimpan kliknya.
 - Kelola: satu layar untuk mengubah harga, stok, dan target semua halamanmu tanpa membuka editor, dan untuk membaca hasil formulir.
 - Versi: editor menyimpan satu versi sebelum setiap sesi penyuntingan. Kamu juga dapat memberi nama pada versi dan memulihkan versi mana pun. 30 versi terakhir disimpan.
@@ -111,7 +111,7 @@ Per halaman: tayangan, klik tautan, rasio klik, klik dari waktu ke waktu, perang
 - `abuse:scan` memeriksa halaman bio dan blok dengan aturan serta `domain_blacklist` bersama dari `hop/safety`. Perintah ini berjalan setiap jam pada yang berubah dan sekali sehari pada semuanya. Pencarian ke Google Safe Browsing, abuse.ch URLhaus, dan Spamhaus DBL bersifat opsional.
 - Pengunjung dapat melaporkan halaman di `/report-abuse` (Cloudflare Turnstile melindungi formulir bila kuncinya diatur). Laporan disimpan di tabel bersama `abuse_reports` dengan `source = biohop` dan muncul di antrean BioHop di Imperium. Di sana admin dapat menandainya sedang diselidiki atau selesai, atau menarik halaman yang dilaporkan sekaligus menutup laporannya (halaman milik pemilik HOP tidak pernah ditarik dengan cara ini). Sebelum migrasi LinkHop menambahkan kolom `source`, laporan tetap disimpan tetapi tidak sampai ke antrean BioHop.
 - Pekerjaan admin dilakukan di Imperium, panel kontrol HOP. BioHop menjawab permintaan `/api/hop/*` bertanda tangan dari Imperium, dan `/admin` mengarahkan admin ke sana.
-- Unggahan ditolak dengan kode 507 ketika disk hampir penuh (lihat [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Gambar yang diunggah dikecilkan ke WebP. SVG hanya diterima untuk ikon blok sendiri dan logo QR, dan dibangun ulang dari daftar yang diizinkan sebelum disimpan; foto profil, gambar, sampul, latar, gambar bagikan, dan favicon menerima PNG, JPG, GIF, WebP, atau BMP.
+- Unggahan ditolak dengan kode 507 ketika disk hampir penuh (lihat [`docs/UPLOAD-STORAGE.md`](docs/UPLOAD-STORAGE.md)). Gambar yang diunggah dikecilkan, data GPS dan kameranya dibuang, lalu disimpan sebagai WebP kalau hasilnya lebih kecil. SVG hanya diterima untuk ikon blok sendiri dan logo QR, dan dibangun ulang dari daftar yang diizinkan sebelum disimpan; foto profil, gambar, sampul, latar, gambar bagikan, dan favicon menerima PNG, JPG, GIF, WebP, atau BMP.
 - Pembaca feed dan pengirim webhook terhubung ke alamat yang sudah mereka periksa, sehingga sebuah nama tidak dapat beralih ke alamat lain di antara pemeriksaan dan permintaan.
 - Content security policy tidak menyebut host CDN, font, atau ikon mana pun. Pustaka disertakan dalam aplikasi.
 - Beranda di bio.hel.ink adalah tur interaktif dengan halaman resmi HEL.ink di dalam sebuah ponsel. Bila "kurangi gerakan" aktif, setiap adegan menampilkan keadaan akhirnya.
@@ -120,7 +120,7 @@ Per halaman: tayangan, klik tautan, rasio klik, klik dari waktu ke waktu, perang
 
 ## Jalankan sendiri
 
-Kamu memerlukan PHP 8.3 atau lebih baru, Composer, dan Node 20 atau lebih baru. Paket bersama `hop/auth`, `hop/ui`, dan `hop/safety` berasal dari repositori GitHub masing-masing (`navi-crwn/hop-auth`, `hop-ui`, dan `hop-safety`, tercantum sebagai repositori `vcs` di `composer.json`). Penginstal di atas mengerjakan semua ini untukmu. Untuk melakukannya secara manual:
+Kamu memerlukan PHP 8.3 atau lebih baru dengan ekstensi `mbstring`, `xml`, `curl`, `gd`, `intl`, dan `sqlite3` (atau `mysql` untuk MariaDB), Composer, dan Node 20 atau lebih baru. Paket bersama `hop/auth`, `hop/ui`, dan `hop/safety` berasal dari repositori GitHub masing-masing (`navi-crwn/hop-auth`, `hop-ui`, dan `hop-safety`, tercantum sebagai repositori `vcs` di `composer.json`). Penginstal di atas mengerjakan semua ini untukmu. Untuk melakukannya secara manual:
 
 ```bash
 git clone https://github.com/navi-crwn/BioHop.git
@@ -200,7 +200,7 @@ BioHop dirancang untuk berbagi satu basis data dengan hub dan LinkHop. Setiap ap
 
 ### Pengujian
 
-Pengujian berjalan di SQLite dalam memori. Tabel milik aplikasi lain dibuat oleh `database/migrations/testing/`, dan hanya ketika rangkaian pengujian berjalan. CI menjalankan `composer audit`, Pint, dan pengujian di PHP 8.3.
+Pengujian berjalan di SQLite dalam memori. Tabel milik aplikasi lain dibuat oleh `database/migrations/testing/`, dan hanya ketika rangkaian pengujian berjalan. CI menjalankan `composer audit`, Pint, dan pengujian di PHP 8.3, dengan SQLite dan dengan MariaDB. CI juga menjalankan pengujian editor (`node --test tests/js/*.mjs`), `npm run build`, dan pengujian penginstal.
 
 ```bash
 php artisan test
