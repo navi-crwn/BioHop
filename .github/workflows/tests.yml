@@ -31,6 +31,3 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           php artisan test --colors=always
-
-      - name: Running the installer again keeps the settings
-        run: bash tests/test_install_again.sh

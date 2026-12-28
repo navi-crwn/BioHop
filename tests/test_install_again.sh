@@ -57,6 +57,19 @@ check "--port and --name change the server, its address and what the hub knows" 
 installed; mkdir "$tmp/hel-hub"; again --hub new
 check "--hub new still asks for a new hub" "$(is grep -q 'HEL.ink' "$tmp/cloned")"; rm -rf "$tmp/hel-hub"
 
+# a password with signs that mean something in .env comes back as it was, in all three scripts
+for s in install.sh update.sh uninstall.sh; do
+  sed -n '/^set_env()/,/^}/p;/^get_env()/,/^}/p' "$root/$s" >"$tmp/fn"; : >"$tmp/log"; ok_=1
+  for v in 'pa$$w"or\d' '"quoted"' '\$HOME #1' "it's"; do
+    for line in DB_PASSWORD= OTHER=1; do
+      echo "$line" >"$tmp/env"
+      got=$(bash -c '. "$1"; set_env "$2" DB_PASSWORD "$3"; get_env "$2" DB_PASSWORD' _ "$tmp/fn" "$tmp/env" "$v")
+      [ "$got" = "$v" ] || { echo "$v became $got" >>"$tmp/log"; ok_=0; }
+    done
+  done
+  check "$s reads back the password it wrote" "$ok_"
+done
+
 for o in --port --hub-url; do
   installed; again "$o"
   check "$o without a value: says so and stops" "$([ "$rc" = 2 ] && is grep -q -- "$o needs a value" "$tmp/log" || echo 0)"
