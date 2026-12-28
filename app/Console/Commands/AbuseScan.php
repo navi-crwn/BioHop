@@ -6,6 +6,7 @@ use App\Bio\SafetyAdapter;
 use App\Helpers\SocialUrlHelper;
 use App\Models\AbuseFlag;
 use App\Models\User;
+use App\Support\HubAccounts;
 use App\Support\Moderation;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
@@ -54,11 +55,16 @@ class AbuseScan extends Command
 
     public function handle(): int
     {
+        // One instance serves every run in a process: findings of an earlier run must not count again.
+        [$this->owners, $this->notable, $this->stats] = [[], [], array_map(fn () => 0, $this->stats)];
         $this->dryRun = (bool) $this->option('dry-run');
         $this->remote = $this->option('remote') || ! $this->option('full');
         $since = $this->option('full') ? null : $this->parseWindow((string) $this->option('since'));
         $this->safety->forgetBlacklist();
         $protected = $this->protectedUserIds();
+        if (! $this->dryRun) {
+            HubAccounts::retryPending();
+        }
 
         $this->scanBioPages($since, $protected);
         $this->scanBioLinks($since, $protected);
@@ -177,16 +183,32 @@ class AbuseScan extends Command
             if (! $user || $user->isSuspended()) {
                 continue;
             }
+            // Someone with a role is never suspended here; the hub may know a role this app does not.
+            if ($user->roleNames() !== [] || (! $this->dryRun
+                && HubAccounts::suspend($user, "abuse scan: max score {$o['max']}, {$o['disabled']} items disabled") === HubAccounts::PROTECTED)) {
+                $this->reviewProtected($user, $o);
+
+                continue;
+            }
             $this->stats['suspended']++;
             $this->notable[] = "SUSPENDED user #{$user->id} {$user->email} (max score {$o['max']}, {$o['disabled']} items disabled)";
             $this->record('user', $user->id, $user->id, ['score' => $o['max'], 'signals' => []], AbuseFlag::ACTION_SUSPENDED, $user->email);
             if ($this->dryRun) {
                 continue;
             }
-            // The one write to the shared users table this app makes: the same status the hub sets.
-            $user->forceFill(['status' => User::STATUS_SUSPENDED])->save();
             BioPage::where('user_id', $user->id)->update(['is_published' => false]);
         }
+    }
+
+    /** A finding for an administrator to look at, once, instead of a suspension. */
+    private function reviewProtected(User $user, array $o): void
+    {
+        if (AbuseFlag::where('subject_type', 'user')->where('subject_id', $user->id)->where('status', AbuseFlag::STATUS_OPEN)->exists()) {
+            return;
+        }
+        $this->stats['flagged']++;
+        $this->notable[] = "REVIEW user #{$user->id} holds a role, not suspended (max score {$o['max']}, {$o['disabled']} items disabled)";
+        $this->record('user', $user->id, $user->id, ['score' => $o['max'], 'signals' => []], AbuseFlag::ACTION_FLAGGED, 'Holds a role, not suspended');
     }
 
     private function purge(): void
@@ -214,6 +236,9 @@ class AbuseScan extends Command
                     $this->notable[] = 'PURGED '.$flag->subject_type.' #'.$flag->subject_id.' '.$flag->summary;
                     if ($this->dryRun) {
                         continue;
+                    }
+                    if ($subject instanceof BioPage) {
+                        $subject->removedByModeration = true;
                     }
                     $subject->delete();
                     if ($subject instanceof BioLink) {

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Shrinks the pictures uploaded before the optimizer existed: PNG and JPEG files in avatars/, bio-images/,
  * bio-thumbnails/ and bio-icons/ become WebP at the size the page can show, and every place that points to the
- * old file (pages, blocks, carousel pictures) is updated. Dry run unless --apply. Favicons stay PNG.
+ * old file (pages, blocks, carousel pictures, versions) is updated. Dry run unless --apply. Favicons stay PNG.
  */
 class OptimizeBioImages extends Command
 {
@@ -24,6 +24,7 @@ class OptimizeBioImages extends Command
     private const REFERENCES = [
         'bio_pages' => ['avatar_url', 'background_image', 'background_value', 'cover_image', 'og_image'],
         'bio_links' => ['thumbnail_url', 'custom_icon', 'content', 'settings'],
+        'bio_revisions' => ['snapshot'],
     ];
 
     public function handle(): int

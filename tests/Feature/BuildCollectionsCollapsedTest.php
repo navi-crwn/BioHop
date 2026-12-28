@@ -28,7 +28,7 @@ it('reads the open state from the browser and opens a collection a block is move
         ->toContain('this.openCollections = loadOpenCollections(window.localStorage);')
         ->toContain('saveOpenCollections(window.localStorage, this.openCollections);')
         ->toContain('this.revealBlock(newBlock);')
-        ->toContain('this.revealBlock(moved);')
+        ->toContain('this.revealTaken(before);')
         ->toContain('this.setCollectionOpen(target, true);');
 });
 

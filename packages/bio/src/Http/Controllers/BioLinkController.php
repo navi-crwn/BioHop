@@ -88,9 +88,6 @@ class BioLinkController extends Controller
         }
     }
 
-    /**
-     * Block changes count as a page change, so another editor tab sees a conflict (L2).
-     */
     /** A carousel picture: an upload here, an https picture address, or one of the member's own PixelHop pictures. */
     private static function carouselImageRule(): array
     {
@@ -106,6 +103,24 @@ class BioLinkController extends Controller
         }
     }
 
+    /**
+     * A link or app button needs an address, or it is a dead button on the page. The editor makes a block only when its form
+     * is complete, so this stops other callers. A block that already had none (made before this check) can still be switched
+     * off, renamed or moved; what is refused is making one, and taking the address away.
+     */
+    private function assertOpensSomewhere(array $data, ?BioLink $link): void
+    {
+        $after = (new BioLink)->forceFill([
+            'type' => $data['type'] ?? $link?->type,
+            'url' => array_key_exists('url', $data) ? $data['url'] : $link?->url,
+            'settings' => array_key_exists('settings', $data) ? $data['settings'] : $link?->settings,
+        ]);
+        if ($after->isDeadButton() && ! $link?->isDeadButton()) {
+            throw ValidationException::withMessages([$after->type === 'app' ? 'settings.web' : 'url' => __('Add an address first. A button without one opens nothing.')]);
+        }
+    }
+
+    /** Block changes count as a page change, so another editor tab sees a conflict (L2). */
     private function touchPage(BioPage $bioPage): string
     {
         $bioPage->touch();
@@ -250,6 +265,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -296,6 +312,7 @@ class BioLinkController extends Controller
         }
         $validated = $this->normalizePay($validated, null);
         $this->assertSafe($validated);
+        $this->assertOpensSomewhere($validated, null);
         $this->assertOwnMedia($validated);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
         $maxOrder = $bioPage->links()->max('order') ?? 0;
@@ -403,6 +420,7 @@ class BioLinkController extends Controller
             'settings.consent' => 'nullable|string|max:200',
             'settings.retention_days' => 'nullable|integer|min:1|max:365',
             'settings.rules' => 'nullable|array|max:10',
+            'settings.rules_timezone' => ['nullable', 'string', 'timezone:all_with_bc'], // browsers still say Asia/Calcutta
             'settings.rules.*.url' => ['required_with:settings.rules', 'string', 'max:500', 'regex:#^https?://#i'],
             'settings.rules.*.country' => ['nullable', 'string', 'max:60', 'regex:/^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$/'],
             'settings.rules.*.device' => 'nullable|in:any,mobile,tablet,desktop',
@@ -446,6 +464,7 @@ class BioLinkController extends Controller
         ]);
         $validated = $this->normalizePay($validated, $bioLink);
         $this->assertSafe($validated);
+        $this->assertOpensSomewhere($validated, $bioLink);
         $this->assertOwnMedia($validated, $bioLink);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));
         // Ensure boolean fields are not null

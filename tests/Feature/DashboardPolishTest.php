@@ -121,7 +121,7 @@ test('the Settings tab is four sections, and every card sits in one', function (
     $html = $this->actingAs($user)->get('/bio/polish-settings/edit')->assertOk()->getContent();
     $x = dom($html);
     $cards = $x->query('//*[@data-settings-section]');
-    expect($cards->length)->toBe(9); // SEO, Sharing, Privacy, Analytics, Webhook, Versions, Floating button, Footer, Danger zone
+    expect($cards->length)->toBe(10); // Address, SEO, Sharing, Privacy, Analytics, Webhook, Versions, Floating button, Footer, Danger zone
     $sections = collect($cards)->map(fn ($n) => $n->getAttribute('data-settings-section'))->unique()->sort()->values()->all();
     expect($sections)->toBe(['privacy', 'safety', 'search', 'tools']);
     // a refused field opens the section that holds it: its input is inside the card of that section

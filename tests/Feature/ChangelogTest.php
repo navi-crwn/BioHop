@@ -54,8 +54,8 @@ class ChangelogTest extends TestCase
 
     public function test_a_snapshot_built_at_deploy_time_wins_and_a_damaged_one_is_ignored(): void
     {
+        $this->useOwnStorage();
         $built = storage_path('app/changelog.json');
-        @mkdir(dirname($built), 0775, true);
         $this->assertFileDoesNotExist($built);
         try {
             file_put_contents($built, json_encode(['schema' => 1, 'sources' => ['BioHop' => 'abc'], 'entries' => [
@@ -99,8 +99,8 @@ class ChangelogTest extends TestCase
 
     public function test_a_snapshot_in_the_old_form_still_renders(): void
     {
+        $this->useOwnStorage();
         $built = storage_path('app/changelog.json');
-        @mkdir(dirname($built), 0775, true);
         try {
             file_put_contents($built, json_encode(['schema' => 1, 'sources' => ['BioHop' => str_repeat('a', 40)], 'entries' => [
                 ['kind' => 'pr', 'date' => '2026-11-11T00:00:00Z', 'title' => 'Old style entry', 'url' => 'https://github.com/navi-crwn/BioHop/pull/1', 'id' => '#1', 'app' => 'BioHop', 'repo' => 'BioHop'],

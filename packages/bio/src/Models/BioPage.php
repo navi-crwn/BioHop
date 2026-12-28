@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Moderation;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Support\EdgeCache;
+use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\SocialLinksCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,9 @@ class BioPage extends Model
 
     /** The address before the current save, so a renamed page leaves the edge cache under both. */
     public ?string $slugBeforeSave = null;
+
+    /** Set before delete() when an administrator or the abuse scan removes the page: its address is not kept for the owner. */
+    public bool $removedByModeration = false;
 
     protected static function booted(): void
     {
@@ -57,7 +61,18 @@ class BioPage extends Model
             }
             EdgeCache::purgeSlugs($page->slug, $page->slugBeforeSave ?? $page->slug);
         });
-        static::deleted(fn (BioPage $page) => EdgeCache::purgeSlugs($page->slug));
+        static::saved(function (BioPage $page) {
+            if ($page->wasRecentlyCreated || $page->wasChanged(['slug', 'user_id'])) {
+                if ($page->slugBeforeSave !== null && $page->slugBeforeSave !== $page->slug) {
+                    SlugHold::release($page->slugBeforeSave, $page->user_id);
+                }
+                SlugHold::claim($page->slug, $page->user_id);
+            }
+        });
+        static::deleted(function (BioPage $page) {
+            EdgeCache::purgeSlugs($page->slug);
+            $page->removedByModeration ? SlugHold::forget($page->slug) : SlugHold::release($page->slug, $page->user_id);
+        });
     }
 
     /** The four ways the top of a page can look; classic is the small centred avatar. */

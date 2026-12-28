@@ -15,6 +15,8 @@ interface ShortlinkCreator
      * The user's short link for $url, reusing one that already points there.
      *
      * @return array{id: int|string, title: ?string, url: string, short_url: string, reused: bool}
+     *
+     * @throws ShortlinkUnavailable when the shortener cannot make one right now (ShortlinkBusy: too many requests)
      */
     public function findOrCreate(Authenticatable $user, string $url, ?string $title = null): array;
 
@@ -23,7 +25,7 @@ interface ShortlinkCreator
      *
      * @return list<array{id: int|string, title: string, url: string, short_url: string}>
      *
-     * @throws ShortlinkUnavailable when the shortener cannot be asked right now
+     * @throws ShortlinkUnavailable when the shortener cannot be asked right now (ShortlinkBusy: too many requests)
      */
     public function search(Authenticatable $user, string $query = '', int $limit = 10): array;
 }

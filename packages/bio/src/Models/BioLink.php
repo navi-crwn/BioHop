@@ -2,6 +2,7 @@
 
 namespace Hop\Bio\Models;
 
+use App\Models\User;
 use App\Support\Moderation;
 use Carbon\CarbonInterface;
 use Hop\Bio\Support\EdgeCache;
@@ -276,6 +277,21 @@ class BioLink extends Model
     }
 
     /**
+     * The zone the hours in the rules are read in: the one stored with the link. Rules from before it was stored keep
+     * running in the zone they always ran in (the account's, which nothing ever set, so UTC).
+     */
+    public function rulesTimezone(?User $owner = null): string
+    {
+        foreach ([$this->settings['rules_timezone'] ?? null, $owner?->timezone] as $zone) {
+            if (is_string($zone) && in_array($zone, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true)) {
+                return $zone;
+            }
+        }
+
+        return (string) config('app.timezone');
+    }
+
+    /**
      * The first rule whose conditions all hold decides the address: a rule with a country list needs the visitor's country,
      * one with hours needs the time in the owner's zone, the others need only the device or system. Null when none matches.
      *
@@ -325,9 +341,31 @@ class BioLink extends Model
     {
         $s = $this->settings ?? [];
         $pick = preg_match('/ios|ipados/i', $os) ? ($s['ios'] ?? null) : (preg_match('/android/i', $os) ? ($s['android'] ?? null) : null);
-        $url = trim((string) ($pick ?: ($s['web'] ?? $this->url ?: ($s['ios'] ?? $s['android'] ?? ''))));
+        // The first one that is an address: an empty field never hides one that is filled in.
+        foreach ([$pick, $s['web'] ?? null, $this->url, $s['ios'] ?? null, $s['android'] ?? null] as $url) {
+            $url = is_string($url) ? trim($url) : '';
+            if (preg_match('#^https?://#i', $url)) {
+                return $url;
+            }
+        }
 
-        return preg_match('#^https?://#i', $url) ? $url : null;
+        return null;
+    }
+
+    /** Block types drawn as one big button. */
+    public const BUTTON_TYPES = ['link', 'app'];
+
+    /**
+     * A button without an address: pressing it does nothing. The public page and the preview leave it out, and it cannot be
+     * made any more (BioLinkController). A block stored that way before stays in the editor, where it can get its address.
+     */
+    public function isDeadButton(): bool
+    {
+        return match ($this->type) {
+            'link' => SafeContent::url($this->url) === '#',
+            'app' => $this->appTarget('') === null,
+            default => false,
+        };
     }
 
     /**
@@ -625,11 +663,14 @@ class BioLink extends Model
         return number_format($amount, floor($amount) == $amount ? 0 : 2);
     }
 
+    /** Units of a goal bar that are money; the editor's preview uses the same list. Any other unit is a word ("pcs"). */
+    public const GOAL_CURRENCIES = ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'INR', 'PHP', 'THB', 'VND', 'KRW', 'CNY', 'BRL', 'RUB', 'CAD', 'CHF'];
+
     /** The goal bar's amounts: money when the unit is a currency code (IDR, USD…), otherwise a number and its unit. */
     public function goalAmount(mixed $value): string
     {
         $unit = trim((string) ($this->settings['unit'] ?? ''));
-        if (preg_match('/^[A-Za-z]{3}$/', $unit) && in_array(strtoupper($unit), ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'INR', 'PHP', 'THB', 'VND', 'KRW', 'CNY', 'BRL', 'RUB', 'CAD', 'CHF'], true)) {
+        if (preg_match('/^[A-Za-z]{3}$/', $unit) && in_array(strtoupper($unit), self::GOAL_CURRENCIES, true)) {
             return self::money((float) $value, $unit);
         }
 

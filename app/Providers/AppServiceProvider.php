@@ -6,6 +6,7 @@ use App\Bio\LinkHopShortlinks;
 use App\Bio\SafetyAdapter;
 use App\Http\Controllers\Api\HopBioController;
 use App\Http\Controllers\BrandAssetController;
+use App\Http\Middleware\SetLocale;
 use App\Services\GeoIpService;
 use App\Services\UserAgentService;
 use App\Support\ClientNetwork;
@@ -14,6 +15,7 @@ use Hop\Bio\Contracts\GeoLookup;
 use Hop\Bio\Contracts\ShortlinkCreator;
 use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Contracts\UserAgentParser;
+use Hop\Bio\Http\Controllers\BioShortlinkController;
 use Hop\Bio\Models\BioLink;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -51,12 +53,17 @@ class AppServiceProvider extends ServiceProvider
         // the remember token on session.revoked and account.deleted; this is what BioHop adds. A suspension needs nothing
         // more: CheckSuspended signs the account out on its next request (account.status has no handler here).
         HopEvents::on('account.deleted', function (array $data): void {
-            app(HopBioController::class)->purgeAccountFiles((int) ($data['sub'] ?? $data['hop_id'] ?? 0), (array) ($data['bio_uploads'] ?? []));
+            app(HopBioController::class)->purgeAccount((int) ($data['sub'] ?? $data['hop_id'] ?? 0), (array) ($data['bio_uploads'] ?? []));
         });
         // Defined here (not in routes) so they exist when routes are cached.
-        RateLimiter::for('shorten', fn (Request $request) => $request->user()
+        RateLimiter::for('shorten', fn (Request $request) => ($request->user()
             ? Limit::perMinute(30)->by('user:'.$request->user()->id)
-            : Limit::perMinute(10)->by(ClientNetwork::hash($request->ip())));
+            : Limit::perMinute(10)->by(ClientNetwork::hash($request->ip())))
+            ->response(function (Request $request, array $headers) {
+                app()->setLocale(SetLocale::fromRequest($request)); // the limiter runs before the language is set
+
+                return BioShortlinkController::busy((int) ($headers['Retry-After'] ?? 60))->withHeaders($headers);
+            }));
         // Flood guard only: bio click limits normally just stop counting (see PublicBioController::click).
         RateLimiter::for('bio-click', fn (Request $request) => Limit::perMinute(300)->by('bio-click:'.ClientNetwork::hash($request->ip())));
         // Votes and form entries are counted per page: people behind one carrier address do not use up each other's tries on another page.

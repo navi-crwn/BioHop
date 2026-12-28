@@ -995,7 +995,7 @@
         </template>
         <!-- Link Blocks -->
         <div class="blocks-container" :class="'shape-' + (design.buttonShape || 'rounded-sm') + ' shadow-' + (design.buttonShadow || 'md')" x-ref="blocksContainer">
-            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b))" :key="block.id">
+            <template x-for="(block, blockIndex) in blocks.filter(b => b.is_active && isLive(b) && (b.is_new || !isDeadButton(b)))" :key="block.id">
                 <div>
                     <!-- Link Block -->
                     <template x-if="['link', 'app'].includes(block.type)">
@@ -1497,7 +1497,7 @@
                 // Same rules as BioLink::goalAmount(): money when the unit is a currency code, else a number and the unit.
                 goalAmount(block, value) {
                     const unit = String((block.settings && block.settings.unit) || '').trim(), n = Number(value || 0);
-                    if (/^[A-Za-z]{3}$/.test(unit)) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
+                    if (@js(\Hop\Bio\Models\BioLink::GOAL_CURRENCIES).includes(unit.toUpperCase())) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
                     return new Intl.NumberFormat(document.documentElement.lang || 'en').format(n) + (unit ? ' ' + unit : '');
                 },
                 formatPrice(block, amount) {

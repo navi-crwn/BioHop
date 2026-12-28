@@ -493,9 +493,8 @@ window.qrGenerator = function() {
                 this.showQrNotification('Unable to upload: Bio page not found', 'error');
                 return;
             }
-            // Validate file size (max 1MB)
-            if (file.size > 1024 * 1024) {
-                this.showQrNotification('Logo file must be less than 1MB', 'error');
+            if (file.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['logo'] }}) {
+                this.showQrNotification(@js(\Hop\Bio\Support\UploadLimits::message('logo')), 'error');
                 event.target.value = '';
                 return;
             }
@@ -537,7 +536,7 @@ window.qrGenerator = function() {
                     this.saveSettings();
                     this.showQrNotification('Logo uploaded successfully', 'success');
                 } else {
-                    this.showQrNotification(@js(__('Failed to upload: :reason')).replace(':reason', result.errors?.logo?.[0] || result.message || (response.status === 413 ? @js(__('The file is too large.')) : @js(__('Unknown error')))), 'error');
+                    this.showQrNotification(@js(__('Failed to upload: :reason')).replace(':reason', result.errors?.logo?.[0] || (response.status === 413 ? @js(__('The file is too large.')) : result.message || @js(__('Unknown error')))), 'error');
                 }
             } catch (error) {
                 console.error('Upload error:', error);

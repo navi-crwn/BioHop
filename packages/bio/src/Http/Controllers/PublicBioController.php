@@ -121,6 +121,8 @@ class PublicBioController extends Controller
                 return view('bio::age-verify', compact('bioPage'));
             }
         }
+        // A button without an address is not drawn, and it does not count as a block or keep a collection open.
+        $bioPage->setRelation('links', $bioPage->links->reject(fn (BioLink $link) => $link->isDeadButton())->values());
         $embed = (bool) $request->attributes->get('hop.embed');
         // An anonymous visit to a plain page may be served from the edge for a minute. The visit is then counted by a
         // beacon from the page (view()), because the server does not see the visitors a cache answers.
@@ -198,13 +200,7 @@ class PublicBioController extends Controller
         }
         // Rules on a link (country, device, system, hours) can send this visitor somewhere else; the first match wins.
         if ($bioLink->type === 'link' && $bioLink->routingRules() !== []) {
-            $zone = $bioPage->user?->timezone ?: config('app.timezone');
-            try {
-                $now = now($zone);
-            } catch (\Throwable) {
-                $now = now();
-            }
-            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), $now);
+            $routed = $bioLink->routedUrl($ua, fn () => $this->getCountryFromIp(request()->ip()), now($bioLink->rulesTimezone($bioPage->user)));
             if ($routed && SafeContent::url($routed) !== '#') {
                 $target = SafeContent::url($routed);
             }
@@ -438,7 +434,7 @@ class PublicBioController extends Controller
             'name' => isset($fields['name']) ? ($data['name'] ?? null) : null,
             'email' => isset($fields['email']) ? ($data['email'] ?? null) : null,
             'phone' => isset($fields['phone']) ? ($data['phone'] ?? null) : null,
-            'ip_hash' => VisitorHash::make($request->ip()),
+            'ip_hash' => VisitorHash::daily($request->ip()),
         ]);
         RateLimiter::hit($day, 86400);
         Webhooks::leadCreated($bioLink, $lead);
