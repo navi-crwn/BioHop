@@ -13,7 +13,6 @@ use App\Http\Middleware\VerifyHubRequest;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
@@ -48,12 +47,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // The editor shows this reason next to the upload; Laravel's own is "The POST data is too large.", in English.
-        $exceptions->render(function (PostTooLargeException $e, Request $request) {
-            app()->setLocale(SetLocale::fromRequest($request));
-
-            return $request->expectsJson() ? response()->json(['message' => __('The file is too large.')], 413) : null;
-        });
         // An expired CSRF token (session timed out while the editor stayed open) is not worth a bare 419 page.
         $exceptions->render(function (HttpException $e, Request $request) {
             if ($e->getStatusCode() !== 419 || ! $e->getPrevious() instanceof TokenMismatchException || $request->expectsJson()) {
@@ -63,5 +56,14 @@ return Application::configure(basePath: dirname(__DIR__))
             return redirect()->back()
                 ->withInput($request->except(['_token', 'password']))
                 ->with('session_expired', 'Your session expired. Please try again.');
+        });
+        // A body over post_max_size. The editor shows this reason next to the upload; Laravel's own is English.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 413 || ! $request->expectsJson()) {
+                return null;
+            }
+            app()->setLocale(SetLocale::fromRequest($request));
+
+            return response()->json(['message' => __('The file is too large.')], 413);
         });
     })->create();
