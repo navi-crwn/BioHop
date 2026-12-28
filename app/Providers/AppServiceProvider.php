@@ -18,6 +18,7 @@ use Hop\Bio\Contracts\UserAgentParser;
 use Hop\Bio\Http\Controllers\BioShortlinkController;
 use Hop\Bio\Models\BioLink;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // start.sh gives the built-in server the upload limits of public/.user.ini this way; "artisan serve" drops it otherwise.
+        ServeCommand::$passthroughVariables[] = 'PHP_INI_SCAN_DIR';
         // What the hop/bio package may call in this app (Hop\Bio\Contracts); nothing else.
         $this->app->bind(UrlSafety::class, SafetyAdapter::class);
         $this->app->bind(GeoLookup::class, GeoIpService::class);

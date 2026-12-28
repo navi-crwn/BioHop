@@ -3,6 +3,7 @@
 use App\Jobs\QueueHeartbeat;
 use Hop\Bio\Jobs\PurgeEdgeCache;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -57,4 +58,8 @@ test('the installer and the updater give the app its own queue', function () {
         ->and(file_get_contents(base_path('install.sh')))->toContain('set_env .env DB_QUEUE biohop')
         ->and(file_get_contents(base_path('update.sh')))->toContain('set_env .env DB_QUEUE biohop')->toContain('artisan queue:claim')
         ->and(collect(app(Schedule::class)->events())->pluck('command')->filter(fn ($c) => str_contains((string) $c, 'queue:claim')))->toHaveCount(1);
+});
+
+test('the built-in server passes on the upload limits that start.sh gives it', function () {
+    expect(ServeCommand::$passthroughVariables)->toContain('PHP_INI_SCAN_DIR');
 });

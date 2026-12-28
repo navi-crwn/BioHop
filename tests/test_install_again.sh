@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# install.sh run again over an install: name, port, address, hub, database and app key stay, unless a flag says otherwise.
+# Runs in a scratch folder with stand-ins for php, composer, node and npm. Nothing is downloaded and no hub is asked.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+bad=0
+check() { if [ "$2" = 1 ]; then echo "ok   $1"; else echo "FAIL $1"; sed 's/^/     /' "$tmp/log"; bad=1; fi; }
+is() { if "$@" >/dev/null 2>&1; then echo 1; else echo 0; fi; }
+stub() { printf '#!/bin/sh\n%s\n' "$2" >"$tmp/bin/$1"; chmod +x "$tmp/bin/$1"; }
+secret=0123456789012345678901234567890123456789
+modules='mbstring openssl pdo tokenizer xml ctype fileinfo curl dom gd intl'
+
+installed() {   # an install that belongs to the hub in $tmp/hub and runs on port 18931
+  rm -rf "$tmp/bin" "$tmp/app" "$tmp/hub" "$tmp/hel-hub" "$tmp/asked" "$tmp/cloned"; mkdir -p "$tmp/bin" "$tmp/app/public" "$tmp/hub"
+  stub node 'echo v24.0.0'; stub npm :; stub composer 'echo Composer version 2.9.0'
+  stub git 'case "$*" in *clone*) echo "$*" >>"'"$tmp"'/cloned"; exit 1;; esac'
+  stub php 'case "$*" in
+    "-r echo PHP_VERSION;") echo 8.3.14;; -m) printf "%s\n" '"$modules"';; *"list --raw"*) echo "hop:app-add x";;
+    *hop:app-add*) echo "$*" >>"'"$tmp"'/asked"; echo '"$secret"';; esac'
+  cp "$root/install.sh" "$root/.env.example" "$tmp/app/"; : >"$tmp/app/artisan"; : >"$tmp/hub/artisan"; : >"$tmp/hub/db.sqlite"
+  printf 'APP_URL=http://localhost:18930\nAPP_KEY=base64:aHVi\nDB_CONNECTION=sqlite\nDB_DATABASE=%s\n' "$tmp/hub/db.sqlite" >"$tmp/hub/.env"
+  printf 'php artisan serve --host=127.0.0.1 --port=18931 &\n' >"$tmp/app/start.sh"
+  cat >"$tmp/app/.env" <<ENV
+APP_NAME="My pages"
+APP_KEY=base64:b2xk
+APP_URL=http://localhost:18931
+PUBLIC_URL=http://localhost:18931
+DB_CONNECTION=sqlite
+DB_DATABASE=$tmp/hub/db.sqlite
+HOP_HUB_URL=http://localhost:18930
+HOP_SSO_SECRET=$secret
+HOP_HUB_DIR=$tmp/hub
+ENV
+}
+again() { rc=0; (cd "$tmp/app" && PATH="$tmp/bin:$PATH" PHP_BIN=php HOP_SSO_SECRET='' bash ./install.sh --yes --no-star "$@" </dev/null) >"$tmp/log" 2>&1 || rc=$?; }
+has() { grep -qxF "$1" "$tmp/app/.env"; }
+all() { local l; [ "$rc" = 0 ] || { echo 0; return; }; for l in "$@"; do has "$l" || { echo "missing: $l" >>"$tmp/log"; echo 0; return; }; done; echo 1; }
+
+installed; again
+check "again with no flags: the settings are the same as before" "$(all 'APP_NAME="My pages"' APP_KEY=base64:b2xk APP_URL=http://localhost:18931 "DB_DATABASE=$tmp/hub/db.sqlite" HOP_HUB_URL=http://localhost:18930 "HOP_SSO_SECRET=$secret" "HOP_HUB_DIR=$tmp/hub")"
+check "no second hub is installed" "$([ ! -e "$tmp/cloned" ] && [ ! -e "$tmp/hel-hub" ] && echo 1 || echo 0)"
+check "the hub hears the port that is really used" "$(is grep -q -- 'hop:app-add biohop --url http://localhost:18931 .*--port 18931' "$tmp/asked")"
+check "start.sh keeps that port" "$(is grep -q -- '--port=18931' "$tmp/app/start.sh")"
+check "start.sh gives the built-in server the upload limits of public/.user.ini" "$(is grep -q 'PHP_INI_SCAN_DIR=":$PWD/public" php artisan serve' "$tmp/app/start.sh")"
+
+installed; rm -r "$tmp/hub/artisan"; again
+check "a hub on another computer: kept, with its secret and database" "$([ ! -e "$tmp/cloned" ] && all HOP_HUB_URL=http://localhost:18930 "HOP_SSO_SECRET=$secret" "DB_DATABASE=$tmp/hub/db.sqlite" || echo 0)"
+
+installed; sed -i.bak -e '/^HOP_HUB_DIR/d' -e 's/^DB_CONNECTION.*/DB_CONNECTION=mysql/' -e 's/^DB_DATABASE.*/DB_DATABASE=hub_db/' "$tmp/app/.env"
+printf 'DB_HOST=db.example\nDB_PORT=3307\nDB_USERNAME=pages\nDB_PASSWORD=pw\n' >>"$tmp/app/.env"; again
+check "a MySQL database of that hub: kept" "$(all DB_CONNECTION=mysql DB_HOST=db.example DB_PORT=3307 DB_DATABASE=hub_db DB_USERNAME=pages DB_PASSWORD=pw)"
+
+installed; again --port 18941 --name Pages
+check "--port and --name change the server, its address and what the hub knows" "$([ "$(all APP_NAME=Pages APP_URL=http://localhost:18941 PUBLIC_URL=http://localhost:18941)" = 1 ] && grep -q -- '--port=18941' "$tmp/app/start.sh" && is grep -q -- '--port 18941' "$tmp/asked" || echo 0)"
+
+installed; mkdir "$tmp/hel-hub"; again --hub new
+check "--hub new still asks for a new hub" "$(is grep -q 'HEL.ink' "$tmp/cloned")"; rm -rf "$tmp/hel-hub"
+
+for o in --port --hub-url; do
+  installed; again "$o"
+  check "$o without a value: says so and stops" "$([ "$rc" = 2 ] && is grep -q -- "$o needs a value" "$tmp/log" || echo 0)"
+done
+
+for m in gd intl; do
+  installed; sed -i.bak "s/ $m//" "$tmp/bin/php"; again
+  check "without the PHP extension $m: says so before anything is installed" "$([ "$rc" != 0 ] && is grep -q "extensions missing: $m" "$tmp/log" || echo 0)"
+done
+exit "$bad"
