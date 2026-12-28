@@ -28,7 +28,7 @@ class ReservedSlugs
     {
         return function ($attribute, $value, $fail) use ($current, $message) {
             if (is_string($value) && strcasecmp($value, (string) $current) !== 0 && self::isReserved($value)) {
-                $fail(__($message));
+                $fail($message);
             }
         };
     }
