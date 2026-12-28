@@ -5,7 +5,8 @@ import { tr } from './words';
 import { browserZone, hasHours, zoneList, zoneOf, zoneToStore } from './rule-zone';
 import { payCheck, emptyPay } from './pay-shared.js';
 import { orderByIds, sameOrder, dropStray, finishDrop, reorderRequest, reorderFailure } from './drop-move.js';
-import { addOnce, removeById, postToPreview } from './editor-safe.js';
+import { addOnce, postToPreview } from './editor-safe.js';
+import { blockSaves, failureText, nextWait, noAnswer, tabHeader, TEMPORARY } from './block-saves.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
 import { isDeadButton } from './block-address.js';
 import { brandAddress, addressProblem } from './brand-address.js';
@@ -178,7 +179,6 @@ window.bioEditorV2 = function() {
         previewUrl: CONFIG.previewUrl,
         previewReady: false,
         previewHeight: 0, // the preview page's own height: the editor scrolls the frame, the frame does not scroll
-        deletedBlockIds: [],
         // Last server revision this tab has seen; a save from another tab makes the next save fail with 409 (L2).
         _baseUpdatedAt: null,
         _saveInFlight: false,
@@ -193,7 +193,6 @@ window.bioEditorV2 = function() {
         libraryLoading: false,
         linkInputMode: 'create', // 'create' or 'existing'
         shortening: false, // "Shorten this URL" is waiting for LinkHop
-        dirtyBlockIds: new Set(), // Track which blocks have been modified
         // Data
         platforms: PLATFORMS,
         bioPage: CONFIG.bioPage,
@@ -203,6 +202,7 @@ window.bioEditorV2 = function() {
         archived: CONFIG.archived || [],
         selectMode: false,
         selectedIds: [],
+        ...blockSaves(),
         // Collections open in the Build list (by block id). Closed by default; remembered in this browser.
         openCollections: {},
         showArchived: false,
@@ -271,7 +271,6 @@ window.bioEditorV2 = function() {
             if (this.indexingLocked()) this.bioPage.allow_indexing = false;
             // What the server has, per page field: a save sends only the fields that differ from this.
             this._pageSnap = this.pageSnapshot();
-            this._blockSnap = {};
             this.blocks.forEach(b => { this._blockSnap[b.id] = this.blockKey(b); });
             try { this.autosave = localStorage.getItem('bio-autosave') !== 'off'; } catch (e) {}
             // Listen for preview ready
@@ -310,6 +309,7 @@ window.bioEditorV2 = function() {
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && this.hasUnsavedChanges && !this._autoBlocked) this.saveBioPage();
             });
+            window.addEventListener('online', () => this.tryAgain());
             document.addEventListener('keydown', (e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                     e.preventDefault();
@@ -318,7 +318,7 @@ window.bioEditorV2 = function() {
                 }
             });
             // A block form always opens on its first section.
-            this.$watch(() => this.editingBlock?.id, () => { this.blockTab = 'content'; });
+            this.$watch(() => this.editingBlock?._key ?? this.editingBlock?.id, () => { this.blockTab = 'content'; });
             this.$watch('previewOpen', open => { document.documentElement.style.overflow = open ? 'hidden' : ''; });
             // A page that becomes adult or sensitive in the editor goes out of search at once (the server refuses it otherwise).
             this.$watch(() => this.indexingLocked(), locked => { if (locked) this.bioPage.allow_indexing = false; });
@@ -370,31 +370,13 @@ window.bioEditorV2 = function() {
             }
             return changed;
         },
-        // A block counts as changed when its content differs from what the server has (order has its own endpoint),
-        // so a missing markBlockDirty() call can no longer make an edit silently not save.
-        blockKey(block) {
-            const out = {};
-            for (const key of Object.keys(block)) {
-                if (key[0] === '_' || key === 'is_new' || key === 'order' || key === 'id' || key === 'content_version') continue;
-                out[key] = block[key];
-            }
-            return JSON.stringify(out);
-        },
-        changedBlocks() {
-            return this.blocks.filter(b => b.id < 1000000000 && !b.is_new
-                && (this.dirtyBlockIds.has(b.id) || this.blockKey(Alpine.raw(b)) !== this._blockSnap[b.id]));
-        },
         hasPending() {
-            return this.changedPageKeys().length > 0
-                || this.changedBlocks().length > 0
-                || this.deletedBlockIds.length > 0
-                || this._orderDirty
-                || this.blocks.some(b => b.id >= 1000000000 && !b.is_new);
+            return this.changedPageKeys().length > 0 || this.blocksPending() || this._orderDirty;
         },
         // Called after every edit (not every frame: microtask-coalesced), and by code that changes data off to the side.
         checkForChanges() {
-            this.hasUnsavedChanges = this.hasPending();
-            if (this.saveState !== 'saving') this.saveState = this.hasUnsavedChanges ? (this.saveError && this._autoBlocked ? 'error' : 'dirty') : 'saved';
+            this.hasUnsavedChanges = this.hasPending() || this.conflicts.length > 0;
+            if (this.saveState !== 'saving') this.saveState = !this.hasUnsavedChanges ? 'saved' : this.conflicts.length || (this.saveError && this._autoBlocked) ? 'error' : 'dirty';
         },
         onModelChanged() {
             this._autoBlocked = false;
@@ -410,7 +392,7 @@ window.bioEditorV2 = function() {
         },
         scheduleAutosave() {
             clearTimeout(this._autoTimeout);
-            if (!this.autosave || !this.hasUnsavedChanges || this._autoBlocked) return;
+            if (!this.autosave || this._autoBlocked || !this.hasPending()) return;
             this._autoTimeout = setTimeout(() => {
                 if (this.isComposing()) { this.scheduleAutosave(); return; }
                 this.saveBioPage();
@@ -430,10 +412,12 @@ window.bioEditorV2 = function() {
         debouncedCheckForChanges() { this.onModelChanged(); },
         async handleNavigation(url) {
             // Pending edits are saved first; only a failed save asks what to do.
-            if (this.hasUnsavedChanges) {
+            await this.inSaveLane(() => {}); // a save that is on the way first
+            if (this.hasPending()) {
                 this._autoBlocked = false;
                 await this.saveBioPage();
             }
+            this.checkForChanges();
             if (!this.hasUnsavedChanges) { window.location.href = url; return; }
             this.pendingNavigation = url;
             this.showDiscardModal = true;
@@ -1040,26 +1024,28 @@ window.bioEditorV2 = function() {
         },
         // Asks LinkHop for a short link of the address in the form, on request only; Undo brings the long address back.
         async shortenEditingUrl() {
-            if (!this.editingBlock || this.shortening) return;
-            let url = String(this.editingBlock.url || '').trim();
+            const block = this.editingBlock;
+            if (!block || this.shortening) return;
+            let url = String(block.url || '').trim();
             if (!/^[a-z][a-z0-9+.\-]*:/i.test(url)) url = 'https://' + url;
             this.shortening = true;
             try {
                 const response = await fetch('/api/bio/shorten', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
-                    body: JSON.stringify({ url, title: this.editingBlock.title })
+                    body: JSON.stringify({ url, title: block.title })
                 });
                 const data = await response.json().catch(() => ({}));
+                if (this.editingBlock !== block) return; // closed meanwhile
                 if (response.ok && data.short_url) {
-                    this.editingBlock._longUrl = url;
-                    this.editingBlock._shortened = true;
-                    this.editingBlock.url = data.short_url;
-                    this.editingBlock._urlError = null;
+                    block._longUrl = url;
+                    block._shortened = true;
+                    block.url = data.short_url;
+                    block._urlError = null;
                     this.showNotification(tr('Short link ready: :url', { url: data.short_url }), 'success');
                 } else if (response.status === 422) {
-                    this.editingBlock._urlError = data.message || tr('This URL is not allowed.');
-                    this.showNotification(this.editingBlock._urlError, 'error');
+                    block._urlError = data.message || tr('This URL is not allowed.');
+                    this.showNotification(block._urlError, 'error');
                 } else {
                     this.showNotification(data.message || tr('The shortener could not make a short link right now. Your original URL was kept.'), 'info');
                 }
@@ -1357,7 +1343,7 @@ window.bioEditorV2 = function() {
             })
             .catch(err => {
                 console.error('Avatar upload error:', err);
-                this.showNotification(tr('Failed to upload image: :reason', { reason: err.message }), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(err, tr('Upload failed')) }), 'error');
             })
             .finally(() => {
                 event.target.value = '';
@@ -1428,6 +1414,7 @@ window.bioEditorV2 = function() {
             try {
                 const res = await fetch(bioEditorUrl('/links/fetch-meta'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' }, body: JSON.stringify({ url: b.url }) });
                 const d = await res.json().catch(() => ({}));
+                if (this.editingBlock !== b) { this.productFetch = { busy: false, ok: false, message: '' }; return; } // closed meanwhile
                 if (!res.ok || !d.success) throw new Error(d.message || tr('The shop did not answer. Type the details yourself.'));
                 const filled = [];
                 if (d.title && !String(b.title || '').trim()) { b.title = d.title; filled.push(tr('Name')); }
@@ -1436,16 +1423,18 @@ window.bioEditorV2 = function() {
                 if (d.price != null && !String(b.settings?.price ?? '').trim()) { this.setProductSetting('price', String(d.price)); if (d.currency) this.setProductSetting('currency', d.currency); filled.push(tr('Price')); }
                 this.productFetch = { busy: false, ok: true, message: filled.length ? tr('Filled: :fields. Check them before you save.', { fields: filled.join(', ') }) : tr('Nothing new to fill: the fields already have values.') };
             } catch (e) {
-                this.productFetch = { busy: false, ok: false, message: e.message };
+                this.productFetch = { busy: false, ok: false, message: failureText(e, tr('The shop did not answer. Type the details yourself.')) };
             }
         },
         pollResults: null,
         async loadPollResults() {
             this.pollResults = null;
-            if (!this.editingBlock || this.editingBlock.id >= 1000000000) return;
+            const id = this.editingBlock?.id;
+            if (!id || id >= TEMPORARY) return;
             try {
-                const res = await fetch(bioEditorUrl('/links/' + this.editingBlock.id + '/poll'), { headers: { 'Accept': 'application/json' } });
-                if (res.ok) this.pollResults = await res.json();
+                const res = await fetch(bioEditorUrl('/links/' + id + '/poll'), { headers: { 'Accept': 'application/json' } });
+                const results = res.ok ? await res.json() : null;
+                if (this.editingBlock?.id === id) this.pollResults = results;
             } catch (e) { /* the form still works without counts */ }
         },
         async resetPoll(event) {
@@ -1471,7 +1460,7 @@ window.bioEditorV2 = function() {
                 const b = this.blocks.find(x => x.id === this.editingBlock.id);
                 if (b) b.leads_count = 0;
                 this.showNotification(tr('Entries deleted'), 'success');
-            } catch (e) { this.showNotification(e.message, 'error'); }
+            } catch (e) { this.showNotification(failureText(e, tr('Could not delete the entries')), 'error'); }
         },
         addRule() {
             this.setProductSetting('rules', [...(this.editingBlock.settings?.rules || []), { country: '', device: 'any', os: 'any', from: '', to: '', url: '' }]);
@@ -1499,11 +1488,18 @@ window.bioEditorV2 = function() {
         setFaqItem(i, key, value) {
             this.editingBlock.faq_items = (this.editingBlock.faq_items || []).map((item, k) => k === i ? Object.assign({}, item, { [key]: value }) : item);
         },
+        // An upload belongs to the block it was started from. By the time the file has arrived, the form may show another
+        // block or none.
+        uploadStillWanted(block) {
+            if (this.editingBlock === block) return true;
+            this.showNotification(tr('The block was closed before the upload was done. Open it and upload the file again.'), 'error');
+            return false;
+        },
         // Audio clip / PDF: uploaded to bio-audio/ or bio-files/; the block keeps the /storage address in content.
         uploadBlockMedia(event) {
             const file = event.target.files[0];
             if (!file) return;
-            const kind = this.editingBlock?.type === 'pdf' ? 'pdf' : 'audio';
+            const block = this.editingBlock, kind = block?.type === 'pdf' ? 'pdf' : 'audio';
             if (tooBig(file, kind)) { this.showNotification(tooBig(file, kind), 'error'); event.target.value = ''; return; }
             const formData = new FormData();
             formData.append('file', file);
@@ -1512,18 +1508,20 @@ window.bioEditorV2 = function() {
             .then(async res => ({ ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) }))
             .then(({ ok, status, data }) => {
                 if (ok && data.url) {
-                    this.editingBlock.content = data.url;
+                    if (!this.uploadStillWanted(block)) return;
+                    block.content = data.url;
                     this.showNotification(tr('Uploaded'), 'success');
                 } else {
                     throw new Error(uploadError(data, 'file', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || tr('Upload failed'), 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         // Carousel pictures: the same image upload as thumbnails, up to 10.
         uploadCarouselImage(event) {
-            const files = Array.from(event.target.files || []).slice(0, 10 - (this.editingBlock.settings?.images || []).length);
+            const block = this.editingBlock;
+            const files = Array.from(event.target.files || []).slice(0, 10 - (block.settings?.images || []).length);
             event.target.value = '';
             files.forEach(file => {
                 if (isSvg(file) || tooBig(file, 'image')) { this.showNotification(isSvg(file) ? RASTER_ONLY() : tooBig(file, 'image'), 'error'); return; }
@@ -1534,9 +1532,10 @@ window.bioEditorV2 = function() {
                 .then(async res => ({ status: res.status, data: await res.json().catch(() => ({})) }))
                 .then(({ status, data }) => {
                     if (!data.success || !data.url) throw new Error(uploadError(data, 'image', status));
-                    this.setProductSetting('images', [...(this.editingBlock.settings?.images || []), { url: data.url, caption: '' }]);
+                    if (!this.uploadStillWanted(block)) return;
+                    this.setProductSetting('images', [...(block.settings?.images || []), { url: data.url, caption: '' }]);
                 })
-                .catch(error => this.showNotification(error.message || tr('Upload failed'), 'error'));
+                .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             });
         },
         removeCarouselImage(i) {
@@ -1591,7 +1590,7 @@ window.bioEditorV2 = function() {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || tr('Upload failed'), 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         pageImageUrl(path) {
@@ -1615,7 +1614,7 @@ window.bioEditorV2 = function() {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || tr('Upload failed'), 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         uploadBackgroundImage(event) {
@@ -1641,7 +1640,7 @@ window.bioEditorV2 = function() {
                     throw new Error(uploadError(data, 'image', status));
                 }
             })
-            .catch(error => this.showNotification(error.message || tr('Upload failed'), 'error'));
+            .catch(error => this.showNotification(failureText(error, tr('Upload failed')), 'error'));
             event.target.value = '';
         },
         applyTheme(themeId) {
@@ -1716,15 +1715,6 @@ window.bioEditorV2 = function() {
             const copied = { button: tr('Button style copied from :theme.', { theme: theme.name }), background: tr('Background copied from :theme.', { theme: theme.name }) };
             this.showNotification(copied[what] || tr('Style copied from :theme.', { theme: theme.name }), 'success');
         },
-        // Deletes blocks removed in the editor. Failed ids stay queued for the next save (M3).
-        async processDeletions() {
-            if (this.deletedBlockIds.length === 0) return 0;
-            const results = await Promise.all(this.deletedBlockIds.map(id =>
-                this.deleteBlockFromServer(id).then(() => null, () => id)
-            ));
-            this.deletedBlockIds = results.filter(id => id !== null);
-            return this.deletedBlockIds.length;
-        },
         // Countdown targets are saved as an exact moment (UTC), not a wall-clock time (M13).
         toLocalInput(value) {
             const d = value ? new Date(value) : null;
@@ -1737,6 +1727,7 @@ window.bioEditorV2 = function() {
             return d && !isNaN(d) ? d.toISOString() : '';
         },
         noteRevision(updatedAt) {
+            if (this._pageStale) return; // another tab changed the page: a newer revision of our own must not hide that
             if (updatedAt && (!this._baseUpdatedAt || new Date(updatedAt) >= new Date(this._baseUpdatedAt))) {
                 this._baseUpdatedAt = updatedAt;
             }
@@ -1750,43 +1741,57 @@ window.bioEditorV2 = function() {
             }
             clearTimeout(this._autoTimeout);
             if (!this.hasPending()) {
-                this.hasUnsavedChanges = false;
-                this.saveState = 'saved';
+                this.checkForChanges();
                 return;
             }
             this._saveInFlight = true;
             this.saving = true;
             this.saveState = 'saving';
             this.fieldErrors = {};
-            this.saveError = '';
-            let failed = false;
-            try {
-                const keys = this.changedPageKeys();
-                if (keys.length) await this.savePageFields(keys);
-                const failedDeletes = await this.processDeletions();
-                await this.saveBlocks();
-                if (failedDeletes > 0) {
-                    throw new Error(tr('Deleted blocks that could not be removed: :count. Save again to retry.', { count: failedDeletes }));
-                }
-            } catch (error) {
-                failed = true;
-                console.error('Save failed:', error);
-                this.saveError = error.message || tr('Could not save. Try again.');
-                this._autoBlocked = true; // no retry loop: the next edit (or the Save button) tries again
-                this.showNotification(this.saveError, 'error');
-            } finally {
-                this.saving = false;
-                this._saveInFlight = false;
-                this.hasUnsavedChanges = this.hasPending();
-                this.saveState = failed ? 'error' : (this.hasUnsavedChanges ? 'dirty' : 'saved');
-                if (!failed && this._saveQueued) {
-                    this._saveQueued = false;
-                    this.saveBioPage();
-                } else if (!failed) {
-                    this.scheduleAutosave();
-                }
-                this._saveQueued = false;
+            if (!this._waiting) this.saveError = '';
+            // One refused part does not hold up the others: what can be saved is saved.
+            const errors = [];
+            const part = async (work) => { try { await work(); } catch (error) { errors.push(error); } };
+            const keys = this.changedPageKeys();
+            if (keys.length) await part(() => this.savePageFields(keys));
+            if (!errors.some(noAnswer)) {
+                await part(() => this.processDeletions());
+                await part(() => this.saveBlocks());
+                // a new block that was deleted while the server was making it
+                if (!errors.length && this.deletedBlockIds.length) await part(() => this.processDeletions());
             }
+            const error = errors.find(noAnswer) || errors[0];
+            const again = !!error && noAnswer(error);
+            if (error) {
+                console.error('Save failed:', error);
+                this.saveError = again ? tr('No connection. Your changes stay in this tab and are saved as soon as the connection is back.') : error.message || tr('Could not save. Try again.');
+                if (!(again && this._waiting)) this.showNotification(this.saveError, 'error'); // said once, not at every attempt
+                await new Promise((done) => setTimeout(done)); // what the answers changed in the blocks is no edit
+                this._autoBlocked = true; // no retry loop: the next edit (or the Save button) tries again
+            } else {
+                this.saveError = '';
+            }
+            this.waitForConnection(again);
+            this.saving = false;
+            this._saveInFlight = false;
+            this.saveState = 'dirty';
+            this.checkForChanges();
+            const queued = this._saveQueued;
+            this._saveQueued = false;
+            if (!error && queued) this.saveBioPage();
+            else if (!error) this.scheduleAutosave();
+        },
+        // Nobody answered: try again by itself, soon at first and then at most once a minute, and at once when the browser
+        // says that the connection is back.
+        waitForConnection(on) {
+            clearTimeout(this._waitTimer);
+            this._waiting = on ? nextWait(this._waiting || 0) : 0;
+            if (on) this._waitTimer = setTimeout(() => this.tryAgain(), this._waiting);
+        },
+        tryAgain() {
+            if (!this._waiting || this._saveInFlight) return;
+            this._autoBlocked = false;
+            this.saveBioPage();
         },
         // Takes you to the tab that holds the field the server complained about.
         showTabOf(key) {
@@ -1812,7 +1817,7 @@ window.bioEditorV2 = function() {
             body.base_updated_at = this._baseUpdatedAt;
             const response = await fetch(bioEditorUrl(''), {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() },
                 body: JSON.stringify(body)
             });
             if (!response.ok) {
@@ -1825,9 +1830,10 @@ window.bioEditorV2 = function() {
                     const more = Object.keys(this.fieldErrors).length - 1; // each is said next to its own field
                     throw new Error((first || tr('Some fields are not valid')) + (more ? ' ' + tr('More fields to check: :count.', { count: more }) : ''));
                 }
+                if (response.status === 409) this._pageStale = true;
                 if (response.status === 409) throw new Error(errorData.message || tr('This page was changed in another tab or window. Reload the editor to get the latest version.'));
                 if (response.status === 419) throw new Error(tr('Your session expired. Reload the page and sign in again.'));
-                throw new Error(errorData.message || tr('Could not save. Try again.'));
+                throw Object.assign(new Error(errorData.message || tr('Could not save. Try again.')), { status: response.status });
             }
             const saved = await response.json().catch(() => ({}));
             this.noteRevision(saved.bioPage?.updated_at);
@@ -1851,7 +1857,7 @@ window.bioEditorV2 = function() {
             try {
                 const response = await fetch(bioEditorUrl(''), {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() },
                     body: JSON.stringify({ slug, base_updated_at: this._baseUpdatedAt }),
                 });
                 const data = await response.json().catch(() => ({}));
@@ -1874,91 +1880,6 @@ window.bioEditorV2 = function() {
                 this.scheduleAutosave();
             }
         },
-        async saveBlocks() {
-            const pending = new Set(this.dirtyBlockIds);
-            const jobs = [];
-            let created = false;
-            for (const block of this.blocks) {
-                if (block.is_new) continue; // still being composed in the block editor
-                const key = this.blockKey(Alpine.raw(block));
-                if (block.id >= 1000000000) {
-                    created = true;
-                    jobs.push(this.createBlock(block).then(() => { this._blockSnap[block.id] = key; }));
-                } else if (pending.has(block.id) || key !== this._blockSnap[block.id]) {
-                    jobs.push(this.updateBlock(block).then(() => { this._blockSnap[block.id] = key; }));
-                }
-            }
-            if (jobs.length) {
-                const results = await Promise.allSettled(jobs);
-                const rejected = results.find(r => r.status === 'rejected');
-                if (rejected) throw new Error(rejected.reason?.message || tr('A block could not be saved'));
-            }
-            // Only the ids that were just saved are forgotten: edits made while saving stay pending.
-            pending.forEach(id => this.dirtyBlockIds.delete(id));
-            // New blocks got real ids: persist the full order once.
-            if ((created || this._orderDirty) && !(await this.saveBlocksOrder())) {
-                throw new Error(this._orderFailMessage || tr('The block order could not be saved'));
-            }
-        },
-        markBlockDirty(blockId) {
-            if (blockId && blockId < 1000000000) {
-                this.dirtyBlockIds.add(blockId);
-            }
-        },
-        async createBlock(block) {
-            const response = await fetch(bioEditorUrl('/links'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf(),
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(block)
-            });
-            const data = await response.json().catch(() => ({}));
-            if (response.ok) {
-                const wasOpen = this.isCollectionOpen(block);
-                if (wasOpen) this.setCollectionOpen(block, false);
-                // The list keys its elements by _key, so the real id replacing the temporary one does not make Alpine swap the
-                // element, which may be under someone's finger (B-1, H-1).
-                block._key ??= block.id;
-                block.id = data.block?.id || data.id;
-                if (wasOpen) this.setCollectionOpen(block, true); // remembered under the id it keeps
-                if (data.content_version) block.content_version = data.content_version;
-                this.noteRevision(data.page_updated_at);
-            } else {
-                throw new Error(data.message || tr('A block could not be saved'));
-            }
-        },
-        async updateBlock(block) {
-            const response = await fetch(bioEditorUrl(`/links/${block.id}`), {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf(),
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(block)
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.message || tr('A block could not be saved'));
-            }
-            // the next save of this block starts from what the server holds now (a product or goal block; the Manage page checks it)
-            if (data.content_version) block.content_version = data.content_version;
-            this.noteRevision(data.page_updated_at);
-        },
-        async deleteBlockFromServer(blockId) {
-            const response = await fetch(bioEditorUrl(`/links/${blockId}`), {
-                method: 'DELETE',
-                headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' }
-            });
-            // 404: already gone (deleted from another tab), nothing left to retry.
-            if (!response.ok && response.status !== 404) {
-                throw new Error(tr('A block could not be deleted'));
-            }
-            this.noteRevision((await response.json().catch(() => ({}))).page_updated_at);
-        },
         async saveBlocksOrder() {
             const requestBody = reorderRequest(this.blocks, this._baseUpdatedAt);
             const linksData = requestBody.links;
@@ -1969,14 +1890,15 @@ window.bioEditorV2 = function() {
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrf(),
-                        'Accept': 'application/json'
+                        'Accept': 'application/json',
+                        ...tabHeader()
                     },
                     body: JSON.stringify(requestBody)
                 });
                 if (!response.ok) throw Object.assign(new Error(response.status), { status: response.status });
                 this.noteRevision((await response.json().catch(() => ({}))).page_updated_at);
                 // A drag made while this request was on its way is not saved yet: keep it pending for the next pass.
-                const now = this.blocks.filter(b => b.id < 1000000000).map(b => b.id).join(',');
+                const now = this.blocks.filter(b => b.id < TEMPORARY).map(b => b.id).join(',');
                 this._orderDirty = now !== linksData.map(l => l.id).join(',');
                 return true;
             } catch (e) {
@@ -1984,6 +1906,7 @@ window.bioEditorV2 = function() {
                 console.error('Reorder failed:', e);
                 this._orderDirty = true;
                 this.hasUnsavedChanges = true;
+                if (noAnswer(e)) throw e; // tried again by itself
                 const words = CONFIG.reorder || {};
                 let message = words.saveFailed || tr('Could not save the new order. Click Save to retry.');
                 const why = reorderFailure(e.status);
@@ -2243,68 +2166,42 @@ window.bioEditorV2 = function() {
             [...this.selectedIds].forEach(id => { const i = this.blocks.findIndex(b => b.id === id); if (i >= 0) this.removeBlock(i); });
             this.selectedIds = [];
         },
-        async bulkArchive() {
-            const ids = [...this.selectedIds];
-            for (const id of ids) { const i = this.blocks.findIndex(b => b.id === id); if (i >= 0) await this.archiveBlock(i, true); }
-            this.selectedIds = [];
-            this.showNotification(tr('Blocks archived: :count', { count: ids.length }), 'success');
-        },
-        async archiveBlock(index, quiet = false) {
-            const block = this.blocks[index];
-            if (!block || block.id >= 1000000000) { this.removeBlock(index); return; }
-            try {
-                const res = await fetch(bioEditorUrl('/links/' + block.id + '/archive'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message || tr('Archive failed'));
-                // by id: the list may have been reordered while the request was on its way
-                removeById(this.blocks, block.id);
-                this.blocks.forEach((b, i) => b.order = i);
-                this.archived.unshift(data.link);
-                if (!quiet) this.showNotification(tr('Archived. Restore it any time from the archived list.'), 'success');
-                this.refreshPreview && this.refreshPreview();
-            } catch (e) { this.showNotification(e.message || tr('Archive failed'), 'error'); }
-        },
         async restoreBlock(item) {
             // a second click while the first is on its way would put the same block in the list twice
             this._restoring ||= new Set();
             if (this._restoring.has(item.id)) return;
             this._restoring.add(item.id);
             try {
-                const res = await fetch(bioEditorUrl('/links/' + item.id + '/restore'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
-                const data = await res.json();
+                const res = await fetch(bioEditorUrl('/links/' + item.id + '/restore'), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', ...tabHeader() } });
+                const data = await res.json().catch(() => ({}));
                 if (!data.success) throw new Error(data.message || tr('Restore failed'));
                 this.archived = this.archived.filter(a => a.id !== item.id);
+                data.link.content_version = data.content_version;
+                this._blockSnap[data.link.id] = this.blockKey(data.link);
                 addOnce(this.blocks, data.link);
                 this.showNotification(tr('Restored'), 'success');
                 this.refreshPreview && this.refreshPreview();
-            } catch (e) { this.showNotification(e.message || tr('Restore failed'), 'error'); }
+            } catch (e) { this.showNotification(failureText(e, tr('Restore failed')), 'error'); }
             finally { this._restoring.delete(item.id); }
         },
         async deleteArchived(item, event) {
             if (!(await confirmDialog({ ...say('deleteArchived'), danger: true, subject: this.getBlockDisplayTitle(item), anchor: event?.currentTarget }))) return;
-            await this.deleteBlockFromServer(item.id);
-            this.archived = this.archived.filter(a => a.id !== item.id);
+            try {
+                await this.deleteBlockFromServer(item.id);
+                this.archived = this.archived.filter(a => a.id !== item.id);
+            } catch (e) { this.showNotification(failureText(e, tr('A block could not be deleted')), 'error'); }
         },
         // The delete button of a block row: asks first, naming the block. A block that was never saved has
         // nothing to lose and goes at once. removeBlock itself stays silent for bulk delete and archive.
         async askRemoveBlock(index, event) {
             const block = this.blocks[index];
             if (!block) return;
-            if (block.id && block.id < 1000000000) {
+            if (block.id && block.id < TEMPORARY) {
                 const anchor = event?.currentTarget;
                 if (!(await confirmDialog({ ...say('deleteBlock'), danger: true, subject: this.getBlockDisplayTitle(block), anchor }))) return;
             }
             const at = this.blocks.findIndex(b => b.id === block.id);
             if (at >= 0) this.removeBlock(at);
-        },
-        removeBlock(index) {
-            const block = this.blocks[index];
-            this.blocks.splice(index, 1);
-            this.blocks.forEach((b, i) => b.order = i);
-            if (block.id && block.id < 1000000000) {
-                this.deletedBlockIds.push(block.id);
-                this.checkForChanges();
-            }
         },
         openTextEditor(block) {
             this.textEditorBlock = JSON.parse(JSON.stringify(block));
@@ -2375,7 +2272,7 @@ window.bioEditorV2 = function() {
                 }
             } catch(e) {
                 console.error('Upload error:', e);
-                this.showNotification(tr('Failed to upload image: :reason', { reason: e.message || '' }), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(e, tr('Upload failed')) }), 'error');
             } finally {
                 this.saving = false;
             }
@@ -2417,7 +2314,7 @@ window.bioEditorV2 = function() {
                 }
             } catch (error) {
                 console.error('Image upload error:', error);
-                this.showNotification(tr('Failed to upload image: :reason', { reason: error.message || '' }), 'error');
+                this.showNotification(tr('Failed to upload image: :reason', { reason: failureText(error, tr('Upload failed')) }), 'error');
             } finally {
                 this.saving = false;
             }
@@ -2624,6 +2521,7 @@ window.bioEditorV2 = function() {
                 event.target.value = '';
                 return;
             }
+            const picker = this.iconPickerBlock, targetBlock = picker || this.editingBlock;
             const formData = new FormData();
             formData.append('icon', file);
             try {
@@ -2637,24 +2535,16 @@ window.bioEditorV2 = function() {
                     // 422 carries the reason (for example an SVG with scripts); show it instead of a generic failure
                     throw new Error(uploadError(data, 'icon', response.status));
                 }
-                const targetBlock = this.iconPickerBlock || this.editingBlock;
-                if (targetBlock) {
-                    targetBlock.custom_icon = data.icon_url;
-                    targetBlock.brand = null;
-                    if (this.iconPickerBlock) {
-                        const index = this.blocks.findIndex(b => b.id === this.iconPickerBlock.id);
-                        if (index !== -1) {
-                            this.blocks[index].custom_icon = data.icon_url;
-                            this.blocks[index].brand = null;
-                            this.markBlockDirty(this.blocks[index].id);
-                        }
-                    }
-                }
+                if (!picker && targetBlock && !this.uploadStillWanted(targetBlock)) return;
+                // the block of the picker is a copy from the list, which may have been replaced meanwhile
+                const inList = picker && this.blocks.find(b => b.id === picker.id || b._key === picker.id);
+                for (const block of [targetBlock, inList]) if (block) { block.custom_icon = data.icon_url; block.brand = null; }
+                if (inList) this.markBlockDirty(inList.id);
                 this.showNotification(tr('Uploaded'), 'success');
                 this.showIconPicker = false;
                 this.iconPickerBlock = null;
             } catch (error) {
-                this.showNotification(error.message || tr('Upload failed'), 'error');
+                this.showNotification(failureText(error, tr('Upload failed')), 'error');
                 console.error(error);
             }
             event.target.value = '';

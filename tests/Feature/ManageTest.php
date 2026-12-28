@@ -166,7 +166,7 @@ test('the other direction: an editor that was open before cannot overwrite what 
     preg_match('/<script type="application\/json" id="bio-editor-config">(.*?)<\/script>/s', $html, $m);
     $blocks = collect(json_decode($m[1], true)['blocks'])->keyBy('id');
     expect($blocks[$shirt->id]['content_version'])->toBe($shirt->fresh()->contentVersion());
-    expect($blocks->firstWhere('type', 'poll'))->not->toHaveKey('content_version');
+    expect($blocks->every(fn ($b) => ! empty($b['content_version'])))->toBeTrue();
     $stale = $blocks[$shirt->id]['content_version'];
 
     $this->patchJson("/bio/manage/{$shirt->id}", manageBody($shirt, ['price' => 50000, 'stock' => 8, 'compare_price' => 150000]))->assertOk();
@@ -183,9 +183,6 @@ test('the other direction: an editor that was open before cannot overwrite what 
     $this->putJson("/bio/reverse/links/{$shirt->id}", ['title' => 'Linen shirt', 'content_version' => $next, 'settings' => ['price' => 61000, 'currency' => 'IDR']])->assertOk();
     // a client that sends no version (an old editor tab) is treated as before
     $this->putJson("/bio/reverse/links/{$shirt->id}", ['title' => 'Linen shirt', 'settings' => ['price' => 62000, 'currency' => 'IDR']])->assertOk();
-    // other kinds of block are not checked
-    $link = BioLink::create(['bio_page_id' => $shirt->bio_page_id, 'type' => 'link', 'title' => 'L', 'url' => 'https://example.com/', 'order' => 5, 'is_active' => true]);
-    $this->putJson("/bio/reverse/links/{$link->id}", ['title' => 'L2', 'content_version' => 'whatever'])->assertOk();
 });
 
 test('the product name goes through the same safety checks as in the editor', function () {

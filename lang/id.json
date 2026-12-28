@@ -1693,5 +1693,15 @@
     "Video player": "Pemutar video",
     "Too many requests in a short time. Try again in :seconds seconds.": "Terlalu banyak permintaan dalam waktu singkat. Coba lagi dalam :seconds detik.",
     "Custom CSS is too long. Keep it under :max KB.": "CSS kustom terlalu panjang. Buat di bawah :max KB.",
-    "Choose a date between 1970 and 2037.": "Pilih tanggal antara 1970 dan 2037."
+    "Choose a date between 1970 and 2037.": "Pilih tanggal antara 1970 dan 2037.",
+    "“:name” was deleted in another tab, so it is gone here too.": "“:name” sudah dihapus di tab lain, jadi di sini juga hilang.",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "“:name” diarsipkan di tab lain. Kamu bisa menemukannya di daftar blok yang diarsipkan.",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "“:name” juga diubah di tab lain. Versi mana yang ingin kamu simpan?",
+    "The one here": "Yang di sini",
+    "The one from the other tab": "Yang dari tab lain",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "Tidak ada koneksi. Perubahanmu tetap ada di tab ini dan disimpan begitu koneksi kembali.",
+    "No connection. Check your internet connection and try again.": "Tidak ada koneksi. Periksa koneksi internetmu, lalu coba lagi.",
+    "The block was closed before the upload was done. Open it and upload the file again.": "Blok ditutup sebelum unggahan selesai. Buka bloknya dan unggah file itu lagi.",
+    "This block no longer exists. It was deleted.": "Blok ini sudah tidak ada. Bloknya telah dihapus.",
+    "This page no longer exists. It was deleted.": "Halaman ini sudah tidak ada. Halamannya telah dihapus."
 }

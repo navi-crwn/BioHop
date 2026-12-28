@@ -33,6 +33,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Editor, archiving and uploading.** Your last change to a block is saved before it goes to the archive, and "Blocks archived" counts only the blocks that really were. A file that arrives after you opened another block no longer lands in that one.
+- **Editor, a page open in two tabs.** A block that you also changed in the other tab is no longer overwritten without a word: you choose which version stays. A block that was deleted or archived in the other tab is named and no longer stops every later save.
+- **Editor, slow or broken connection.** Nothing you change gets lost any more. A new block you edit or delete while it is still being saved stays edited or deleted, and is never made twice. Without a connection the editor says so in your language, keeps your changes and saves them by itself once the connection is back.
 - **Editor, buttons for a platform.** A phone or SMS button can be saved again: the editor refused the number it had just accepted. Addresses BioHop did not know are accepted too, for example WhatsApp groups and channels, threads.com, Amazon shops in every country, and short links such as amzn.to, pin.it and lin.ee.
 - **Statistics of a page.** "Where they came from" counts every click of the period. It stopped at the newest 3,000. The percentages under top links and top countries are shares of all clicks; before, they were shares of the ten rows shown. The chart and the lists are now about the same days. Numbers and dates follow your language here and on the list of your pages.
 - **Counting visits and clicks.** A chat app or a monitor that only asks for the headers of a page or a link is no longer counted as a visitor.

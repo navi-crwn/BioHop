@@ -51,8 +51,8 @@ test('the editor wires its lists to the id-based drop, keyed so that a new id ca
         ->not->toMatch('/(?:evt|event)\.(?:old|new)Index/')
         ->not->toContain('fallbackOnBody: true')
         ->not->toContain('document.body._x_ignoreMutationObserver');
-    // createBlock swaps the temporary id for the real one: the list key must not follow it (H-1)
-    expect($js)->toMatch('/block\._key \?\?= block\.id;\s*block\.id = /');
+    // a new block's temporary id is swapped for the real one: the list key must not follow it (H-1)
+    expect(file_get_contents(resource_path('js/block-saves.js')))->toMatch('/copy\._key \?\?= temporary;\s*copy\.id = /');
     expect(file_get_contents(base_path('packages/bio/resources/views/editor/links-tab.blade.php')))->toContain(':key="item._key ?? item.id"');
     // every message to the preview goes through the guard that can resend a plain copy (S-1)
     expect($js)->toContain('postToPreview(frame.contentWindow')->not->toMatch('/contentWindow\.postMessage\(\{ type: .preview-update/');

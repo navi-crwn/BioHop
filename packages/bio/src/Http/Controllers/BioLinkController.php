@@ -11,6 +11,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioRevisions;
 use Hop\Bio\Support\BioUploads;
+use Hop\Bio\Support\EditorTab;
 use Hop\Bio\Support\NoteKeys;
 use Hop\Bio\Support\PayBlock;
 use Hop\Bio\Support\PixelHopMedia;
@@ -109,6 +110,7 @@ class BioLinkController extends Controller
     private function touchPage(BioPage $bioPage): string
     {
         $bioPage->touch();
+        EditorTab::wrote(request(), $bioPage);
         // a form or poll added (or removed) changes whether a reader needs a session
         Cache::forget('bio-stateless:'.strtolower($bioPage->slug));
 
@@ -207,6 +209,28 @@ class BioLinkController extends Controller
     public function store(Request $request, BioPage $bioPage)
     {
         $this->authorize('update', $bioPage);
+        [$link, $existing] = EditorTab::once($bioPage, $request->input('create_key'), fn () => $this->make($request, $bioPage));
+
+        return response()->json([
+            'success' => true,
+            'block' => $link,
+            'existing' => $existing,
+            'content_version' => $this->versionOf($link),
+            'page_updated_at' => $this->touchPage($bioPage),
+        ]);
+    }
+
+    /** The version the editor holds this block at from now on. */
+    private function versionOf(BioLink $link): string
+    {
+        $stored = $link->fresh();
+        EditorTab::wrote(request(), $stored);
+
+        return $stored->contentVersion();
+    }
+
+    private function make(Request $request, BioPage $bioPage): BioLink
+    {
         BioRevisions::maybeSnapshot($bioPage);
         $validated = $request->validate([
             'type' => 'required|in:link,image,text,header,divider,spacer,video,music,vcard,html,countdown,map,faq,youtube,spotify,soundcloud,email,code,product,collection,app,goal,audio,carousel,pdf,form,rss,poll,pay',
@@ -348,21 +372,22 @@ class BioLinkController extends Controller
         $link->save();
         $this->warmFeed($link);
 
-        return response()->json([
-            'success' => true,
-            'block' => $link,
-            'content_version' => $link->fresh()->contentVersion(),
-            'page_updated_at' => $this->touchPage($bioPage),
-        ]);
+        return $link;
     }
 
     public function update(Request $request, BioPage $bioPage, BioLink $bioLink)
     {
         $this->authorize('update', $bioPage);
-        // A product or goal block that the Manage page (or another editor tab) changed after this editor loaded it is not overwritten.
-        $seen = $request->input('content_version');
-        if (is_string($seen) && $seen !== '' && in_array($bioLink->type, ['product', 'goal'], true) && ! hash_equals($bioLink->contentVersion(), $seen)) {
-            return response()->json(['success' => false, 'conflict' => true, 'message' => __('This block was changed on the Manage page or in another editor tab. Reload the editor to see the latest values; nothing was saved.')], 409);
+        // A block that another editor tab or the Manage page changed after this editor loaded it is not overwritten. The answer
+        // holds the block as it is now, so the member can choose.
+        if (! EditorTab::isCurrent($request, $bioLink, $request->input('content_version'))) {
+            return response()->json([
+                'success' => false,
+                'conflict' => true,
+                'message' => __('This block was changed on the Manage page or in another editor tab. Reload the editor to see the latest values; nothing was saved.'),
+                'block' => $bioLink,
+                'content_version' => $bioLink->contentVersion(),
+            ], 409);
         }
         BioRevisions::maybeSnapshot($bioPage);
         $validated = $request->validate([
@@ -469,7 +494,7 @@ class BioLinkController extends Controller
         return response()->json([
             'success' => true,
             'block' => $bioLink,
-            'content_version' => $bioLink->fresh()->contentVersion(),
+            'content_version' => $this->versionOf($bioLink),
             'page_updated_at' => $this->touchPage($bioPage),
         ]);
     }
@@ -579,14 +604,9 @@ class BioLinkController extends Controller
     {
         $this->authorize('update', $bioPage);
         // Two editor tabs: when the request carries the revision it was made from, a later change wins no silent overwrite
-        // (the same check as the page save). The editor of today does not send it yet, so its request is not refused.
-        $base = $request->input('base_updated_at');
-        if (is_string($base) && $base !== '' && $bioPage->updated_at
-            && strtotime($base) !== $bioPage->updated_at->getTimestamp()) {
-            return response()->json([
-                'message' => __('This page was changed in another tab or window. Reload the editor to get the latest version.'),
-                'conflict' => true,
-            ], 409);
+        // (the same check as the page save).
+        if (! EditorTab::isCurrent($request, $bioPage, $request->input('base_updated_at'))) {
+            return EditorTab::pageConflict();
         }
         // No block count can exceed the page's limit (or what the page already holds, if the limit was lowered since),
         // and an order is a position in that list.
@@ -639,7 +659,7 @@ class BioLinkController extends Controller
         BioRevisions::maybeSnapshot($bioPage);
         $bioLink->update(['archived_at' => now()]);
 
-        return response()->json(['success' => true, 'link' => $bioLink->fresh()]);
+        return response()->json(['success' => true, 'link' => $bioLink->fresh(), 'content_version' => $this->versionOf($bioLink)]);
     }
 
     public function restore(BioPage $bioPage, BioLink $bioLink)
@@ -648,6 +668,6 @@ class BioLinkController extends Controller
         BioRevisions::maybeSnapshot($bioPage);
         $bioLink->update(['archived_at' => null, 'order' => (int) $bioPage->links()->notArchived()->max('order') + 1]);
 
-        return response()->json(['success' => true, 'link' => $bioLink->fresh()]);
+        return response()->json(['success' => true, 'link' => $bioLink->fresh(), 'content_version' => $this->versionOf($bioLink)]);
     }
 }

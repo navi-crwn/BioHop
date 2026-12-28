@@ -1693,5 +1693,15 @@
     "Video player": "Video player",
     "Too many requests in a short time. Try again in :seconds seconds.": "Too many requests in a short time. Try again in :seconds seconds.",
     "Custom CSS is too long. Keep it under :max KB.": "Custom CSS is too long. Keep it under :max KB.",
-    "Choose a date between 1970 and 2037.": "Choose a date between 1970 and 2037."
+    "Choose a date between 1970 and 2037.": "Choose a date between 1970 and 2037.",
+    "“:name” was deleted in another tab, so it is gone here too.": "“:name” was deleted in another tab, so it is gone here too.",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "“:name” was archived in another tab. You find it under the archived blocks.",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "“:name” was also changed in another tab. Which version do you want to keep?",
+    "The one here": "The one here",
+    "The one from the other tab": "The one from the other tab",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "No connection. Your changes stay in this tab and are saved as soon as the connection is back.",
+    "No connection. Check your internet connection and try again.": "No connection. Check your internet connection and try again.",
+    "The block was closed before the upload was done. Open it and upload the file again.": "The block was closed before the upload was done. Open it and upload the file again.",
+    "This block no longer exists. It was deleted.": "This block no longer exists. It was deleted.",
+    "This page no longer exists. It was deleted.": "This page no longer exists. It was deleted."
 }

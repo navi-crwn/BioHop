@@ -1693,5 +1693,15 @@
     "Video player": "视频播放器",
     "Too many requests in a short time. Try again in :seconds seconds.": "短时间内请求过多。请在 :seconds 秒后重试。",
     "Custom CSS is too long. Keep it under :max KB.": "自定义 CSS 太长。请控制在 :max KB 以内。",
-    "Choose a date between 1970 and 2037.": "请选择 1970 年至 2037 年之间的日期。"
+    "Choose a date between 1970 and 2037.": "请选择 1970 年至 2037 年之间的日期。",
+    "“:name” was deleted in another tab, so it is gone here too.": "“:name”已在另一个标签页中删除，所以这里也没有了。",
+    "“:name” was archived in another tab. You find it under the archived blocks.": "“:name”已在另一个标签页中归档，可以在已归档的区块中找到。",
+    "“:name” was also changed in another tab. Which version do you want to keep?": "“:name”在另一个标签页中也被修改了。要保留哪个版本？",
+    "The one here": "这里的版本",
+    "The one from the other tab": "另一个标签页的版本",
+    "No connection. Your changes stay in this tab and are saved as soon as the connection is back.": "没有网络连接。你的更改会留在此标签页中，连接恢复后立即保存。",
+    "No connection. Check your internet connection and try again.": "没有网络连接。请检查网络后重试。",
+    "The block was closed before the upload was done. Open it and upload the file again.": "上传完成前区块已关闭。请打开区块并重新上传文件。",
+    "This block no longer exists. It was deleted.": "此区块已不存在，它已被删除。",
+    "This page no longer exists. It was deleted.": "此页面已不存在，它已被删除。"
 }
