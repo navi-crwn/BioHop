@@ -492,9 +492,11 @@ class BioPageController extends Controller
                 $errors[$field] = $reason;
             }
         }
-        // An address without a scheme is not published (BioPage::fabHref), and a WhatsApp number stays usable when switching;
-        // saved together with "custom" it is refused, so the member hears about it.
-        if (($data['fab_type'] ?? null) === 'custom' && ! empty($data['fab_url']) && ($reason = $safety->rejectionReason($data['fab_url'], '', UrlSafety::BIO_SCHEMES))) {
+        // A custom button also refuses what the page would leave out (javascript:). An address without a scheme is left out too,
+        // and a WhatsApp number stays usable when switching; saved together with "custom" it is refused, so the member hears about it.
+        if (Arr::hasAny($data, ['fab_type', 'fab_url']) && $after->fab_type === 'custom' && ! empty($after->fab_url)
+            && (isset($data['fab_type'], $data['fab_url']) || $safety->scheme($after->fab_url) !== null)
+            && ($reason = $safety->rejectionReason($after->fab_url, '', UrlSafety::BIO_SCHEMES))) {
             $errors['fab_url'] = $reason;
         }
         if (! empty($data['webhook_url'])) {
