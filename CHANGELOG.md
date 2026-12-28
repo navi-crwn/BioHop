@@ -33,6 +33,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Statistics of a page.** "Where they came from" counts every click of the period. It stopped at the newest 3,000. The percentages under top links and top countries are shares of all clicks; before, they were shares of the ten rows shown. The chart and the lists are now about the same days. Numbers and dates follow your language here and on the list of your pages.
+- **Counting visits and clicks.** A chat app or a monitor that only asks for the headers of a page or a link is no longer counted as a visitor.
 - **Pictures you upload.** Every picture now loses the GPS position, the camera data and other notes in the file before it is stored. A small picture that BioHop kept as you sent it, an animated GIF and a QR logo still had them, so anybody could read where a phone photo was taken. Pictures that are already online are cleaned with the command bio:strip-picture-data.
 - **Photos taken sideways.** They stand upright on every server, also on one without PHP's exif extension, and mirrored photos too.
 - **Running install.sh again on your own server.** It keeps the name, the port, the address, the hub and the database, unless you give a flag. Before, install.sh --yes on a BioHop that belonged to a hub installed a second, empty hub and connected BioHop to that one, so people could no longer reach their pages. An option without its value gets a clear message, and the check at the start now also looks for the PHP extensions gd and intl, which the packages need.

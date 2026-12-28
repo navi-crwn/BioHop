@@ -63,7 +63,7 @@
                 <div class="flex flex-1 flex-wrap items-stretch justify-between gap-x-6 gap-y-3">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-muted">{{ __('Clicks this week') }}</p>
-                        <p class="mt-1 text-3xl font-semibold tabular-nums text-ink">{{ number_format($weekClicks) }}</p>
+                        <p class="mt-1 text-3xl font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($weekClicks) }}</p>
                         @if ($weekDelta !== null)
                             <p class="mt-0.5 text-xs {{ $weekDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500' }}">{{ $weekDelta >= 0 ? '+' : '' }}{{ $weekDelta }}% {{ __('against last week') }}</p>
                         @else
@@ -75,7 +75,7 @@
                             @php $d = now()->subDays(6 - $i); @endphp
                             <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
                                 <div class="flex w-full flex-1 items-end">
-                                    <div class="w-full rounded-t-md bg-indigo-500/80" style="height: {{ max(4, round($n / $weekMax * 100)) }}%" title="{{ $d->format('D d M') }}: {{ $n }}"></div>
+                                    <div class="w-full rounded-t-md bg-indigo-500/80" style="height: {{ max(4, round($n / $weekMax * 100)) }}%" title="{{ $d->isoFormat('ll') }}: {{ $n }}"></div>
                                 </div>
                                 <span class="text-[10px] text-muted">{{ $d->isoFormat('dd') }}</span>
                             </div>
@@ -83,8 +83,8 @@
                     </div>
                 </div>
                 <dl class="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
-                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Views, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPages->sum('view_count')) }}</dd></div>
-                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Clicks, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPages->sum(fn ($p) => $p->getTotalClicks())) }}</dd></div>
+                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Views, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPages->sum('view_count')) }}</dd></div>
+                    <div class="glass-inset rounded-xl py-2"><dt class="text-[11px] text-muted">{{ __('Clicks, all time') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPages->sum(fn ($p) => $p->getTotalClicks())) }}</dd></div>
                     <div class="glass-inset rounded-xl py-2 max-sm:hidden"><dt class="text-[11px] text-muted">{{ __('Published pages') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ $bioPages->where('is_published', true)->count() }} / {{ $bioPages->count() }}</dd></div>
                 </dl>
             </section>
@@ -163,9 +163,9 @@
                         @endif
 
                         <dl class="grid grid-cols-4 gap-2 text-center">
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Views') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->view_count) }}</dd></div>
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Clicks') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->getTotalClicks()) }}</dd></div>
-                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Links') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->links_count) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Views') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->view_count) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Clicks') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->getTotalClicks()) }}</dd></div>
+                            <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Links') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ \Hop\Ui\Format::number($bioPage->links_count) }}</dd></div>
                             <div class="glass-inset rounded-xl py-1.5" title="{{ __('Clicks per day, last seven days') }}"><dt class="text-[11px] text-muted">{{ __('7 days') }}</dt><dd class="flex items-center justify-center gap-1 text-sm font-semibold tabular-nums text-ink"><svg class="h-[18px] w-[60px] overflow-visible text-indigo-500" viewBox="0 0 60 18" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="{{ $sparkline($perPage[$bioPage->id] ?? array_fill(0, 7, 0)) }}"/></svg><span class="sr-only">{{ array_sum($perPage[$bioPage->id] ?? []) }}</span></dd></div>
                         </dl>
 
