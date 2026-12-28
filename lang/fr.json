@@ -1658,7 +1658,6 @@
     "go here instead": "aller plutôt ici",
     "grid": "grille",
     "in :collection": "dans :collection",
-    "last :days days": ":days derniers jours",
     "move": "naviguer",
     "not live yet": "pas encore en ligne",
     "or": "ou",
@@ -1671,5 +1670,9 @@
     "where people can help": "où les gens peuvent aider",
     "will try again": "nouvel essai prévu",
     "Heading": "Titre",
-    "One link in bio for everything you do": "Un lien en bio pour tout ce que vous faites"
+    "One link in bio for everything you do": "Un lien en bio pour tout ce que vous faites",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "Ces chiffres et les liens les plus cliqués comptent depuis la création de la page. Les graphiques et les listes ci-dessous montrent les :days derniers jours.",
+    "Music player": "Lecteur de musique",
+    "Video player": "Lecteur vidéo",
+    "Too many requests in a short time. Try again in :seconds seconds.": "Trop de demandes en peu de temps. Réessayez dans :seconds secondes."
 }

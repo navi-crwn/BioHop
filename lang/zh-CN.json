@@ -1658,7 +1658,6 @@
     "go here instead": "改去这里",
     "grid": "网格",
     "in :collection": "属于 :collection",
-    "last :days days": "最近 :days 天",
     "move": "移动",
     "not live yet": "尚未上线",
     "or": "或",
@@ -1671,5 +1670,9 @@
     "where people can help": "大家可以支持的地址",
     "will try again": "将重试",
     "Heading": "标题",
-    "One link in bio for everything you do": "一个简介链接，汇集你的一切"
+    "One link in bio for everything you do": "一个简介链接，汇集你的一切",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "这些数字和热门链接从页面创建时开始统计。下方的图表和列表显示最近 :days 天的数据。",
+    "Music player": "音乐播放器",
+    "Video player": "视频播放器",
+    "Too many requests in a short time. Try again in :seconds seconds.": "短时间内请求过多。请在 :seconds 秒后重试。"
 }

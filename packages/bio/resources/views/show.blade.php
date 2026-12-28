@@ -1154,7 +1154,7 @@
                                     <div class="mb-2 text-sm font-semibold" style="color: inherit;">{{ $link->title }}</div>
                                 @endif
                                 <div class="rounded-lg overflow-hidden mb-2">
-                                    @include('bio::partials.facade', ['src' => "https://maps.google.com/maps?q=".urlencode($link->map_address)."&z=".($link->map_zoom ?? 15)."&output=embed", 'href' => 'https://www.google.com/maps/search/?api=1&query='.urlencode($link->map_address), 'title' => $link->title ?: 'Map', 'kind' => 'map', 'height' => 200, 'sandbox' => null])
+                                    @include('bio::partials.facade', ['src' => "https://maps.google.com/maps?q=".urlencode($link->map_address)."&z=".($link->map_zoom ?? 15)."&output=embed", 'href' => 'https://www.google.com/maps/search/?api=1&query='.urlencode($link->map_address), 'title' => $link->title ?: __('Map'), 'kind' => 'map', 'height' => 200, 'sandbox' => null])
                                 </div>
                                 <div class="text-xs text-center opacity-80" style="color: inherit;">{{ $link->map_address }}</div>
                             </div>

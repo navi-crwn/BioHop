@@ -1658,7 +1658,6 @@
     "go here instead": "go here instead",
     "grid": "grid",
     "in :collection": "in :collection",
-    "last :days days": "last :days days",
     "move": "move",
     "not live yet": "not live yet",
     "or": "or",
@@ -1671,5 +1670,9 @@
     "where people can help": "where people can help",
     "will try again": "will try again",
     "Heading": "Heading",
-    "One link in bio for everything you do": "One link in bio for everything you do"
+    "One link in bio for everything you do": "One link in bio for everything you do",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.",
+    "Music player": "Music player",
+    "Video player": "Video player",
+    "Too many requests in a short time. Try again in :seconds seconds.": "Too many requests in a short time. Try again in :seconds seconds."
 }

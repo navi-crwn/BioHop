@@ -1658,7 +1658,6 @@
     "go here instead": "stattdessen hierhin",
     "grid": "Raster",
     "in :collection": "in :collection",
-    "last :days days": "letzte :days Tage",
     "move": "bewegen",
     "not live yet": "noch nicht live",
     "or": "oder",
@@ -1671,5 +1670,9 @@
     "where people can help": "wo man helfen kann",
     "will try again": "neuer Versuch folgt",
     "Heading": "Überschrift",
-    "One link in bio for everything you do": "Ein Link in Bio für alles, was du machst"
+    "One link in bio for everything you do": "Ein Link in Bio für alles, was du machst",
+    "These numbers and the top links count since the page was made. The charts and lists below show the last :days days.": "Diese Zahlen und die Top-Links zählen, seit es die Seite gibt. Die Diagramme und Listen darunter zeigen die letzten :days Tage.",
+    "Music player": "Musikplayer",
+    "Video player": "Videoplayer",
+    "Too many requests in a short time. Try again in :seconds seconds.": "Zu viele Anfragen in kurzer Zeit. Versuch es in :seconds Sekunden noch einmal."
 }

@@ -28,6 +28,11 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Statistics.** The page says which numbers count since the page was made and which cover the last 7 or 30 days. Country names and dates are in your language, and a block without a title is called by its kind.
+- **Product block, fetching details.** Prices, names and pictures are found on more shops. One wrong address no longer stops everybody from fetching from that shop for ten minutes.
+- **Tracking question on a page.** A visitor's answer holds for the trackers it was given for. When the owner adds another one, the visitor is asked again.
+- **Wizard.** The preview shows the name a link will really get, and an expired session is explained.
+- **Editor, "too many requests".** The message is in your language and says how many seconds to wait. The PixelHop button no longer disappears after it.
 - **Statistics.** A click counts even when the browser sends a very long or broken address of the page it came from.
 - **Public page.** A link button without an address is no longer shown. The editor marks such a block with "No address yet" and refuses to add a new one without an address.
 - **Wizard, new page, import and rename.** An address that is too short is refused as soon as you type it, with the number of characters it needs.

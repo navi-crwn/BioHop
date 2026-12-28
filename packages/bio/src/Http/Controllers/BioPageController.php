@@ -148,6 +148,7 @@ class BioPageController extends Controller
 
         return view('bio::create-wizard', [
             'platforms' => collect(Brands::platforms())->only(self::WIZARD_PLATFORMS)->map(fn ($p, $id) => ['id' => $id, 'name' => $p['name'], 'color' => $p['color'] ?? '#6b7280', 'placeholder' => $p['placeholder'] ?? ''])->values(),
+            'hosts' => array_map(fn ($id) => Brands::platforms()[$id]['name'], self::brandHosts(Brands::platforms())),
             'palettes' => self::WIZARD_PALETTES,
             'themes' => collect(self::WIZARD_THEMES)->mapWithKeys(fn ($id) => [$id => array_intersect_key(BioThemes::picker()[$id] ?? [], array_flip(['name', 'background', 'text', 'bio', 'link_bg', 'link_text']))])->filter()->all(),
             'slugMin' => BioLimits::slugMin(auth()->user()),
@@ -377,6 +378,25 @@ class BioPageController extends Controller
         return redirect()->route('bio.edit', $bioPage)->with('success', $message)->with('bio_indexing_notice', true);
     }
 
+    /** @return array<string, string> host => brand id, the well-known ones first; the wizard's preview uses the same list */
+    public static function brandHosts(array $brands): array
+    {
+        // hosts whose placeholder is a handle rather than an address
+        $hosts = array_filter(['youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'instagram.com' => 'instagram', 'tiktok.com' => 'tiktok', 'x.com' => 'x', 'twitter.com' => 'x',
+            'facebook.com' => 'facebook', 'fb.com' => 'facebook', 'threads.net' => 'threads', 'threads.com' => 'threads', 'open.spotify.com' => 'spotify', 'spotify.com' => 'spotify',
+            'linkedin.com' => 'linkedin', 't.me' => 'telegram', 'telegram.me' => 'telegram', 'wa.me' => 'whatsapp', 'whatsapp.com' => 'whatsapp', 'github.com' => 'github',
+            'twitch.tv' => 'twitch', 'pinterest.com' => 'pinterest', 'snapchat.com' => 'snapchat', 'discord.gg' => 'discord', 'discord.com' => 'discord', 'soundcloud.com' => 'soundcloud',
+            'medium.com' => 'medium', 'substack.com' => 'substack', 'behance.net' => 'behance', 'dribbble.com' => 'dribbble', 'patreon.com' => 'patreon', 'gumroad.com' => 'gumroad', 'etsy.com' => 'etsy', 'shopee.co.id' => 'shop', 'tokopedia.com' => 'shop'], fn ($id) => isset($brands[$id]));
+        foreach ($brands as $id => $brand) {
+            $of = preg_replace('/^(www|m)\./', '', strtolower((string) parse_url($brand['placeholder'] ?? '', PHP_URL_HOST)));
+            if ($of !== '') {
+                $hosts[$of] ??= $id;
+            }
+        }
+
+        return $hosts;
+    }
+
     /** The brand whose placeholder host matches the address, so "youtube.com/@x" becomes a YouTube button. */
     public static function brandForUrl(string $url, array $brands): ?string
     {
@@ -385,21 +405,8 @@ class BioPageController extends Controller
         if ($host === '') {
             return null;
         }
-        // hosts whose placeholder is a handle rather than an address
-        $known = ['youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'instagram.com' => 'instagram', 'tiktok.com' => 'tiktok', 'x.com' => 'x', 'twitter.com' => 'x',
-            'facebook.com' => 'facebook', 'fb.com' => 'facebook', 'threads.net' => 'threads', 'threads.com' => 'threads', 'open.spotify.com' => 'spotify', 'spotify.com' => 'spotify',
-            'linkedin.com' => 'linkedin', 't.me' => 'telegram', 'telegram.me' => 'telegram', 'wa.me' => 'whatsapp', 'whatsapp.com' => 'whatsapp', 'github.com' => 'github',
-            'twitch.tv' => 'twitch', 'pinterest.com' => 'pinterest', 'snapchat.com' => 'snapchat', 'discord.gg' => 'discord', 'discord.com' => 'discord', 'soundcloud.com' => 'soundcloud',
-            'medium.com' => 'medium', 'substack.com' => 'substack', 'behance.net' => 'behance', 'dribbble.com' => 'dribbble', 'patreon.com' => 'patreon', 'gumroad.com' => 'gumroad', 'etsy.com' => 'etsy', 'shopee.co.id' => 'shop', 'tokopedia.com' => 'shop'];
-        foreach ($known as $kh => $kid) {
-            if (($host === $kh || str_ends_with($host, '.'.$kh)) && isset($brands[$kid])) {
-                return $kid;
-            }
-        }
-        foreach ($brands as $id => $brand) {
-            $bh = strtolower((string) parse_url($brand['placeholder'] ?? '', PHP_URL_HOST));
-            $bh = preg_replace('/^(www|m)\./', '', $bh);
-            if ($bh !== '' && $bh !== null && ($host === $bh || str_ends_with($host, '.'.$bh))) {
+        foreach (self::brandHosts($brands) as $of => $id) {
+            if ($host === $of || str_ends_with($host, '.'.$of)) {
                 return $id;
             }
         }
@@ -815,7 +822,7 @@ class BioPageController extends Controller
         $viewsChartData = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
-            $viewsChartLabels[] = now()->subDays($i)->format('M d');
+            $viewsChartLabels[] = now()->subDays($i)->translatedFormat('j M');
             $clickCount = $clicksData->firstWhere('date', $date);
             $viewsChartData[] = $clickCount ? $clickCount->count : 0;
         }
@@ -839,8 +846,6 @@ class BioPageController extends Controller
         $totalCountryClicks = $countriesData->sum('clicks');
         $topCountries = $countriesData->map(function ($item) use ($totalCountryClicks) {
             $item->percentage = $totalCountryClicks > 0 ? round(($item->clicks / $totalCountryClicks) * 100, 1) : 0;
-            $item->country_name = $item->country;
-            $item->flag = $this->getCountryFlag($item->country);
 
             return $item;
         });
@@ -911,17 +916,6 @@ class BioPageController extends Controller
             'bot' => __('Bot'),
             default => __('Unknown'),
         };
-    }
-
-    private function getCountryFlag($countryCode)
-    {
-        $flags = [
-            'US' => '🇺🇸', 'ID' => '🇮🇩', 'GB' => '🇬🇧', 'CA' => '🇨🇦', 'AU' => '🇦🇺',
-            'DE' => '🇩🇪', 'FR' => '🇫🇷', 'JP' => '🇯🇵', 'CN' => '🇨🇳', 'IN' => '🇮🇳',
-            'SG' => '🇸🇬', 'MY' => '🇲🇾', 'TH' => '🇹🇭', 'PH' => '🇵🇭', 'VN' => '🇻🇳',
-        ];
-
-        return $flags[$countryCode] ?? '🌍';
     }
 
     public function duplicate(BioPage $bioPage)
