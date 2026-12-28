@@ -19,8 +19,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Security updates.** The parts that check e-mail addresses and clean HTML are on their newest versions, which close faults found in December.
 - **Safety check.** Addresses of multicast networks and of IPv6 ranges that are not part of the public internet are refused.
 - **Installing BioHop.** TURNSTILE_ENABLED=false runs the public forms without the robot check; the limits per hour stay. A public server that has no keys and did not switch the check off says so on the form instead of refusing every message without a reason. The installer sets this for you.
-- **Page not found**: the search box is gone; it led to a list that has no search.
-- **Copied pages**: the mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
+- **Page not found.** The search box is gone; it led to a list that has no search.
+- **Copied pages.** The mark behind the title of a copy is in your language, and icons on your page carry the right brand names for screen readers.
 - **Themes.** In Sunset, Retro, Ocean, Modern and Forest the text and button colours changed so they can be read; the backgrounds stayed the same. The line at the bottom of a page and the small text in blocks are no longer paler than the rest, in every theme. Colours you chose yourself stay as they are.
 - **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address. The pictures on Features show today's screens.
 - **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
@@ -54,9 +54,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Small text.** Grey text, labels and coloured hints in the editor, on My pages, in the statistics and on the pages for a password, an age check or a PIN are dark enough to read, or light enough in the dark theme.
 - **Sign-up form on a page.** The message about a field you still have to fix stands under that field, screen readers read it out, and what you typed stays when you sent too often.
 - **Using the keyboard.** The frame that shows where you are is one clear line now, in every colour theme, on public pages of every theme and in the high contrast mode. Before, it was too pale to see on many buttons. The dialog to share a page keeps the keyboard inside, closes with Escape and brings you back to its button.
-- **Page address**: two people who take the same address at the same moment no longer see an error page; the second one reads that it is taken. An address with an accent or a space at the end no longer opens somebody else's page.
-- **Your page**: a text without words, a goal without a target and a contact card without details no longer show visitors an empty box. The editor asks for them when you save.
-- **New page**: when a link or a social address is refused, the wizard goes back to that step, names the link and marks its field.
+- **Page address.** Two people who take the same address at the same moment no longer see an error page; the second one reads that it is taken. An address with an accent or a space at the end no longer opens somebody else's page.
+- **Your page.** A text without words, a goal without a target and a contact card without details no longer show visitors an empty box. The editor asks for them when you save.
+- **New page.** When a link or a social address is refused, the wizard goes back to that step, names the link and marks its field.
 - **An own server without https.** On a home network, for example at http://192.168.1.20:8002, the pages have their styles and scripts. The browser was told to fetch them over https, so the pages were bare text.
 - **Every language.** The message for a reserved page address and the lines about the other HOP apps on the About page are translated.
 - **New page.** What you say the page is for now really picks the starting look, and the phone next to it shows it. Every choice gave the same colours before.
