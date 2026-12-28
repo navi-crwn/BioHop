@@ -16,7 +16,7 @@
             <x-feature-demo name="page" label="Your page" />
             <ul class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>{!! __('<strong>Your own address</strong> at <code>hel.ink/b/yourname</code>.') !!}</li>
-                <li>{!! __('<strong>Blocks</strong>: links, text, images, YouTube, Spotify, maps, countdowns, FAQ, vCard and code snippets.') !!}</li>
+                <li>{!! __('<strong>Blocks</strong>: links, text, images, YouTube, Spotify, maps, countdowns, FAQ, contact cards, sign-up forms, products and payment QR codes.') !!}</li>
                 <li>{!! __('<strong>Brand icons</strong> for your social profiles, placed where you want them.') !!}</li>
                 <li>{!! __('<strong>Styled QR codes</strong> that open your page.') !!}</li>
             </ul>
@@ -29,7 +29,7 @@
             </div>
             <h2 id="themes" class="text-lg font-bold text-slate-900 dark:text-white">{{ __('Themes') }}</h2>
             <x-feature-demo name="themes" label="Themes" />
-            <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ __('20+ themes such as Galaxy, Neon, Aurora and Midnight, or your own colors, fonts and custom CSS, with background animations and button effects. The editor shows a live preview.') }}</p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ __(':count themes such as Galaxy, Neon, Aurora and Midnight, or your own colors, fonts and background picture, with background animations and button effects. The editor shows a live preview.', ['count' => count(\Hop\Bio\Support\BioThemes::picker())]) }}</p>
         </div>
 
         {{-- Card 3: Analytics --}}
@@ -49,7 +49,7 @@
             </div>
             <h2 id="private" class="text-lg font-bold text-slate-900 dark:text-white">{{ __('Private pages') }}</h2>
             <x-feature-demo name="private" label="Private pages" />
-            <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ __('Lock a page with a password or an 18+ age check. Google Analytics, Facebook Pixel and TikTok Pixel load only after the visitor agrees.') }}</p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ __('Lock a page with a password or an 18+ age check. Give a link its own PIN, or any block a start and end time. Google Analytics, Google Tag Manager, Facebook Pixel and TikTok Pixel load only after the visitor agrees.') }}</p>
         </div>
 
         {{-- Card 5: Short links --}}

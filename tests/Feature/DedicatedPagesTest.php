@@ -11,7 +11,7 @@ test('every dedicated page is served on BioHop with a back link home', function 
         ->toContain('Back to BioHop')
         ->toContain('href="'.route('home').'"');
 })->with([
-    ['/features', '20+ themes'],
+    ['/features', 'themes such as Galaxy'],
     ['/about', 'About BioHop'],
     ['/help', 'Make your page'],
     ['/faq', 'Is it really free?'],

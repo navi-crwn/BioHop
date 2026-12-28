@@ -217,7 +217,7 @@ function gates() {
     });
 }
 
-/** 07: the CSS is typed as you scroll, and the phone follows each line */
+/** 07: four settings are typed as you scroll, and the phone follows each line */
 function style() {
     const sec = $('[data-bx-style]');
     if (!sec) return;
