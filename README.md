@@ -144,7 +144,7 @@ Open `.env` before you migrate. `.env.example` documents every key. Set at least
 | `BIO_ALLOW_CUSTOM_CSS` | Set to `false` to refuse custom CSS and stop sending existing CSS to visitors |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile for the abuse report form. In production a missing secret makes the form refuse submissions |
 
-Optional keys cover GeoIP (`GEOLITE_CITY_DB`, `GEOLITE_ASN_DB`, `GEOIP_WEB_PROVIDERS`, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), link reputation lookups (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL`), upload headroom (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`), the edge cache purge (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, see below) and the official page the home page shows (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). An operator can also change the shortest address, the pages per account, the blocks per page and the custom CSS switch at run time from Imperium.
+Optional keys cover GeoIP (`GEOLITE_CITY_DB`, `GEOLITE_ASN_DB`, `GEOIP_WEB_PROVIDERS`, `IPINFO_API_KEY`, `ABSTRACTAPI_KEY`), link reputation lookups (`SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`, `SPAMHAUS_DBL`, and `BIO_SCAN_REMOTE_LOOKUPS`, the number of addresses one hourly scan asks them about), upload headroom (`BIO_UPLOAD_MIN_FREE_MB`, `BIO_UPLOAD_MIN_FREE_PERCENT`), the edge cache purge (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, see below) and the official page the home page shows (`HOP_OFFICIAL_BIO`, `HOP_OFFICIAL_VIDEO`, `HOP_OFFICIAL_MUSIC`, `HOP_OFFICIAL_CONTACT`). An operator can also change the shortest address, the pages per account, the blocks per page and the custom CSS switch at run time from Imperium.
 
 ```bash
 php artisan migrate

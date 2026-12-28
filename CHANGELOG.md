@@ -18,6 +18,8 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Audio and PDF blocks.** Files up to the size the editor names (12 MB for audio, 15 MB for PDF) are accepted again.
 - **Verified check.** A copy of a page no longer gets the check, and bringing back an old version neither adds nor removes it.
 - **Moderation.** An account that the automatic check suspends is suspended in all HOP apps at once. Accounts of moderators and administrators are left for a person to look at.
+- **Safety check.** Every address a block or page can send a visitor to is checked when you save and again every day: link rules, app stores, product variants, embeds, links inside a text, social links, the floating button, the footer link and the address used while a page is unpublished. The daily check used to read only the main address of a block and the social links.
+- **Imperium, findings.** Dismissing a finding covers the addresses and signals it was about. An address added later is checked again. A domain on the block list and child abuse material are never skipped, so take a domain off the block list to allow it.
 
 ### Fixed
 

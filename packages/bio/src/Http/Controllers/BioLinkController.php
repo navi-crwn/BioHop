@@ -30,8 +30,9 @@ class BioLinkController extends Controller
     /**
      * Reject unsafe URL schemes, blacklisted or abusive destinations.
      */
-    public function assertSafe(array $data): void
+    public function assertSafe(array $data, ?BioLink $link = null): void
     {
+        $data['type'] ??= $link?->type;
         NoteKeys::assertNone($data);
         $safety = app(UrlSafety::class);
         $text = implode(' ', array_filter([
@@ -41,40 +42,23 @@ class BioLinkController extends Controller
             // the payee name and note of a payment block go through the same content checks as any other text
             PayBlock::text($data['settings']['pay'] ?? null),
         ]));
-        $checks = [
-            'url' => UrlSafety::BIO_SCHEMES,
-            'embed_url' => UrlSafety::WEB_SCHEMES,
-            'thumbnail_url' => UrlSafety::WEB_SCHEMES,
-            'custom_icon' => UrlSafety::WEB_SCHEMES,
-        ];
         $errors = [];
-        foreach ($checks as $field => $schemes) {
-            $value = trim((string) ($data[$field] ?? ''));
-            // Uploaded files are stored as site-relative paths (/storage/...)
-            if ($value === '' || SafeContent::isSitePath($value)) {
-                continue;
-            }
-            if ($reason = $safety->rejectionReason($value, $field === 'url' ? $text : '', $schemes)) {
+        foreach (BioLink::destinationsOf($data) as $field => $url) {
+            // Links written inside a text are read with the local rules here and by the outside services in the next scan:
+            // one text can hold hundreds, and each question takes time.
+            if (preg_match('/^(content|html_content)\.link/', $field, $inText)) {
+                if ($safety->scheme($url) !== null && array_intersect($safety->assess($url)['signals'], ['phishing_shape', ...config('safety.block_categories', [])]) !== []) {
+                    $errors[$inText[1]] = __('A link in this text is not allowed due to our security policy.');
+                }
+            } elseif ($reason = $safety->rejectionReason($url, $field === 'url' ? $text : '', $field === 'url' ? UrlSafety::BIO_SCHEMES : UrlSafety::WEB_SCHEMES)) {
                 $errors[$field] = $reason;
             }
         }
-        foreach ((array) ($data['settings']['rules'] ?? []) as $i => $rule) {
-            $value = trim((string) ($rule['url'] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.rules.{$i}.url"] = $reason;
-            }
-        }
-        foreach (['ios', 'android', 'web'] as $k) {
-            $value = trim((string) ($data['settings'][$k] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.{$k}"] = $reason;
-            }
-        }
-        // a variant's own "where to buy" address follows the same rules as the block's
-        foreach ((array) ($data['settings']['variants'] ?? []) as $i => $variant) {
-            $value = trim((string) ($variant['url'] ?? ''));
-            if ($value !== '' && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
-                $errors["settings.variants.{$i}.url"] = $reason;
+        // Pictures are not addresses a visitor is sent to, but an outside one is loaded from there.
+        foreach (['thumbnail_url', 'custom_icon'] as $field) {
+            $value = trim((string) ($data[$field] ?? ''));
+            if ($value !== '' && ! SafeContent::isSitePath($value) && ($reason = $safety->rejectionReason($value, '', UrlSafety::WEB_SCHEMES))) {
+                $errors[$field] = $reason;
             }
         }
         if (! isset($errors['url']) && $text !== '') {
@@ -463,7 +447,7 @@ class BioLinkController extends Controller
             'attention_animation' => 'nullable|in:none,pulse,bounce,shake,wiggle,glow,heartbeat,rainbow',
         ]);
         $validated = $this->normalizePay($validated, $bioLink);
-        $this->assertSafe($validated);
+        $this->assertSafe($validated, $bioLink);
         $this->assertOpensSomewhere($validated, $bioLink);
         $this->assertOwnMedia($validated, $bioLink);
         $validated = $this->normalizeFaq($this->normalizeCountdown($validated));

@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Bio\SafetyAdapter;
-use App\Helpers\SocialUrlHelper;
 use App\Models\AbuseFlag;
+use App\Models\BioFlagScope;
 use App\Models\User;
 use App\Support\HubAccounts;
 use App\Support\Moderation;
@@ -12,6 +12,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -43,7 +44,16 @@ class AbuseScan extends Command
     private array $owners = [];
 
     /** @var array<string, int> */
-    private array $stats = ['scanned' => 0, 'flagged' => 0, 'disabled' => 0, 'suspended' => 0, 'purged' => 0];
+    private array $stats = ['scanned' => 0, 'flagged' => 0, 'disabled' => 0, 'suspended' => 0, 'purged' => 0, 'local only' => 0];
+
+    /** Signals a dismissed finding never covers. */
+    private const NEVER_DISMISSED = ['blacklisted', 'csam'];
+
+    /** @var array<string, bool> addresses the outside services were asked about in this run */
+    private array $lookedUp = [];
+
+    /** @var array<string, array{score: int, signals: list<string>}> */
+    private array $seen = [];
 
     /** @var array<int, string> */
     private array $notable = [];
@@ -56,7 +66,7 @@ class AbuseScan extends Command
     public function handle(): int
     {
         // One instance serves every run in a process: findings of an earlier run must not count again.
-        [$this->owners, $this->notable, $this->stats] = [[], [], array_map(fn () => 0, $this->stats)];
+        [$this->owners, $this->notable, $this->lookedUp, $this->seen, $this->stats] = [[], [], [], [], array_map(fn () => 0, $this->stats)];
         $this->dryRun = (bool) $this->option('dry-run');
         $this->remote = $this->option('remote') || ! $this->option('full');
         $since = $this->option('full') ? null : $this->parseWindow((string) $this->option('since'));
@@ -95,19 +105,22 @@ class AbuseScan extends Command
 
     private function scanBioPages(?\DateTimeInterface $since, array $protected): void
     {
-        $query = BioPage::query()->where('is_published', true)->whereNotIn('user_id', $protected);
+        // A draft with a fallback address still sends its visitors there, so that address is read too.
+        $query = BioPage::query()->where(fn ($q) => $q->where('is_published', true)->orWhereNotNull('fallback_url'))->whereNotIn('user_id', $protected);
         $this->window($query, $since)->chunkById(200, function ($pages) {
             foreach ($pages as $page) {
-                $text = implode(' ', array_filter([$page->slug, $page->title, $page->bio, $page->seo_title, $page->seo_description]));
-                $result = $this->safety->assess(null, $text);
-                foreach ((array) $page->social_links as $social) {
-                    $value = trim((string) ($social['value'] ?? ''));
-                    $url = $value === '' ? '' : SocialUrlHelper::buildUrl((string) ($social['platform'] ?? ''), $value);
-                    if ($url !== '' && $this->safety->scheme($url) !== null) {
-                        $result = $this->merge($result, $this->safety->assess($url, '', $this->remote));
-                    }
+                $destinations = $page->destinations();
+                $text = '';
+                if ($page->is_published) {
+                    $text = implode(' ', array_filter([$page->slug, $page->title, $page->bio, $page->seo_title, $page->seo_description]));
+                } elseif (AbuseFlag::locks('bio_page', $page->id) || ! $destinations = array_intersect_key($destinations, ['fallback_url' => 1])) {
+                    continue;
                 }
-                $this->judge('bio_page', $page->id, $page->user_id, $result, '/b/'.$page->slug, function () use ($page) {
+                $parts = [$this->part(null, $text)];
+                foreach ($destinations as $url) {
+                    $parts[] = $this->part($url);
+                }
+                $this->judge('bio_page', $page->id, $page->user_id, $parts, $this->sum(...), '/b/'.$page->slug, function () use ($page) {
                     $page->forceFill(['is_published' => false])->save();
                 });
             }
@@ -120,45 +133,95 @@ class AbuseScan extends Command
             ->whereHas('bioPage', fn ($q) => $q->whereNotIn('user_id', $protected));
         $this->window($query, $since)->chunkById(500, function ($blocks) {
             foreach ($blocks as $block) {
-                $url = $block->url ?: $block->embed_url;
+                $destinations = $block->destinations();
+                $main = isset($destinations['url']) ? 'url' : (isset($destinations['embed_url']) ? 'embed_url' : null);
                 $text = implode(' ', array_filter([
                     $block->title, $block->description,
                     strip_tags((string) $block->content), strip_tags((string) $block->html_content),
                 ]));
-                $result = $this->safety->assess($url, $text, $this->remote);
-                $summary = '/b/'.$block->bioPage?->slug.' block #'.$block->id.' -> '.($this->safety->host($url) ?? $block->type);
-                $this->judge('bio_link', $block->id, $block->bioPage?->user_id, $result, $summary, function () use ($block) {
+                // The text is read together with the main address; every other address (rules, app stores, variants, links in the text) by itself.
+                $parts = [$this->part($main ? $destinations[$main] : null, $text)];
+                foreach (array_unique(array_diff_key($destinations, [(string) $main => 1])) as $url) {
+                    $parts[] = $this->part($url);
+                }
+                $worst = collect($parts)->sortByDesc('score')->first();
+                $summary = '/b/'.$block->bioPage?->slug.' block #'.$block->id.' -> '.($this->safety->host($worst['score'] > 0 ? $worst['url'] : $parts[0]['url']) ?? $block->type);
+                $this->judge('bio_link', $block->id, $block->bioPage?->user_id, $parts, $this->worst(...), $summary, function () use ($block) {
                     $block->forceFill(['is_active' => false])->save();
                 });
             }
         });
     }
 
-    /** Record a finding and disable the subject when the score is high enough. */
-    private function judge(string $type, int $id, ?int $userId, array $result, string $summary, callable $disable): void
+    /**
+     * One address (or text) with what the rules say about it. An address seen before in this run is not looked up again, and
+     * after `bio.scan_remote_lookups` different addresses the outside services are left alone: the rest is read with the
+     * local rules, blacklist and feeds only.
+     *
+     * @return array{url: ?string, score: int, signals: list<string>}
+     */
+    private function part(?string $url, string $text = ''): array
+    {
+        $remote = $this->remote && $url !== null;
+        if ($remote && ! isset($this->lookedUp[$url])) {
+            if (count($this->lookedUp) >= (int) config('bio.scan_remote_lookups', 500)) {
+                $remote = false;
+                $this->stats['local only']++;
+            } else {
+                $this->lookedUp[$url] = true;
+            }
+        }
+        if ($text !== '') {
+            return ['url' => $url] + $this->safety->assess($url, $text, $remote);
+        }
+        $key = ($remote ? 'r ' : 'l ').$url;
+        if (! isset($this->seen[$key])) {
+            $this->seen = array_slice($this->seen, -5000, null, true); // a full scan of many pages must not keep every address
+            $this->seen[$key] = $this->safety->assess($url, '', $remote);
+        }
+
+        return ['url' => $url] + $this->seen[$key];
+    }
+
+    /**
+     * Record a finding and disable the subject when the score is high enough.
+     *
+     * @param  list<array{url: ?string, score: int, signals: list<string>}>  $parts
+     * @param  callable(array): array{score: int, signals: list<string>}  $total
+     */
+    private function judge(string $type, int $id, ?int $userId, array $parts, callable $total, string $summary, callable $disable): void
     {
         $this->stats['scanned']++;
-        $score = $result['score'];
-        if ($score < 10) {
+        if ($total($parts)['score'] < 10) {
             return;
         }
-        // An admin dismissed a previous finding for this subject: trust that decision.
-        if (AbuseFlag::where('subject_type', $type)->where('subject_id', $id)->where('status', AbuseFlag::STATUS_DISMISSED)->exists()) {
+        $parts = array_values(array_filter($parts, fn ($part) => $part['score'] > 0));
+        $flags = AbuseFlag::where('subject_type', $type)->where('subject_id', $id)->whereIn('action', [AbuseFlag::ACTION_FLAGGED, AbuseFlag::ACTION_DISABLED])->get();
+        $dismissed = $this->scoped($flags->where('status', AbuseFlag::STATUS_DISMISSED), $parts);
+        // An admin dismissed a finding: that holds for the addresses and signals it was about, not for what was added since. A
+        // blacklisted domain and csam are looked at every time.
+        $fresh = array_values(array_filter($parts, fn ($part) => ! $this->covered($part, $dismissed)));
+        $left = array_values(array_filter($parts, fn ($part) => ! $this->covered($part, $dismissed) || array_intersect($part['signals'], self::NEVER_DISMISSED) !== []));
+        $result = $total($left);
+        $score = $result['score'];
+        if ($score < 10) {
             return;
         }
         $isCsam = in_array('csam', $result['signals'], true);
         // Never store full URLs for CSAM hits; the summary is slug/domain only.
         $label = ($isCsam ? '[CSAM] ' : '').$summary.' ['.implode(',', $result['signals']).'] score '.$score;
         $shouldDisable = $score >= (int) config('safety.thresholds.disable', 60);
-        if ($userId) {
-            $this->owners[$userId]['max'] = max($this->owners[$userId]['max'] ?? 0, $score);
+        // What an admin has already dismissed can switch the item off again, but does not count against the person.
+        if ($userId && $fresh !== []) {
+            $this->owners[$userId]['max'] = max($this->owners[$userId]['max'] ?? 0, $total($fresh)['score']);
             $this->owners[$userId]['disabled'] = ($this->owners[$userId]['disabled'] ?? 0) + ($shouldDisable ? 1 : 0);
         }
         if (! $shouldDisable) {
-            if (! AbuseFlag::where('subject_type', $type)->where('subject_id', $id)->exists()) {
+            $known = $this->scoped($flags->where('status', '!=', AbuseFlag::STATUS_DISMISSED), $parts);
+            if (array_filter($left, fn ($part) => ! $this->covered($part, $known)) !== []) {
                 $this->stats['flagged']++;
                 $this->notable[] = 'REVIEW '.$label;
-                $this->record($type, $id, $userId, $result, AbuseFlag::ACTION_FLAGGED, $summary);
+                $this->record($type, $id, $userId, $result, AbuseFlag::ACTION_FLAGGED, $summary, $left);
             }
 
             return;
@@ -168,7 +231,55 @@ class AbuseScan extends Command
         if (! $this->dryRun) {
             $disable();
         }
-        $this->record($type, $id, $userId, $result, AbuseFlag::ACTION_DISABLED, $summary);
+        $this->record($type, $id, $userId, $result, AbuseFlag::ACTION_DISABLED, $summary, $left);
+    }
+
+    /**
+     * The findings with the addresses they are about. One from before these were written down gets the addresses that are
+     * there now, so from here on it covers no others.
+     *
+     * @return list<array{signals: list<string>, destinations: list<string>}>
+     */
+    private function scoped(Collection $flags, array $parts): array
+    {
+        $scopes = $flags->isEmpty() ? collect() : BioFlagScope::whereIn('flag_id', $flags->pluck('id'))->get()->keyBy('flag_id');
+
+        return $flags->map(function (AbuseFlag $flag) use ($scopes, $parts) {
+            $scope = $scopes[$flag->id]->destinations ?? null;
+            if ($scope === null) {
+                $scope = Moderation::hashes(array_filter(array_column($parts, 'url')));
+                $this->dryRun || Moderation::note($flag, array_filter(array_column($parts, 'url')));
+            }
+
+            return ['signals' => $flag->signals ?? [], 'destinations' => $scope];
+        })->values()->all();
+    }
+
+    private function covered(array $part, array $findings): bool
+    {
+        foreach ($findings as $finding) {
+            if (array_diff($part['signals'], $finding['signals']) === []
+                && ($part['url'] === null || in_array(Moderation::hashes([$part['url']])[0], $finding['destinations'], true))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** A block is as bad as its worst address: ten harmless shop links do not add up to an offence. */
+    private function worst(array $parts): array
+    {
+        return ['score' => max([0, ...array_column($parts, 'score')]), 'signals' => array_values(array_unique(array_merge([], ...array_column($parts, 'signals'))))];
+    }
+
+    /** A page's text and its few addresses count together, as they always did, and never for less than the worst of them. */
+    private function sum(array $parts): array
+    {
+        $worst = $this->worst($parts);
+        $weights = config('safety.weights', []);
+
+        return ['score' => max($worst['score'], array_sum(array_map(fn ($s) => (int) ($weights[$s] ?? 0), $worst['signals'])))] + $worst;
     }
 
     private function suspendRepeatOffenders(array $protected): void
@@ -249,12 +360,12 @@ class AbuseScan extends Command
             });
     }
 
-    private function record(string $type, int $id, ?int $userId, array $result, string $action, string $summary): void
+    private function record(string $type, int $id, ?int $userId, array $result, string $action, string $summary, array $parts = []): void
     {
         if ($this->dryRun) {
             return;
         }
-        AbuseFlag::create([
+        $flag = AbuseFlag::create([
             'subject_type' => $type,
             'subject_id' => $id,
             'user_id' => $userId,
@@ -264,17 +375,9 @@ class AbuseScan extends Command
             'status' => AbuseFlag::STATUS_OPEN,
             'summary' => mb_substr($summary, 0, 255),
         ]);
-    }
-
-    private function merge(array $a, array $b): array
-    {
-        $signals = array_values(array_unique(array_merge($a['signals'], $b['signals'])));
-        $weights = config('safety.weights', []);
-
-        return [
-            'score' => array_sum(array_map(fn ($s) => (int) ($weights[$s] ?? 0), $signals)),
-            'signals' => $signals,
-        ];
+        if ($type !== 'user') {
+            Moderation::note($flag, array_filter(array_column($parts, 'url')), 'on');
+        }
     }
 
     private function window(Builder $query, ?\DateTimeInterface $since): Builder

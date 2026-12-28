@@ -28,6 +28,7 @@ use Hop\Bio\Support\UploadLimits;
 use Hop\Bio\Support\Webhooks;
 use Hop\Safety\UrlGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -481,25 +482,19 @@ class BioPageController extends Controller
         if ($text !== '' && array_intersect($safety->assess(null, $text)['signals'], config('safety.block_categories', [])) !== []) {
             $errors['title'] = 'This content is not allowed due to our security policy.';
         }
-        foreach ((array) ($data['social_links'] ?? []) as $i => $social) {
-            $value = trim((string) ($social['value'] ?? ''));
-            if ($value === '') {
-                continue;
-            }
-            // Check the URL the page will actually link to: some platforms turn a bare
-            // "host.tld/path" handle into https://host.tld/path.
-            $url = SocialUrlHelper::buildUrl((string) ($social['platform'] ?? ''), $value);
-            if ($safety->scheme($url) !== null && ($reason = $safety->rejectionReason($url, '', UrlSafety::BIO_SCHEMES))) {
-                $errors["social_links.{$i}.value"] = $reason;
+        // Every address the page would link to after this save, of the fields that are being saved. The editor sends only what
+        // changed, so the floating button's type or address can be the one already on the page.
+        $after = (new BioPage)->forceFill(Arr::only($data, ['social_links', 'fallback_url', 'footer_url', 'fab_type', 'fab_url']) + [
+            'fab_type' => $page?->fab_type, 'fab_url' => $page?->fab_url,
+        ]);
+        foreach ($after->destinations() as $field => $url) {
+            if (($field !== 'fab_url' || Arr::hasAny($data, ['fab_type', 'fab_url'])) && $reason = $safety->rejectionReason($url, '', UrlSafety::BIO_SCHEMES)) {
+                $errors[$field] = $reason;
             }
         }
-        // An uploaded background is a path on our own disk (bio-images/…); only an outside address is checked.
-        // The editor saves only what changed, so the type or the address can be the one already on the page. An
-        // address without a scheme is not published (BioPage::fabHref), and a WhatsApp number stays usable when switching.
-        $fabType = array_key_exists('fab_type', $data) ? $data['fab_type'] : $page?->fab_type;
-        $fabUrl = array_key_exists('fab_url', $data) ? $data['fab_url'] : $page?->fab_url;
-        if (! empty($fabUrl) && $fabType === 'custom' && (isset($data['fab_type'], $data['fab_url']) || $safety->scheme($fabUrl) !== null)
-            && ($reason = $safety->rejectionReason($fabUrl, '', UrlSafety::BIO_SCHEMES))) {
+        // An address without a scheme is not published (BioPage::fabHref), and a WhatsApp number stays usable when switching;
+        // saved together with "custom" it is refused, so the member hears about it.
+        if (($data['fab_type'] ?? null) === 'custom' && ! empty($data['fab_url']) && ($reason = $safety->rejectionReason($data['fab_url'], '', UrlSafety::BIO_SCHEMES))) {
             $errors['fab_url'] = $reason;
         }
         if (! empty($data['webhook_url'])) {
@@ -510,11 +505,7 @@ class BioPageController extends Controller
                 $errors['webhook_url'] = 'This address is not reachable from the internet. Use a public https address.';
             }
         }
-        foreach (['fallback_url', 'footer_url'] as $field) {
-            if (! empty($data[$field]) && ($reason = $safety->rejectionReason($data[$field], '', UrlSafety::BIO_SCHEMES))) {
-                $errors[$field] = $reason;
-            }
-        }
+        // An uploaded background is a path on our own disk (bio-images/…); only an outside address is checked.
         // A picture picked from PixelHop is on a host the operator allowed (bio.pixelhop_hosts): not an outside address either.
         foreach (['background_image', 'cover_image', 'og_image', 'favicon'] as $field) {
             if (! empty($data[$field]) && ! str_starts_with($data[$field], '/')

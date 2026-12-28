@@ -19,6 +19,9 @@ return [
 
     // The admin panel can change these four at run time (App\Support\BioLimits); these are the defaults.
 
+    // Different addresses one run of abuse:scan asks Safe Browsing, URLhaus and Spamhaus about; the rest gets the local rules.
+    'scan_remote_lookups' => (int) env('BIO_SCAN_REMOTE_LOOKUPS', 500),
+
     'upload_min_free_mb' => (int) env('BIO_UPLOAD_MIN_FREE_MB', 1024),
     'upload_min_free_percent' => (int) env('BIO_UPLOAD_MIN_FREE_PERCENT', 5),
 
