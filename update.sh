@@ -18,6 +18,7 @@ ok()   { printf ' %s✓%s %s\n' "$G" "$Z" "$*"; }
 warn() { printf ' %s!%s %s\n' "$Y" "$Z" "$*" >&2; }
 bad()  { printf ' %s✗%s %s\n' "$R" "$Z" "$*" >&2; }
 die()  { bad "$*"; exit 1; }
+q()    { local w o=''; for w in "$@"; do o="$o${o:+ }$(printf '%q' "$w")"; done; printf '%s' "$o"; }   # words of a command to copy: a folder can have a space
 have() { command -v "$1" >/dev/null 2>&1; }
 # PHP_BIN: the interpreter for php, artisan and composer. Set it in the environment to override;
 # otherwise php8.3 when it is installed (the version production runs), else php.
@@ -134,7 +135,7 @@ star_prompt() {
 }
 
 # Run a step, show it, stop with a clear message when it fails.
-step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $*"; return 0; fi; "$@" || die "Step failed: $msg"; }
+step() { local msg="$1"; shift; printf ' %s…%s %s\n' "$D" "$Z" "$msg"; if [ "$DRY" = 1 ]; then say "   (dry run) $(q "$@")"; return 0; fi; "$@" || die "Step failed: $msg"; }
 
 common_usage() {
 cat <<USAGE
@@ -277,16 +278,16 @@ recovery_steps() {
     say "    1. Nothing to restore: the database was not changed."
   elif [ -n "$BACKUP_FILE" ]; then
     case "$BACKUP_FILE" in
-      *.sqlite) say "    1. Put the database copy back:   cp $SELF_DIR/$BACKUP_FILE <the SQLite file named in .env>" ;;
-      *) say "    1. Restore the database copy:    mysql -u <user> -p <database> < $SELF_DIR/$BACKUP_FILE" ;;
+      *.sqlite) say "    1. Put the database copy back:   cp $(q "$SELF_DIR/$BACKUP_FILE") <the SQLite file named in .env>" ;;
+      *) say "    1. Restore the database copy:    mysql -u <user> -p <database> < $(q "$SELF_DIR/$BACKUP_FILE")" ;;
     esac
   else
     say "    1. No database copy was made this time. Restore one of your own, if you need the old data."
   fi
-  say "    2. cd $SELF_DIR && git reset --hard $BEFORE_SHA"
-  say "    3. $PHP_BIN \$(command -v composer) install --no-dev --optimize-autoloader && npm ci && npm run build"
-  say "    4. $PHP_BIN artisan optimize:clear && $PHP_BIN artisan up"
-  [ "$STAGE" -ge 4 ] && say "  To keep the new version instead: fix what is shown above, run the failed step or ./update.sh again, then:  $PHP_BIN artisan up"
+  say "    2. cd $(q "$SELF_DIR") && git reset --hard $BEFORE_SHA"
+  say "    3. $(q "$PHP_BIN") \$(command -v composer) install --no-dev --optimize-autoloader && npm ci && npm run build"
+  say "    4. $(q "$PHP_BIN") artisan optimize:clear && $(q "$PHP_BIN") artisan up"
+  [ "$STAGE" -ge 4 ] && say "  To keep the new version instead: fix what is shown above, run the failed step or ./update.sh again, then:  $(q "$PHP_BIN") artisan up"
   return 0
 }
 restore_previous() {
@@ -312,7 +313,7 @@ finish() {
   [ -n "$TMPDUMP" ] && rm -f "$TMPDUMP"
   [ "$DRY" = 1 ] && exit "$rc"
   if [ "$rc" = 0 ]; then
-    "$PHP_BIN" artisan up >/dev/null 2>&1 || { bad "The update worked, but the site could not leave maintenance mode. Run:  $PHP_BIN artisan up"; exit 1; }
+    "$PHP_BIN" artisan up >/dev/null 2>&1 || { bad "The update worked, but the site could not leave maintenance mode. Run:  $(q "$PHP_BIN") artisan up"; exit 1; }
     exit 0
   fi
   if [ "$STAGE" -le 0 ]; then exit "$rc"; fi
@@ -369,7 +370,11 @@ AFTER="$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD)
 hdr "Done"
 ok "BioHop updated: $BEFORE → $AFTER"
 if [ "$(get_env .env APP_ENV)" = production ] && [ "$(get_env .env TURNSTILE_ENABLED)" != false ] && [ -z "$(get_env .env TURNSTILE_SECRET_KEY)" ]; then
-  warn "Nobody can send the report form or the sign-up forms on your pages: the check against bots (Cloudflare Turnstile) has no keys. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without it. Then run: $PHP_BIN artisan optimize"
+  warn "Nobody can send the report form or the sign-up forms on your pages: the check against bots (Cloudflare Turnstile) has no keys. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env, or TURNSTILE_ENABLED=false to go without it. Then run: $(q "$PHP_BIN") artisan optimize"
+fi
+PORT_NOW="$(sed -n 's/.* serve .*--port=\([0-9]*\).*/\1/p' start.sh 2>/dev/null | head -1)" || PORT_NOW=''
+if [ "$DRY" = 0 ] && [ -n "$PORT_NOW" ] && ! port_free "$PORT_NOW"; then
+  warn "The BioHop from before the update still runs on port $PORT_NOW. Restart it now, so that the queue worker and the scheduler are the new version too."
 fi
 say "  If it runs as a service (systemd, supervisor), restart it. With ./start.sh, stop it (Ctrl+C) and start it again."
 if [ "$NEW_QUEUE" = 1 ]; then say "  BioHop's jobs are now in the queue \"biohop\". If your service runs queue:work with --queue=default, change that to --queue=biohop."; fi

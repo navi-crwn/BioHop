@@ -38,6 +38,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Installing and removing BioHop.** Commands the scripts print for copying also work when the folder has a space in its name. The scripts say so when a BioHop from before still runs. Removing everything leaves your own files in the backups folder, uploads on another disk and a database that lies in the BioHop folder, and says that they stay.
 - **Share this page.** The e-mail button writes spaces in the subject as spaces, not as plus signs.
 - **Self-hosting.** A BioHop on a plain http address in your own network no longer writes https into its links. The installer, the update and the removal change the line of a setting that is in use, not a comment above it that starts with the same word.
 - **Small text.** Grey text, labels and coloured hints in the editor, on My pages, in the statistics and on the pages for a password, an age check or a PIN are dark enough to read, or light enough in the dark theme.
