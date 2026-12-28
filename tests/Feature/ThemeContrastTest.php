@@ -98,3 +98,15 @@ test('boxes follow the brightness of the letters, also with colours a person cho
 test('the countdown keeps its ground on a translucent button colour', function () {
     expect(BioThemes::countdown('rgba(10, 58, 52, 0.55)', '#ffffff'))->toBe('linear-gradient(135deg, rgba(10, 58, 52, 0.55), color-mix(in srgb, rgba(10, 58, 52, 0.55) 88%, black))');
 });
+
+test('the editor preview draws the boxes by the same rule', function () {
+    $js = file_get_contents(base_path('packages/bio/resources/views/editor/preview.blade.php'));
+
+    foreach ([BioThemes::boxes('#000000', false), BioThemes::boxes('#ffffff', false), BioThemes::boxes('#ffffff', true)] as $box) {
+        foreach ($box as $colour) {
+            expect($js)->toContain("'$colour'");
+        }
+    }
+    // A text block takes the page's text colour, as on the public page.
+    expect($js)->toContain('color: getEffectiveTitleColor(),')->not->toContain('color: isDarkTheme() ?');
+});

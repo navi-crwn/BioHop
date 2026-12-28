@@ -252,7 +252,7 @@
         .text-block-expand {
             font-size: 14px;
             font-weight: bold;
-            color: #64748b;
+            color: inherit;
             cursor: pointer;
         }
         .text-block-dots {
@@ -576,6 +576,7 @@
             padding: 12px 0;
             font-size: 18px;
             font-weight: 600;
+            text-align: center;
         }
         .header-block:hover {
             transform: none;
@@ -1037,7 +1038,7 @@
                         <div class="text-block-styled" x-data="{ expanded: false }" @click="expanded = !expanded" :style="{
                             background: boxColors().bg,
                             borderColor: boxColors().border,
-                            color: isDarkTheme() ? '#f1f5f9' : '#1e293b',
+                            color: getEffectiveTitleColor(),
                             '--text-block-bg': boxColors().bg
                         }">
                             <div class="text-block-header" :style="{

@@ -50,7 +50,9 @@ class ContentSecurityPolicyMiddleware
             // form-action applies to every redirect after a form post, so every HOP host is allowed.
             "form-action 'self' ".self::chainOrigins($hub),
             $embed ? "frame-ancestors 'self' ".self::hopOrigins($hub) : ($isPreviewRoute ? "frame-ancestors 'self'" : "frame-ancestors 'none'"),
-            'upgrade-insecure-requests',
+            // On a home network without https (http://192.168.1.20:8002) this would ask for every style and script over
+            // https, and the page would stay bare.
+            ...($request->isSecure() || str_starts_with(strtolower((string) config('app.url')), 'https://') ? ['upgrade-insecure-requests'] : []),
         ];
         $response->headers->set('Content-Security-Policy', implode('; ', $csp));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
