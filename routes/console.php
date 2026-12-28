@@ -11,3 +11,5 @@ Schedule::command('abuse:scan --full --purge')->dailyAt('04:10')->withoutOverlap
 Schedule::command('privacy:prune')->dailyAt('03:30')->withoutOverlapping(120);
 Schedule::command('bio:webhooks:retry')->everyMinute()->withoutOverlapping(10); // at most 50 deliveries of 5 seconds
 Schedule::command('abuse:feeds')->dailyAt('02:15')->withoutOverlapping(60); // hop/safety threat feeds
+// Only reports until bio.sweep_uploads is on. Before the full scan, after the pruning of old versions.
+Schedule::command('bio:uploads:sweep')->dailyAt('03:45')->withoutOverlapping(240);

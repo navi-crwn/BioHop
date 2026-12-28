@@ -3,7 +3,7 @@
 namespace Hop\Bio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\AbuseFlag;
+use App\Support\Moderation;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Support\BioRevisions;
 use Illuminate\Http\JsonResponse;
@@ -66,8 +66,8 @@ class BioManageController extends Controller
             if (! $block || $data['base_version'] !== $block->contentVersion()) {
                 return $conflict;
             }
-            if ($block->type === 'product' && $data['is_active'] && ! $block->is_active && AbuseFlag::locks('bio_link', $block->id)) {
-                return response()->json(['success' => false, 'message' => __('This block was disabled by moderation.')], 422);
+            if ($block->type === 'product' && $data['is_active'] && ! $block->is_active && $reason = Moderation::refusal($block, $page->user_id)) {
+                return response()->json(['success' => false, 'message' => $reason], 422);
             }
             // Only the figures this page owns are written, the rest of settings (currency, variants, ...) stays.
             $settings = $block->settings ?? [];

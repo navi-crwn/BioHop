@@ -21,6 +21,8 @@
         // Set for one request by the pages that create a page: the editor then opens with the "not on Google yet" notice.
         'rulesZone' => $bioPage->user?->timezone ?: config('app.timezone'), // what hours without a stored zone run in (BioLink::rulesTimezone)
         'indexingNotice' => (bool) session('bio_indexing_notice'),
+        // What a moderator switched off or marked, and why (App\Support\Moderation).
+        'moderation' => ['blocks' => (object) $moderation['blocks'], 'markText' => $moderation['mark'] === 'none' ? null : \Hop\Bio\Http\Controllers\BioPageController::markMessage($moderation['mark'])] + $moderation,
         // The editor's confirm dialogs (resources/js/dialogs.js): titles and messages in the member's language.
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
         'blockText' => ['audio' => [__('Audio clip'), __('Your own recording, up to :size MB', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])], 'music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
@@ -658,6 +660,7 @@
                                         <button type="button" class="btn btn-secondary text-xs py-1 px-2" x-show="(editingBlock.leads_count ?? 0) > 0" @click="deleteLeads($event)">Delete all</button>
                                     </span>
                                 </div>
+                                <p class="text-xs text-red-600 dark:text-red-400" x-show="(editingBlock.leads_count ?? 0) >= {{ \Hop\Bio\Http\Controllers\PublicBioController::MAX_LEADS_PER_FORM }}">{{ __('This form is full and takes no new entries. Download the entries, then delete them in the editor.') }}</p>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'rss'">
@@ -1166,9 +1169,10 @@
                             <div>
                                 <div class="text-sm font-medium editor-text">Active</div>
                                 <div class="text-xs editor-text-muted">Show this block on your page</div>
+                                <p x-show="heldReason(editingBlock)" x-cloak class="be-held" x-text="heldReason(editingBlock)"></p>
                             </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" x-model="editingBlock.is_active" aria-label="Show this block on your page">
+                            <label class="toggle-switch shrink-0" :class="{ 'is-locked': heldReason(editingBlock) }">
+                                <input type="checkbox" x-model="editingBlock.is_active" :disabled="!!heldReason(editingBlock)" aria-label="Show this block on your page">
                                 <span class="toggle-slider"></span>
                             </label>
                         </div>

@@ -2,6 +2,8 @@
 
 namespace Hop\Bio\Support;
 
+use App\Models\AbuseFlag;
+use App\Support\Moderation;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Models\BioRevision;
 use Illuminate\Support\Arr;
@@ -78,11 +80,17 @@ class BioRevisions
             $kept = [];
             foreach ($data['blocks'] ?? [] as $block) {
                 $attrs = array_diff_key(Arr::except($block, ['id']), $skip);
-                $link = isset($block['id']) ? $page->links()->find($block['id']) : null;
+                $id = (int) ($block['id'] ?? 0);
+                $link = $id ? $page->links()->find($id) : null;
+                // a block a moderator had removed does not come back
+                if (! $link && $id && AbuseFlag::where('subject_type', 'bio_link')->where('subject_id', $id)->where('action', AbuseFlag::ACTION_PURGED)->exists()) {
+                    continue;
+                }
                 if ($link) {
                     $link->update($attrs);
                 } else {
                     $link = $page->links()->create($attrs + ['click_count' => 0]);
+                    Moderation::inherit('bio_link', $id, $link);
                 }
                 $kept[] = $link->id;
             }

@@ -42,6 +42,21 @@
         </div>
     @endif
 
+    @if ($uploads)
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" role="status" data-uploads-note>
+            <p class="min-w-0 flex-1">
+                {{ __('Your pictures and files take up :used MB of the :total MB you can use.', ['used' => $uploads['used'], 'total' => $uploads['total']]) }}
+                @if ($uploads['full']) {{ __('You can upload again once there is room. The files you already have stay.') }} @endif
+            </p>
+            @if ($uploads['unused'] > 0)
+                <form method="POST" action="{{ route('bio.uploads.clean') }}">
+                    @csrf
+                    <button type="submit" class="btn-soft btn-sm" title="{{ __('Files on no page and in no saved version.') }}">{{ __('Remove unused files (:count, :size MB)', ['count' => $uploads['unused'], 'size' => $uploads['unusedMb']]) }}</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     @unless ($bioPages->isEmpty())
         <div class="mt-4 grid gap-3 md:grid-cols-3">
             <section class="glass-card flex flex-col justify-between gap-4 md:col-span-2">
@@ -125,7 +140,7 @@
                             <div class="min-w-0 flex-1 pt-9">
                                 <div class="flex items-center gap-1.5">
                                     <h2 class="truncate text-sm font-semibold text-ink">{{ $bioPage->title }}</h2>
-                                    @php $locked = in_array((int) $bioPage->id, $lockedIds ?? [], true); @endphp
+                                    @php $decided = $moderation[$bioPage->id] ?? ['page' => null, 'mark' => 'none', 'blocks' => []]; $locked = $decided['page'] !== null; @endphp
                                     @if ($locked)
                                         <span class="chip-red" data-locked-chip>{{ __('Disabled by a moderator') }}</span>
                                     @elseif (! $bioPage->is_published)
@@ -139,6 +154,13 @@
                                 @endif
                             </div>
                         </div>
+                        @if ($locked || $decided['mark'] !== 'none' || $decided['blocks'] !== [])
+                            <div class="glass-inset space-y-1 rounded-xl p-2.5 text-xs text-ink" data-moderation-note>
+                                @if ($locked)<p>{{ $decided['page'] }}</p>@endif
+                                @if ($decided['mark'] !== 'none')<p>{{ \Hop\Bio\Http\Controllers\BioPageController::markMessage($decided['mark']) }}</p>@endif
+                                @if ($decided['blocks'] !== [])<p>{{ trans_choice('A moderator switched off :count block on this page. Open the editor to see which one and why.|A moderator switched off :count blocks on this page. Open the editor to see which ones and why.', count($decided['blocks']), ['count' => count($decided['blocks'])]) }}</p>@endif
+                            </div>
+                        @endif
 
                         <dl class="grid grid-cols-4 gap-2 text-center">
                             <div class="glass-inset rounded-xl py-1.5"><dt class="text-[11px] text-muted">{{ __('Views') }}</dt><dd class="text-sm font-semibold tabular-nums text-ink">{{ number_format($bioPage->view_count) }}</dd></div>

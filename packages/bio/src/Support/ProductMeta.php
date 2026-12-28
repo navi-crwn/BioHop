@@ -67,7 +67,7 @@ class ProductMeta
     }
 
     /** Downloads the picture into our own storage (shrunk), so the page never hot-links a shop. Null when it cannot. */
-    public static function storeImage(string $imageUrl): ?string
+    public static function storeImage(string $imageUrl, int $userId): ?string
     {
         try {
             $img = SafeFetch::get($imageUrl, 5_000_000, 2.5, 'image/*');
@@ -77,7 +77,7 @@ class ProductMeta
             $tmp = tempnam(sys_get_temp_dir(), 'pm');
             file_put_contents($tmp, $img['body']);
 
-            return ImageOptimizer::store(new UploadedFile($tmp, 'product', $img['type'], null, true), 'bio-thumbnails', 480);
+            return UploadLedger::add($userId, ImageOptimizer::store(new UploadedFile($tmp, 'product', $img['type'], null, true), 'bio-thumbnails', 480), 'image');
         } catch (\Throwable) {
             return null;
         }

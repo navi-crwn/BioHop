@@ -113,7 +113,7 @@ class LinktreeImport
     }
 
     /** Downloads the profile picture onto the public disk; null when it is not from Linktree or too big. */
-    public static function storePicture(?string $url): ?string
+    public static function storePicture(?string $url, int $userId): ?string
     {
         if (! $url || ! self::picture($url)) {
             return null;
@@ -135,9 +135,9 @@ class LinktreeImport
         try {
             file_put_contents($file, $response['body']);
 
-            return ImageOptimizer::store(new UploadedFile($file, 'picture.'.$ext, $response['type'], test: true), 'avatars');
+            return UploadLedger::add($userId, ImageOptimizer::store(new UploadedFile($file, 'picture.'.$ext, $response['type'], test: true), 'avatars'), 'avatar');
         } catch (\Throwable) {
-            return null; // too many pixels: the page is imported without its picture
+            return null; // too many pixels, or no room left: the page is imported without its picture
         } finally {
             @unlink($file);
         }

@@ -2,8 +2,12 @@
 
 namespace Hop\Bio\Models;
 
+use App\Helpers\SocialUrlHelper;
+use App\Models\AbuseFlag;
 use App\Models\AbuseReport;
 use App\Models\User;
+use App\Support\Moderation;
+use Hop\Bio\Contracts\UrlSafety;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\SlugHold;
 use Hop\Bio\Support\SocialLinksCast;
@@ -34,6 +38,20 @@ class BioPage extends Model
 
     protected static function booted(): void
     {
+        // What a moderator decided stands, whichever way the save came: the page stays unpublished, and its content
+        // warning is never lower than the mark.
+        static::saving(function (BioPage $page) {
+            if (! $page->exists || Moderation::isActing()) {
+                return;
+            }
+            if ($page->is_published && $page->isDirty('is_published') && AbuseFlag::locks('bio_page', $page->id)) {
+                $page->is_published = false;
+            }
+            if ($page->isDirty(['content_warning', 'is_adult_content'])
+                && Moderation::isLower($page->isAdult() ? self::WARNING_ADULT : $page->content_warning, $mark = Moderation::markLevel($page->id))) {
+                $page->forceFill(['content_warning' => $mark, 'is_adult_content' => $mark === self::WARNING_ADULT]);
+            }
+        });
         static::updating(fn (BioPage $page) => $page->slugBeforeSave = $page->getOriginal('slug'));
         // Any change but the view counter (saved content, publish state, a touch after a block change) purges the copies
         // at the edge; a draft that stays a draft has none.
@@ -86,6 +104,25 @@ class BioPage extends Model
         }
 
         return $this->fab_type === 'custom' && preg_match('#^(https?://|mailto:|tel:)#i', $url) ? $url : null;
+    }
+
+    /**
+     * Every address this page itself can send a visitor to (its blocks have their own list, BioLink::destinations()), by
+     * the field that holds it. The checks on save, abuse:scan and App\Support\Moderation all read this list.
+     *
+     * @return array<string, string>
+     */
+    public function destinations(): array
+    {
+        $out = [];
+        foreach ((array) $this->social_links as $i => $social) {
+            // some platforms turn a bare "host.tld/path" handle into https://host.tld/path: the address the page links to counts
+            $value = trim((string) (($social['value'] ?? '') ?: ($social['url'] ?? '')));
+            $out["social_links.{$i}.value"] = $value === '' ? '' : SocialUrlHelper::buildUrl((string) ($social['platform'] ?? ''), $value);
+        }
+        $out += ['fab_url' => (string) $this->fabHref(), 'fallback_url' => trim((string) $this->fallback_url), 'footer_url' => trim((string) $this->footer_url)];
+
+        return array_filter($out, fn ($url) => $url !== '' && app(UrlSafety::class)->scheme($url) !== null);
     }
 
     public function headerLayout(): string

@@ -126,9 +126,10 @@
             <div>
                 <p class="font-medium text-slate-900 dark:text-white">Public Page</p>
                 <p class="text-sm editor-text-muted">Anyone with the link can view your page</p>
+                <p x-show="moderation.page" x-cloak class="be-held" x-text="moderation.page"></p>
             </div>
-            <label class="toggle-switch">
-                <input type="checkbox" x-model="bioPage.is_published" aria-label="Public page">
+            <label class="toggle-switch shrink-0" :class="{ 'is-locked': moderation.page }">
+                <input type="checkbox" x-model="bioPage.is_published" :disabled="!!moderation.page && !bioPage.is_published" aria-label="Public page">
                 <span class="toggle-slider"></span>
             </label>
         </div>
@@ -182,19 +183,20 @@
                         {{ __('Content warning') }}
                     </p>
                     <p class="text-sm editor-text-muted">{{ __('The creator has marked this page as containing sensitive material.') }}</p>
+                    <p x-show="moderation.markText" x-cloak class="be-held" x-text="moderation.markText"></p>
                 </div>
             </div>
             <div class="grid grid-cols-3 gap-2">
                 <label class="flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-xs font-medium"
-                       :class="(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'none' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30' : 'border-(--editor-border)'">
-                    <input type="radio" name="content_warning" value="none" 
+                       :class="[(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'none' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30' : 'border-(--editor-border)', moderation.mark !== 'none' ? 'opacity-50 cursor-not-allowed' : '']">
+                    <input type="radio" name="content_warning" value="none" :disabled="moderation.mark !== 'none'" 
                            :checked="(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'none'"
                            @change="bioPage.content_warning = 'none'; bioPage.is_adult_content = false" class="sr-only">
                     <span>{{ __('None') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer text-xs font-medium"
-                       :class="(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'sensitive' ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300' : 'border-(--editor-border)'">
-                    <input type="radio" name="content_warning" value="sensitive" 
+                       :class="[(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'sensitive' ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300' : 'border-(--editor-border)', moderation.mark === 'adult' ? 'opacity-50 cursor-not-allowed' : '']">
+                    <input type="radio" name="content_warning" value="sensitive" :disabled="moderation.mark === 'adult'" 
                            :checked="(bioPage.content_warning || (bioPage.is_adult_content ? 'adult' : 'none')) === 'sensitive'"
                            @change="bioPage.content_warning = 'sensitive'; bioPage.is_adult_content = false" class="sr-only">
                     <span>{{ __('Sensitive content') }}</span>

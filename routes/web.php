@@ -50,7 +50,7 @@ foreach (PageController::PAGES as $page) {
     Route::get('/'.$page, [PageController::class, 'show'])->defaults('page', $page)->middleware('hop.recheck')->name('pages.'.$page);
 }
 Route::get('/status', [PageController::class, 'status'])->middleware('hop.recheck')->name('pages.status');
-Route::get('/check-slug-public', [HomeController::class, 'checkSlug'])->middleware('throttle:60,1')->name('bio.check-slug.public');
+Route::get('/check-slug-public', [HomeController::class, 'checkSlug'])->middleware('throttle:60,1,check-slug')->name('bio.check-slug.public');
 // The hub launcher (hub.hel.ink/apps/biohop) and the other apps' HOP family links land here after
 // sign-in. Send people to BioHop's own dashboard; sending them back to the hub left them stuck there.
 Route::get('/dashboard', fn () => redirect()->route('bio.index'))->name('dashboard');
@@ -87,7 +87,7 @@ Route::middleware('hop.auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::get('/settings/export', [SettingsController::class, 'export'])->middleware('throttle:5,1,export')->name('settings.export');
     // "Hide · Shows again next week" on a reminder card (hop-ui.js posts the card's key here).
-    Route::post('/reminders/dismiss', [ReminderController::class, 'dismiss'])->middleware('throttle:30,1')->name('reminders.dismiss');
+    Route::post('/reminders/dismiss', [ReminderController::class, 'dismiss'])->middleware('throttle:30,1,reminders')->name('reminders.dismiss');
 
     // The admin pages moved to the HOP control center (Imperium), which works
     // through the signed /api/hop/* API. /admin/* sends admins there.

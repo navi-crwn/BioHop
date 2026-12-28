@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Bio\LinkHopShortlinks;
+use App\Console\Commands\SweepUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\VerifyHubRequest;
 use App\Models\AbuseFlag;
@@ -12,6 +13,7 @@ use App\Models\HopAudit;
 use App\Models\User;
 use App\Support\BioLimits;
 use App\Support\HopSignature;
+use App\Support\Moderation;
 use App\Support\Reminders;
 use Carbon\CarbonImmutable;
 use Hop\Auth\Http\Controllers\EventController;
@@ -20,6 +22,7 @@ use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
 use Hop\Bio\Support\BioUploads;
 use Hop\Bio\Support\SlugHold;
+use Hop\Bio\Support\UploadLedger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -318,10 +321,7 @@ class HopBioController extends Controller
                     $this->unpublishPage($p, 'Unpublished by an admin');
                     break;
                 case 'publish':
-                    $p->forceFill(['is_published' => true])->save();
-                    if (Schema::hasTable('abuse_flags')) {
-                        AbuseFlag::where('subject_type', 'bio_page')->where('subject_id', $p->id)->update(['status' => AbuseFlag::STATUS_DISMISSED]);
-                    }
+                    Moderation::lift($p);
                     break;
                 case 'delete':
                     $files = BioUploads::ofPage($p);
@@ -343,13 +343,13 @@ class HopBioController extends Controller
                     $p->forceFill(['custom_css' => null])->save();
                     break;
                 case 'mark_nsfw':
-                    $p->forceFill(['is_adult_content' => true, 'content_warning' => 'adult'])->save();
+                    Moderation::mark($p, 'adult');
                     break;
                 case 'unmark_nsfw':
-                    $p->forceFill(['is_adult_content' => false, 'content_warning' => 'none'])->save();
+                    Moderation::unmark($p, 'none');
                     break;
                 case 'mark_sensitive':
-                    $p->forceFill(['is_adult_content' => false, 'content_warning' => 'sensitive'])->save();
+                    Moderation::mark($p, 'sensitive');
                     break;
                 default:
                     return $this->fail('unknown_action', 'unpublish, publish, delete, transfer, clear_custom_css, mark_nsfw, unmark_nsfw or mark_sensitive', 422);
@@ -369,17 +369,15 @@ class HopBioController extends Controller
             }
             switch ($action) {
                 case 'disable':
-                    $b->forceFill(['is_active' => false])->save();
+                    Moderation::hold($b);
                     break;
                 case 'enable':
-                    $b->forceFill(['is_active' => true])->save();
-                    if (Schema::hasTable('abuse_flags')) {
-                        AbuseFlag::where('subject_type', 'bio_link')->where('subject_id', $b->id)->update(['status' => AbuseFlag::STATUS_DISMISSED]);
-                    }
+                    Moderation::lift($b);
                     break;
                 case 'delete':
                     $files = BioUploads::ofLink($b);
                     $b->delete();
+                    Moderation::dropFromVersions($b);
                     BioUploads::deleteUnused($files);
                     $this->recordAudit($audit + ['params' => ['title' => $b->title, 'url' => $b->url]]);
 
@@ -452,11 +450,16 @@ class HopBioController extends Controller
                 $f->update(['status' => AbuseFlag::STATUS_CONFIRMED]);
             } elseif (in_array($action, ['restore', 'dismiss', 'resolve'], true)) {
                 if ($action === 'restore') {
-                    match ($f->subject_type) {
-                        'bio_page' => BioPage::whereKey($f->subject_id)->update(['is_published' => true]),
-                        'bio_link' => BioLink::whereKey($f->subject_id)->update(['is_active' => true]),
+                    $subject = match ($f->subject_type) {
+                        'bio_page' => BioPage::find($f->subject_id),
+                        'bio_link' => BioLink::find($f->subject_id),
                         default => null,
                     };
+                    if ($subject && $f->action === AbuseFlag::ACTION_MARKED) {
+                        Moderation::unmark($subject);
+                    } elseif ($subject) {
+                        Moderation::lift($subject);
+                    }
                 }
                 $f->update(['status' => AbuseFlag::STATUS_DISMISSED]);
             } else {
@@ -575,13 +578,7 @@ class HopBioController extends Controller
     /** The same change as the page action "unpublish": hidden at once, and a confirmed finding keeps it out of search. */
     private function unpublishPage(BioPage $p, string $summary): void
     {
-        $p->forceFill(['is_published' => false])->save();
-        if (Schema::hasTable('abuse_flags')) {
-            AbuseFlag::firstOrCreate(
-                ['subject_type' => 'bio_page', 'subject_id' => $p->id, 'action' => AbuseFlag::ACTION_DISABLED, 'status' => AbuseFlag::STATUS_CONFIRMED],
-                ['user_id' => $p->user_id, 'score' => 100, 'signals' => [], 'summary' => $summary]
-            );
-        }
+        Moderation::unpublish($p, $summary);
     }
 
     private function ownerPageRefused(): JsonResponse
@@ -626,6 +623,24 @@ class HopBioController extends Controller
                 'value' => BioLimits::get('bio.allow_custom_css'),
                 'default' => BioLimits::default('bio.allow_custom_css'),
                 'description' => 'Izinkan CSS kustom pada halaman bio',
+                'restart_required' => false,
+                'readonly' => false,
+            ],
+            [
+                'key' => 'bio.upload_total_mb',
+                'type' => 'int',
+                'value' => BioLimits::get('bio.upload_total_mb'),
+                'default' => BioLimits::default('bio.upload_total_mb'),
+                'description' => 'Batas total berkas unggahan per akun dalam MB (0: tanpa batas). Berkas yang sudah ada tidak dihapus',
+                'restart_required' => false,
+                'readonly' => false,
+            ],
+            [
+                'key' => 'bio.sweep_uploads',
+                'type' => 'bool',
+                'value' => BioLimits::get('bio.sweep_uploads'),
+                'default' => BioLimits::default('bio.sweep_uploads'),
+                'description' => 'Hapus berkas unggahan yang tidak dipakai halaman mana pun, setiap hari. Mati: hanya dilaporkan. '.SweepUploads::lastReport(),
                 'restart_required' => false,
                 'readonly' => false,
             ],
@@ -770,6 +785,8 @@ class HopBioController extends Controller
             Reminders::forget($userId);
             SlugHold::releaseAccount($userId);
         }
+        // The hub deletes the pages first, so what this account uploaded is known only from the list of uploads.
+        array_push($files, ...UploadLedger::pathsOf($userId));
         BioUploads::deleteUnused(array_unique(array_filter($files)));
 
         return ['bio_pages' => $count];

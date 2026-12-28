@@ -136,6 +136,7 @@ class BioUploads
         $path = preg_replace('#^/?storage/#', '', trim((string) $path));
         if (preg_match(self::PATH, $path) && ! self::isUsed($path)) {
             Storage::disk('public')->delete($path);
+            UploadLedger::forget($path);
         }
     }
 }

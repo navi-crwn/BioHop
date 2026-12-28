@@ -8,6 +8,7 @@ use App\Http\Middleware\NoStoreWhenSignedIn;
 use App\Http\Middleware\OptionalSession;
 use App\Http\Middleware\RequireHopAdminClient;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleByNetwork;
 use App\Http\Middleware\VerifyHopSignature;
 use App\Http\Middleware\VerifyHubRequest;
 use Illuminate\Foundation\Application;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'hop.signed' => VerifyHopSignature::class,
             'hop.admin_client' => RequireHopAdminClient::class,
             'hub.signed' => VerifyHubRequest::class,
+            'throttle' => ThrottleByNetwork::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
