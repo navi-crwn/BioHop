@@ -81,7 +81,7 @@
         } elseif (($bioPage->background_type === 'solid' || $bioPage->background_type === 'color') && $bioPage->background_value) {
             $bgStyle = "background: {$bioPage->background_value};";
         } else {
-            $bgStyle = "background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);";
+            $bgStyle = 'background: '.\Hop\Bio\Support\BioThemes::plain()['background'].';';
         }
         if ($hasTheme && $themeData) {
             $titleColor = $themeData['text'];
@@ -144,12 +144,13 @@
         $blockBg = $linkBgColor;
         $blockBorder = $isDarkTheme ? 'rgba(71, 85, 105, 0.3)' : 'rgba(0, 0, 0, 0.05)';
         $socialBg = $isDarkTheme ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)';
-        $contentBlockBg = $isDarkTheme ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.7)';
-        $contentBlockBorder = $isDarkTheme ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)';
-        $contentBlockHeaderBg = $isDarkTheme ? 'rgba(255, 255, 255, 0.05)' : 'rgba(241, 245, 249, 0.5)';
+        $halo = $hasTheme ? ($themeData['halo'] ?? null) : null;
+        $boxes = \Hop\Bio\Support\BioThemes::boxes($titleColor, $isDarkTheme, $halo ? $linkBgColor : null);
+        $contentBlockBg = $boxes['bg'];
+        $contentBlockBorder = $boxes['border'];
+        $contentBlockHeaderBg = $boxes['header'];
         $contentBlockText = $titleColor;
-        $contentBlockMuted = $bioColor;
-        $countdownBg = "linear-gradient(135deg, {$linkBgColor}, {$linkBgColor}cc)";
+        $countdownBg = \Hop\Bio\Support\BioThemes::countdown($linkBgColor, $linkTextColor);
         $countdownText = $linkTextColor;
         $layout = $bioPage->layout ?? 'centered';
         $containerAlign = match($layout) {
@@ -171,35 +172,7 @@
         $coverSrc = bio_media_url($bioPage->cover_image);
         $avatarRadius = in_array($bioPage->avatar_shape, ['rounded', 'rounded-sm'], true) ? '16px' : ($bioPage->avatar_shape === 'square' ? '0' : '50%');
         $showHeaderBg = !$hasTheme && $layout === 'wide' && $headerBgColor;
-        $isLightColor = function($color) {
-            if (!$color) return false;
-            $r = $g = $b = 0;
-            if (preg_match('/rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/', $color, $matches)) {
-                $r = (int)$matches[1];
-                $g = (int)$matches[2];
-                $b = (int)$matches[3];
-            }
-            elseif (preg_match('/^#?([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/', $color)) {
-                $hex = ltrim($color, '#');
-                if (strlen($hex) === 3) {
-                    $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
-                }
-                $r = hexdec(substr($hex, 0, 2));
-                $g = hexdec(substr($hex, 2, 2));
-                $b = hexdec(substr($hex, 4, 2));
-            }
-            elseif (strtolower($color) === 'white' || strtolower($color) === '#fff' || strtolower($color) === '#ffffff') {
-                return true;
-            }
-            elseif (strtolower($color) === 'black' || strtolower($color) === '#000' || strtolower($color) === '#000000') {
-                return false;
-            }
-            else {
-                return true;
-            }
-            $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
-            return $luminance > 0.5;
-        };
+        $isLightColor = fn ($color) => \Hop\Bio\Support\BioThemes::isLight($color);
         $isInternalUrl = function($url) {
             if (!$url) return false;
             $internalDomains = [
@@ -286,11 +259,16 @@
         /* Same colour as the page's own text, so it reads on any theme or wallpaper. */
         .powered-link {
             color: {{ $bioColor }};
-            opacity: .8;
         }
         .powered-link:hover {
-            opacity: 1;
+            text-decoration: underline;
         }
+        @if($halo)
+        /* No single colour can be read on all of this gradient: a soft shadow carries the letters that stand on it. */
+        .bio-title, .bio-bio, .header-block, .bio-collection-title, .bio-tab[aria-selected="false"], .image-block-wrapper > p, .bio-footer-note, .powered-link {
+            text-shadow: 0 0 2px {{ $halo }}, 0 0 3px {{ $halo }}, 0 0 8px {{ $halo }};
+        }
+        @endif
         /* Header layouts: classic (small avatar), hero (picture fills the top), banner (cover strip), cutout (big fading picture).
            The hero names its width: with width auto, aspect-ratio and max-height made the browser narrow it to 4/5 of the
            height cap and set it against the left edge. */
@@ -335,8 +313,8 @@
         }
         /* Links · Shop tabs and the product grid */
         .bio-tabs { display: flex; gap: 8px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--tab-text, #111) 10%, transparent); }
-        .bio-tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; text-decoration: none; color: inherit; opacity: .75; transition: background .2s, opacity .2s; }
-        .bio-tab[aria-selected="true"] { background: var(--tab-bg); color: var(--tab-text); opacity: 1; }
+        .bio-tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; text-decoration: none; color: inherit; transition: background .2s; }
+        .bio-tab[aria-selected="true"] { background: var(--tab-bg); color: var(--tab-text); }
         .bio-tab-count { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); }
         .bio-shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .bio-product { display: flex; flex-direction: column; border-radius: var(--button-radius, 16px); overflow: hidden; background: var(--pbg); color: var(--ptext); text-decoration: none; transition: transform .2s, box-shadow .2s; }
@@ -350,10 +328,10 @@
         .is-sold-out .bio-product-pic img { filter: grayscale(1); opacity: .7; }
         .bio-product-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
         .bio-product-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
-        .bio-product-desc { font-size: 12px; opacity: .8; }
+        .bio-product-desc { font-size: 12px; }
         .bio-product-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
         .bio-product-price { font-style: normal; font-weight: 700; font-size: 14px; }
-        .bio-product-cta { font-style: normal; font-size: 12px; opacity: .85; }
+        .bio-product-cta { font-style: normal; font-size: 12px; }
         .bio-form-input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.4); background: rgba(255,255,255,.85); color: #0f172a; font-size: 14px; }
         .bio-form-btn { padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; background: rgba(15,23,42,.92); color: #fff; border: 1px solid rgba(255,255,255,.35); }
         .bio-form-btn:focus-visible, .bio-form-input:focus-visible { outline: 3px solid #818cf8; outline-offset: 2px; }
@@ -384,12 +362,12 @@
         .bio-slide figcaption { position: absolute; inset: auto 0 0 0; padding: 18px 12px 8px; font-size: 12px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
         .bio-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(34,197,94,.16); color: inherit; border: 1px solid rgba(34,197,94,.45); }
         .bio-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25); }
-        .bio-fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #fff; background: #16a34a; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); text-decoration: none; }
+        .bio-fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #fff; background: #15803d; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); text-decoration: none; }
         .bio-fab.custom { background: #4f46e5; }
         .bio-fab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         @media (prefers-reduced-motion: no-preference) { .bio-fab { transition: transform .2s; } .bio-fab:hover { transform: translateY(-2px); } }
-        .bio-product-was { font-weight: 500; opacity: .6; margin-right: 4px; }
-        .bio-product-low { font-size: 11px; font-weight: 600; color: #d97706; }
+        .bio-product-was { font-weight: 500; margin-right: 4px; }
+        .bio-product-low { font-size: 11px; font-weight: 700; }
         .bio-variants { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
         .bio-variant { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ptext) 35%, transparent); color: inherit; text-decoration: none; }
         a.bio-variant:hover { background: color-mix(in srgb, var(--ptext) 12%, transparent); }
@@ -397,7 +375,7 @@
         @media (max-width: 360px) { .bio-shop { grid-template-columns: minmax(0, 1fr); } }
         /* a collection: a titled group of blocks, stacked or as a grid */
         .bio-collection { display: block; margin-block: 6px; }
-        .bio-collection-title { margin: 14px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; text-align: center; }
+        .bio-collection-title { margin: 14px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-align: center; }
         .bio-shop .bio-collection-title { grid-column: 1 / -1; margin-top: 8px; }
         .bio-collection-body { display: grid; gap: 12px; }
         .layout-grid .bio-collection-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -608,7 +586,7 @@
         .text-block-expand {
             font-size: 16px;
             font-weight: bold;
-            color: {{ $contentBlockMuted }};
+            color: inherit;
             cursor: pointer;
         }
         .text-block-dots {
@@ -1070,15 +1048,15 @@
                         @elseif(in_array($link->type, ['video', 'youtube', 'music', 'spotify', 'soundcloud'], true) && $link->embed_url)
                             @include('bio::partials.embed', ['link' => $link])
                         @elseif($link->type === 'vcard')
-                            <div class="w-full rounded-2xl p-5 text-center" style="background: rgba(0,0,0,0.05);">
-                                <div class="w-20 h-20 mx-auto mb-3 rounded-full flex items-center justify-center" style="background: var(--button-bg, #6366f1);">
-                                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="w-full rounded-2xl p-5 text-center" style="background: {{ $boxes['soft'] }};">
+                                <div class="w-20 h-20 mx-auto mb-3 rounded-full flex items-center justify-center" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
+                                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                     </svg>
                                 </div>
                                 <div class="text-lg font-bold mb-1" style="color: inherit;">{{ $link->vcard_name }}</div>
                                 @if($link->vcard_company)
-                                    <div class="text-sm opacity-70 mb-3" style="color: inherit;">{{ $link->vcard_company }}</div>
+                                    <div class="text-sm mb-3" style="color: inherit;">{{ $link->vcard_company }}</div>
                                 @endif
                                 <div class="space-y-1 mb-4 text-sm" style="color: inherit;">
                                     @if($link->vcard_phone)
@@ -1096,13 +1074,13 @@
                                 </div>
                                 <button type="button" data-call="downloadVCard" data-args="{{ json_encode([$link->vcard_name, $link->vcard_phone, $link->vcard_email, $link->vcard_company]) }}" 
                                         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all"
-                                        style="background: var(--button-bg, #6366f1); color: var(--button-text, #fff);">
+                                        style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                     {{ __('Save contact') }}
                                 </button>
                             </div>
                         @elseif($link->type === 'html')
-                            <div class="w-full rounded-xl p-4" style="background: rgba(0,0,0,0.05);">
+                            <div class="w-full rounded-xl p-4" style="background: {{ $boxes['soft'] }};">
                                 @if($link->title)
                                     <div class="mb-3 text-sm font-semibold" style="color: inherit;">{{ $link->title }}</div>
                                 @endif
@@ -1115,26 +1093,26 @@
                             </div>
                         @elseif($link->type === 'countdown' && $link->countdown_date)
                             <div class="countdown-block w-full rounded-2xl p-4 text-center overflow-hidden" style="background: {{ $countdownBg }}; color: {{ $countdownText }};">
-                                <div class="text-sm font-medium mb-3 opacity-90">{{ $link->countdown_label ?? __('Countdown') }}</div>
+                                <div class="text-sm font-medium mb-3">{{ $link->countdown_label ?? __('Countdown') }}</div>
                                 <div class="countdown-timer flex justify-center items-center gap-1 sm:gap-2 flex-wrap" data-target="{{ $link->countdown_date->copy()->utc()->toIso8601ZuluString() }}">
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-days text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Days') }}</span>
+                                        <span class="text-[10px] sm:text-xs uppercase mt-0.5">{{ __('Days') }}</span>
                                     </div>
-                                    <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
+                                    <span class="text-lg sm:text-xl font-bold">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-hours text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Hours') }}</span>
+                                        <span class="text-[10px] sm:text-xs uppercase mt-0.5">{{ __('Hours') }}</span>
                                     </div>
-                                    <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
+                                    <span class="text-lg sm:text-xl font-bold">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-minutes text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Minutes') }}</span>
+                                        <span class="text-[10px] sm:text-xs uppercase mt-0.5">{{ __('Minutes') }}</span>
                                     </div>
-                                    <span class="text-lg sm:text-xl font-bold opacity-60">:</span>
+                                    <span class="text-lg sm:text-xl font-bold">:</span>
                                     <div class="countdown-unit flex flex-col items-center min-w-[40px] sm:min-w-[50px]">
                                         <span class="countdown-seconds text-xl sm:text-2xl font-bold">00</span>
-                                        <span class="text-[10px] sm:text-xs uppercase opacity-80 mt-0.5">{{ __('Seconds') }}</span>
+                                        <span class="text-[10px] sm:text-xs uppercase mt-0.5">{{ __('Seconds') }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -1149,14 +1127,14 @@
                                 <pre class="p-4 text-sm font-mono text-slate-200 overflow-x-auto" style="margin: 0;"><code>{{ $link->html_content }}</code></pre>
                             </div>
                         @elseif($link->type === 'map' && $link->map_address)
-                            <div class="w-full rounded-xl overflow-hidden p-3" style="background: rgba(0,0,0,0.05);">
+                            <div class="w-full rounded-xl overflow-hidden p-3" style="background: {{ $boxes['soft'] }};">
                                 @if($link->title)
                                     <div class="mb-2 text-sm font-semibold" style="color: inherit;">{{ $link->title }}</div>
                                 @endif
                                 <div class="rounded-lg overflow-hidden mb-2">
                                     @include('bio::partials.facade', ['src' => "https://maps.google.com/maps?q=".urlencode($link->map_address)."&z=".($link->map_zoom ?? 15)."&output=embed", 'href' => 'https://www.google.com/maps/search/?api=1&query='.urlencode($link->map_address), 'title' => $link->title ?: __('Map'), 'kind' => 'map', 'height' => 200, 'sandbox' => null])
                                 </div>
-                                <div class="text-xs text-center opacity-80" style="color: inherit;">{{ $link->map_address }}</div>
+                                <div class="text-xs text-center" style="color: inherit;">{{ $link->map_address }}</div>
                             </div>
                         @elseif($link->type === 'form')
                             @php
@@ -1174,7 +1152,7 @@
                                         @if(isset($ff['name']))<input type="text" name="name" value="{{ old('name') }}" required maxlength="100" autocomplete="name" placeholder="{{ __('Your name') }}" aria-label="{{ __('Your name') }}" class="bio-form-input">@endif
                                         @if(isset($ff['email']))<input type="email" name="email" value="{{ old('email') }}" required maxlength="150" autocomplete="email" placeholder="{{ __('Your e-mail') }}" aria-label="{{ __('Your e-mail') }}" class="bio-form-input">@endif
                                         @if(isset($ff['phone']))<input type="tel" name="phone" value="{{ old('phone') }}" required maxlength="30" autocomplete="tel" placeholder="{{ __('Your WhatsApp number') }}" aria-label="{{ __('Your WhatsApp number') }}" class="bio-form-input">@endif
-                                        <label class="flex items-start gap-2 text-xs opacity-90"><input type="checkbox" name="consent" value="1" required class="mt-0.5"><span>{{ $consentText }}</span></label>
+                                        <label class="flex items-start gap-2 text-xs"><input type="checkbox" name="consent" value="1" required class="mt-0.5"><span>{{ $consentText }}</span></label>
                                         <x-turnstile />
                                         @foreach($errs->all() as $e)<p class="text-xs font-semibold" role="alert">{{ $e }}</p>@endforeach
                                         <button type="submit" class="bio-form-btn"><span x-show="!waiting">{{ trim((string) ($link->settings['button'] ?? '')) ?: __('Send') }}</span><span x-cloak x-show="waiting">{{ __('Checking…') }}</span></button>
@@ -1203,7 +1181,7 @@
                                             <li class="bio-poll-res {{ $pRes['voted'] === $i ? 'is-mine' : '' }}"><span class="bio-poll-bar" style="width: {{ $pc }}%"></span><span class="bio-poll-row"><span>{{ $opt }}@if($pRes['voted'] === $i) ✓@endif</span><span class="tabular-nums">{{ $pc }}%</span></span></li>
                                         @endforeach
                                     </ul>
-                                    <p class="mt-2 text-[11px] opacity-70">{{ trans_choice(':count vote|:count votes', $pRes['total'], ['count' => $pRes['total']]) }}</p>
+                                    <p class="mt-2 text-[11px]">{{ trans_choice(':count vote|:count votes', $pRes['total'], ['count' => $pRes['total']]) }}</p>
                                 @endif
                             </div>
                         @elseif($link->type === 'rss')
@@ -1213,7 +1191,7 @@
                                 @if($link->title)<div class="mb-1 px-1 text-sm font-semibold">{{ $link->title }}</div>@endif
                                 <ul class="grid gap-0.5">
                                     @foreach($feed as $item)
-                                        <li><a href="{{ $item['url'] }}" target="_blank" rel="nofollow noopener" class="flex items-baseline justify-between gap-3 rounded-lg px-1 py-1.5 text-sm hover:bg-black/5"><span>{{ $item['title'] }}</span>@if($item['date'])<time class="shrink-0 text-[11px] opacity-70" datetime="{{ $item['date'] }}">{{ \Illuminate\Support\Carbon::parse($item['date'])->isoFormat('D MMM') }}</time>@endif</a></li>
+                                        <li><a href="{{ $item['url'] }}" target="_blank" rel="nofollow noopener" class="flex items-baseline justify-between gap-3 rounded-lg px-1 py-1.5 text-sm hover:bg-black/5"><span>{{ $item['title'] }}</span>@if($item['date'])<time class="shrink-0 text-[11px]" datetime="{{ $item['date'] }}">{{ \Illuminate\Support\Carbon::parse($item['date'])->isoFormat('D MMM') }}</time>@endif</a></li>
                                     @endforeach
                                 </ul>
                             </div>
@@ -1243,14 +1221,14 @@
                                     <div data-pay-canvas role="img" aria-label="{{ __('QR code for this payment') }}"></div>
                                     <figcaption class="mt-1 text-xs font-semibold" data-pay-amount-text></figcaption>
                                 </figure>
-                                <p class="mt-3 text-xs opacity-75">{{ __('Your own bank or wallet app shows who you are paying: check the name before you confirm. BioHop does not process payments.') }}</p>
+                                <p class="mt-3 text-xs">{{ __('Your own bank or wallet app shows who you are paying: check the name before you confirm. BioHop does not process payments.') }}</p>
                             </section>
                         @elseif($link->type === 'goal')
                             @php $pct = $link->goalPercent(); $fmt = fn ($n) => $link->goalAmount($n); @endphp
                             <div class="bio-goal w-full rounded-2xl p-4" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
                                 <div class="flex items-baseline justify-between gap-2 text-sm font-semibold"><span>{{ $link->title }}</span><span class="tabular-nums">{{ $pct }}%</span></div>
                                 <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full" style="background: rgba(127,127,127,.25)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="{{ $link->title }}"><div class="h-full rounded-full" style="width: {{ $pct }}%; background: currentColor; opacity: .85"></div></div>
-                                <div class="mt-1.5 flex justify-between text-xs opacity-80"><span>{{ __(':current of :target', ['current' => $fmt($link->settings['current'] ?? 0), 'target' => $fmt($link->settings['target'] ?? 0)]) }}</span></div>
+                                <div class="mt-1.5 flex justify-between text-xs"><span>{{ __(':current of :target', ['current' => $fmt($link->settings['current'] ?? 0), 'target' => $fmt($link->settings['target'] ?? 0)]) }}</span></div>
                                 @if($link->url && preg_match('#^https?://#i', $link->url))<a href="{{ $clickHref($link->public_id) }}" target="_blank" rel="nofollow noopener" class="mt-2 inline-block text-xs font-semibold underline">{{ $link->description ?: __('Support') }} ↗</a>@endif
                             </div>
                         @elseif($link->type === 'audio' && $link->content)
@@ -1260,7 +1238,7 @@
                             </div>
                         @elseif($link->type === 'pdf' && $link->content)
                             <a href="{{ bio_media_url($link->content) }}" target="_blank" rel="noopener" class="bio-pdf link-block" style="background: {{ $blockBg }}; color: {{ $linkTextColor }};">
-                                <span class="block-title">📄 {{ $link->title ?: __('Document') }} <small class="opacity-70">PDF</small></span>
+                                <span class="block-title">📄 {{ $link->title ?: __('Document') }} <small>PDF</small></span>
                             </a>
                         @elseif($link->type === 'carousel' && $link->carouselImages())
                             <div class="bio-carousel w-full" role="region" aria-roledescription="{{ __('Picture carousel') }}" aria-label="{{ $link->title ?: __('Pictures') }}" tabindex="0">
@@ -1269,23 +1247,23 @@
                                 @endforeach
                             </div>
                         @elseif($link->type === 'faq' && ($faqItems = $link->faqItems()))
-                            <div class="w-full rounded-xl p-4" style="background: rgba(0,0,0,0.05);">
+                            <div class="w-full rounded-xl p-4" style="background: {{ $boxes['soft'] }};">
                                 @if($link->title)
                                     <div class="mb-3 text-sm font-semibold" style="color: inherit;">{{ $link->title }}</div>
                                 @endif
                                 <div class="space-y-2" x-data="{ openFaq: null }">
                                     @foreach($faqItems as $idx => $faqItem)
-                                        <div class="rounded-lg overflow-hidden" style="background: rgba(255,255,255,0.5);">
+                                        <div class="rounded-lg overflow-hidden" style="background: {{ $boxes['item'] }};">
                                             <button type="button" @click="openFaq = openFaq === {{ $idx }} ? null : {{ $idx }}"
                                                     class="w-full flex justify-between items-center gap-3 px-4 py-3 text-sm font-medium text-left"
-                                                    :class="{ 'bg-indigo-50': openFaq === {{ $idx }} }"
+                                                    :style="{ background: openFaq === {{ $idx }} ? '{{ $boxes['open'] }}' : '' }"
                                                     :aria-expanded="openFaq === {{ $idx }} ? 'true' : 'false'"
                                                     aria-controls="faq-{{ $link->id }}-{{ $idx }}"
                                                     style="color: inherit;">
                                                 <span>{{ $faqItem['question'] }}</span>
                                                 <svg class="w-4 h-4 shrink-0 transition-transform" :class="{ 'rotate-180': openFaq === {{ $idx }} }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                                             </button>
-                                            <div id="faq-{{ $link->id }}-{{ $idx }}" x-show="openFaq === {{ $idx }}" x-collapse class="px-4 pb-3 text-sm opacity-80 whitespace-pre-line" style="color: inherit;">
+                                            <div id="faq-{{ $link->id }}-{{ $idx }}" x-show="openFaq === {{ $idx }}" x-collapse class="px-4 pb-3 text-sm whitespace-pre-line" style="color: inherit;">
                                                 {{ $faqItem['answer'] }}
                                             </div>
                                         </div>
@@ -1294,7 +1272,7 @@
                             </div>
                         @endif
                     @empty
-                        <p class="py-8 text-center text-sm opacity-60">{{ __('No links yet') }}</p>
+                        <p class="py-8 text-center text-sm">{{ __('No links yet') }}</p>
                     @endforelse
                     @if($openCollection)</div></section>@endif
                 </div>
@@ -1327,7 +1305,7 @@
                     </div>
                 @endif
                 @if(trim((string) $bioPage->footer_note) !== '')
-                <p class="bio-footer-note mt-8 text-center text-xs" style="color: {{ $bioColor }}; opacity: .85">
+                <p class="bio-footer-note mt-8 text-center text-xs" style="color: {{ $bioColor }}">
                     @if($bioPage->footer_url)<a href="{{ \Hop\Safety\SafeContent::url($bioPage->footer_url) }}" target="_blank" rel="nofollow noopener" class="underline">{{ $bioPage->footer_note }}</a>@else{{ $bioPage->footer_note }}@endif
                 </p>
                 @endif

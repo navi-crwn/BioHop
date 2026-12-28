@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "没有网络连接。请检查网络后重试。",
     "The block was closed before the upload was done. Open it and upload the file again.": "上传完成前区块已关闭。请打开区块并重新上传文件。",
     "This block no longer exists. It was deleted.": "此区块已不存在，它已被删除。",
-    "This page no longer exists. It was deleted.": "此页面已不存在，它已被删除。"
+    "This page no longer exists. It was deleted.": "此页面已不存在，它已被删除。",
+    "One account for every HOP app.": "一个账号，适用所有 HOP 应用。",
+    "Short links, QR codes and click analytics.": "短链接、二维码和点击统计。",
+    "Image hosting with albums and direct links.": "带相册和直链的图片托管。",
+    "Encrypted notes you share with a link.": "通过链接分享的加密笔记。",
+    "Convert files in your browser; nothing is uploaded.": "在浏览器中转换文件，不上传任何内容。",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "生成付款二维码并分摊账单；所有数据都不会离开你的浏览器。",
+    "Remove the profile picture": "移除头像"
 }

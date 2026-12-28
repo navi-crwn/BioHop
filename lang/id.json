@@ -1703,5 +1703,12 @@
     "No connection. Check your internet connection and try again.": "Tidak ada koneksi. Periksa koneksi internetmu, lalu coba lagi.",
     "The block was closed before the upload was done. Open it and upload the file again.": "Blok ditutup sebelum unggahan selesai. Buka bloknya dan unggah file itu lagi.",
     "This block no longer exists. It was deleted.": "Blok ini sudah tidak ada. Bloknya telah dihapus.",
-    "This page no longer exists. It was deleted.": "Halaman ini sudah tidak ada. Halamannya telah dihapus."
+    "This page no longer exists. It was deleted.": "Halaman ini sudah tidak ada. Halamannya telah dihapus.",
+    "One account for every HOP app.": "Satu akun untuk semua aplikasi HOP.",
+    "Short links, QR codes and click analytics.": "Link pendek, kode QR, dan analitik klik.",
+    "Image hosting with albums and direct links.": "Hosting gambar dengan album dan link langsung.",
+    "Encrypted notes you share with a link.": "Catatan terenkripsi yang kamu bagikan lewat link.",
+    "Convert files in your browser; nothing is uploaded.": "Konversi file di browsermu; tidak ada yang diunggah.",
+    "Make a payment QR and split a bill; nothing leaves your browser.": "Buat QR pembayaran dan bagi tagihan; tidak ada yang keluar dari browsermu.",
+    "Remove the profile picture": "Hapus foto profil"
 }

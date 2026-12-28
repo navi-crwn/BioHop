@@ -38,13 +38,34 @@ test('the last step offers themes and shapes, and optional steps have Skip', fun
         ->toContain("sessionStorage.getItem('bio-wizard')");
 });
 
+function wizardConfig(string $html): array
+{
+    preg_match('#<script type="application/json" id="bio-wizard-config">(.*?)</script>#s', $html, $m);
+
+    return json_decode($m[1], true);
+}
+
 test('the phone preview writes the name in the theme\'s text colour, not its button colour', function () {
     $html = $this->actingAs(User::factory()->create())->get('/bio/create')->assertOk()->getContent();
-    preg_match('#<script type="application/json" id="bio-wizard-config">(.*?)</script>#s', $html, $m);
-    $themes = json_decode($m[1], true)['themes'];
+    $themes = wizardConfig($html)['themes'];
 
-    // Ocean's buttons are 20% white: as text on its light gradient the name could hardly be read.
-    expect($themes['ocean']['text'])->toBe('#ffffff')->and($themes['ocean']['link_bg'])->toContain('0.2');
-    expect($html)->toContain('titleText() { return this.theme ? (this.themes[this.theme].text || this.button())')
+    // Ocean's buttons are translucent: as text on its gradient the name could hardly be read.
+    expect($themes['ocean']['text'])->toBe('#ffffff')->and($themes['ocean']['link_bg'])->toStartWith('rgba(');
+    expect($html)->toContain('titleText() { return this.look().text || this.button(); }')
         ->toContain('color: var(--t, var(--b));');
+});
+
+test('the goal picks the starting look, in the preview and on the finished page', function () {
+    $this->actingAs(User::factory()->create());
+    $html = $this->get('/bio/create')->assertOk()->getContent();
+    $looks = wizardConfig($html)['looks'];
+
+    // Choosing a goal lets go of the first colours; without that they were always sent and the goal did nothing.
+    expect($html)->toContain('this.goal = id; this.palette = null; this.theme = null;')->toContain('@click="pickGoal(g.id)"');
+    foreach (['creator' => 'galaxy', 'business' => 'minimal-light', 'personal' => 'sunset'] as $goal => $theme) {
+        expect($looks[$goal]['background'])->toBe(config("bio-themes.presets.$theme.background"));
+        $this->postJson('/bio/wizard', ['slug' => 'toko-'.$goal, 'title' => 'T', 'goal' => $goal])->assertOk();
+        expect(BioPage::where('slug', 'toko-'.$goal)->sole()->theme)->toBe($theme);
+    }
+    expect($looks['none']['link_bg'])->toBe(config('bio-themes.defaults.link_bg'));
 });

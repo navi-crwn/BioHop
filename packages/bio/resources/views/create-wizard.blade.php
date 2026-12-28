@@ -28,7 +28,7 @@
                     <p class="bw-lead">{{ __('This picks a starting look. Everything can be changed.') }}</p>
                     <div class="bw-cards">
                         <template x-for="g in goals" :key="g.id">
-                            <button type="button" class="bw-card" :class="{ on: goal === g.id }" @click="goal = g.id" :aria-pressed="String(goal === g.id)">
+                            <button type="button" class="bw-card" :class="{ on: goal === g.id }" @click="pickGoal(g.id)" :aria-pressed="String(goal === g.id)">
                                 <span class="bw-card-art" :style="'background:' + g.color"></span>
                                 <b x-text="g.title"></b><small x-text="g.text"></small>
                             </button>
@@ -127,7 +127,7 @@
         </div>
         @endif
     </div>
-    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
+    <script type="application/json" id="bio-wizard-config">{!! json_encode(['platforms' => $platforms, 'palettes' => $palettes, 'themes' => $themes ?? [], 'looks' => $looks ?? [], 'checkUrl' => route('bio.check-slug'), 'submitUrl' => route('bio.wizard'), 'hosts' => $hosts, 'maxSocials' => \Hop\Bio\Models\BioPage::SOCIAL_MAX, 'goals' => [
         ['id' => 'creator', 'title' => __('Creator'), 'text' => __('Grow a following and share what you make.'), 'color' => 'linear-gradient(135deg,#d9f99d,#d946ef)'],
         ['id' => 'business', 'title' => __('Business'), 'text' => __('Reach customers and sell.'), 'color' => 'linear-gradient(135deg,#4c1d95,#c4b5fd)'],
         ['id' => 'personal', 'title' => __('Personal'), 'text' => __('Share links with friends.'), 'color' => 'linear-gradient(135deg,#fb7185,#1d4ed8)'],
@@ -154,7 +154,7 @@
             },
             // Skip leaves an optional step empty, so nothing typed there by mistake is kept.
             skip() {
-                if (this.step === 2) this.goal = null;
+                if (this.step === 2) { if (this.goal && this.palette === null && !this.theme) this.palette = 0; this.goal = null; }
                 if (this.step === 3) this.picked = {};
                 if (this.step === 4) this.links = ['', '', ''];
                 this.step++;
@@ -187,12 +187,20 @@
                 if (this.step === 5) return this.title.trim().length > 0;
                 return true;
             },
-            wallpaper() { return this.theme ? this.themes[this.theme].background : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][0]); },
-            button() { return this.theme ? this.themes[this.theme].link_bg : (this.palette === null ? '#ffffff' : this.palettes[this.palette][1]); },
-            buttonText() { return this.theme ? this.themes[this.theme].link_text : (this.palette === null ? '#1e1b4b' : this.palettes[this.palette][2]); },
+            // The goal picks the starting look: the first colours give way to its theme until something else is chosen.
+            pickGoal(id) { if (this.goal !== id) { this.goal = id; this.palette = null; this.theme = null; } },
+            look() {
+                if (this.theme) return this.themes[this.theme];
+                if (this.palette === null) return C.looks[this.goal] || C.looks.none;
+                const [background, link_bg, link_text] = this.palettes[this.palette];
+                return { background, link_bg, link_text, text: link_bg, bio: link_bg };
+            },
+            wallpaper() { return this.look().background; },
+            button() { return this.look().link_bg; },
+            buttonText() { return this.look().link_text; },
             // A theme's own text colours, as on the finished page: its translucent button colour is unreadable as text.
-            titleText() { return this.theme ? (this.themes[this.theme].text || this.button()) : this.button(); },
-            bioText() { return this.theme ? (this.themes[this.theme].bio || this.titleText()) : this.button(); },
+            titleText() { return this.look().text || this.button(); },
+            bioText() { return this.look().bio || this.titleText(); },
             linkTitle(u) {
                 try {
                     const h = new URL(u.startsWith('http') ? u : 'https://' + u).hostname.toLowerCase().replace(/^(www|m)\./, '');

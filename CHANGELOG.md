@@ -6,6 +6,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Added
 
+- **Editor, Profile.** A profile picture can be removed, not only replaced.
 - **Installing BioHop.** A command downloads the file that says which country a visitor is in, and it is kept up to date every week. Behind Cloudflare it is not needed.
 - **Page addresses.** The address of a page you delete or rename is kept for you for 90 days. Nobody else can take it in that time, and you can use it again yourself.
 - **Editor, link rules.** Rules with hours have a time zone you can see and change. New rules start with the time zone of your browser.
@@ -15,6 +16,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Themes.** In Sunset, Retro, Ocean, Modern and Forest the text and button colours changed so they can be read; the backgrounds stayed the same. The line at the bottom of a page and the small text in blocks are no longer paler than the rest, in every theme. Colours you chose yourself stay as they are.
 - **Home, Features and Help.** They now say what BioHop really has: 17 themes, not "20+". Custom CSS and code snippets are no longer promised, because the editor has no field for them. Pages that have them keep them. Help also explains Linktree import, undoing a change, sign-up forms and changing an address. The pictures on Features show today's screens.
 - **Privacy page.** It says that no location service gets a visitor's IP address, what a sign-up form keeps and for how long, and which cookie a click sets.
 - **Every language.** BioHop speaks to you in one way everywhere: "kamu" in Indonesian, "du" in German. The Indonesian privacy and terms pages stay formal.
@@ -33,6 +35,9 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Every language.** The message for a reserved page address and the lines about the other HOP apps on the About page are translated.
+- **New page.** What you say the page is for now really picks the starting look, and the phone next to it shows it. Every choice gave the same colours before.
+- **Text blocks and questions on dark or colourful pages.** Light letters now get a dark box. They stood on a nearly white one, so a text block in Sunset, Ocean, Modern or Forest and an open question in any dark theme could not be read. A countdown keeps its coloured box in every theme, and the button on a contact card has the colour of your other buttons.
 - **Editor, archiving and uploading.** Your last change to a block is saved before it goes to the archive, and "Blocks archived" counts only the blocks that really were. A file that arrives after you opened another block no longer lands in that one.
 - **Editor, a page open in two tabs.** A block that you also changed in the other tab is no longer overwritten without a word: you choose which version stays. A block that was deleted or archived in the other tab is named and no longer stops every later save.
 - **Editor, slow or broken connection.** Nothing you change gets lost any more. A new block you edit or delete while it is still being saved stays edited or deleted, and is never made twice. Without a connection the editor says so in your language, keeps your changes and saves them by itself once the connection is back.
