@@ -901,6 +901,9 @@ class BioPageController extends Controller
         $newBioPage = $bioPage->replicate(['view_count']);
         $newBioPage->slug = $newSlug;
         $newBioPage->title = $bioPage->title.' (Copy)';
+        if ($newBioPage->badge === 'verified' && ! auth()->user()->isAdmin()) {
+            $newBioPage->badge = null; // an admin gives the check to one page, not to its copies
+        }
         $newBioPage->allow_indexing = false; // a copy is a new page: indexing is opt-in, and two pages with one text should not both be offered
         $newBioPage->save();
         foreach ($bioPage->links as $link) {

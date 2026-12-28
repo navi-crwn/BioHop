@@ -180,7 +180,7 @@
             },
             togglePlatform(id) { if (this.picked[id] !== undefined) { delete this.picked[id]; this.picked = { ...this.picked }; } else if (Object.keys(this.picked).length < this.maxSocials) { this.picked = { ...this.picked, [id]: '' }; } },
             pickAvatar(e) { const f = e.target.files[0]; if (!f) return; if (f.type === 'image/svg+xml' || /\.svgz?$/i.test(f.name)) { e.target.value = ''; this.error = @js(__('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.')); return; } if (f.size > {{ \Hop\Bio\Support\UploadLimits::bytes()['avatar'] }}) { e.target.value = ''; this.error = @js(\Hop\Bio\Support\UploadLimits::message('avatar')); return; } this.error = ''; this.avatarFile = f; this.avatarUrl = URL.createObjectURL(f); },
-            blocker() { return this.step === 1 ? (this.slugMessage || @js(__('Choose a free address to continue.'))) : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
+            blocker() { return this.step === 1 ? (this.available === false ? '' /* said under the field */ : @js(__('Choose a free address to continue.'))) : this.step === 5 ? '{{ __('Add a display name to continue.') }}' : ''; },
             canContinue() {
                 // no answer from the server (available is null) does not hold anybody up: it checks again when the page is made
                 if (this.step === 1) return this.slug.trim() !== '' && !this.checking && this.available !== false;

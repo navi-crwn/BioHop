@@ -2,8 +2,10 @@
     <x-slot name="pageTitle">BioHop - Link in bio</x-slot>
     @php $max = \App\Support\BioLimits::maxPages(); @endphp
     @php
+        // The server has no time zone for most members, so the browser picks the greeting by its own clock (below).
+        $greetings = [__('Good morning'), __('Good afternoon'), __('Good evening'), __('Good night')];
         $hour = (int) now(auth()->user()->timezone ?: config('app.timezone'))->format('G');
-        $greeting = $hour < 11 ? __('Good morning') : ($hour < 15 ? __('Good afternoon') : ($hour < 19 ? __('Good evening') : __('Good night')));
+        $greeting = $greetings[$hour < 11 ? 0 : ($hour < 15 ? 1 : ($hour < 19 ? 2 : 3))];
         $firstName = trim(explode(' ', trim((string) auth()->user()->name))[0] ?? '') ?: auth()->user()->username;
         $weekMax = max(1, max($week));
         $sparkline = function (array $line) {
@@ -178,4 +180,10 @@
             @endforeach
         </div>
     @endif
+    <script nonce="{{ Vite::cspNonce() }}">
+        (function () {
+            const words = @js($greetings), hour = new Date().getHours(), title = document.querySelector('h1.page-title');
+            if (title) title.textContent = words[hour < 11 ? 0 : hour < 15 ? 1 : hour < 19 ? 2 : 3] + @js(', '.$firstName);
+        })();
+    </script>
 </x-app-layout>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\BioLimits;
 use App\Support\ReservedSlugs;
 use Hop\Bio\Models\BioPage;
+use Hop\Bio\Support\SlugHold;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -91,7 +92,8 @@ class HomeController extends Controller
             ]);
         }
 
-        $taken = BioPage::where('slug', $slug)->exists();
+        // A visitor who is not signed in counts as somebody else, so an address on hold is taken here.
+        $taken = BioPage::where('slug', $slug)->exists() || SlugHold::until($slug, auth()->id()) !== null;
 
         return response()->json([
             'slug' => $slug,

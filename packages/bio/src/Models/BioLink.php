@@ -604,11 +604,14 @@ class BioLink extends Model
         return number_format($amount, floor($amount) == $amount ? 0 : 2);
     }
 
+    /** Units of a goal bar that are money; the editor's preview uses the same list. Any other unit is a word ("pcs"). */
+    public const GOAL_CURRENCIES = ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'INR', 'PHP', 'THB', 'VND', 'KRW', 'CNY', 'BRL', 'RUB', 'CAD', 'CHF'];
+
     /** The goal bar's amounts: money when the unit is a currency code (IDR, USD…), otherwise a number and its unit. */
     public function goalAmount(mixed $value): string
     {
         $unit = trim((string) ($this->settings['unit'] ?? ''));
-        if (preg_match('/^[A-Za-z]{3}$/', $unit) && in_array(strtoupper($unit), ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'INR', 'PHP', 'THB', 'VND', 'KRW', 'CNY', 'BRL', 'RUB', 'CAD', 'CHF'], true)) {
+        if (preg_match('/^[A-Za-z]{3}$/', $unit) && in_array(strtoupper($unit), self::GOAL_CURRENCIES, true)) {
             return self::money((float) $value, $unit);
         }
 

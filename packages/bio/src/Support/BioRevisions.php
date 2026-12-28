@@ -68,7 +68,12 @@ class BioRevisions
         $data = json_decode($revision->snapshot, true) ?: [];
         DB::transaction(function () use ($page, $revision, $data) {
             self::snapshot($page, 'Before restoring '.$revision->created_at?->format('j M H:i'));
-            $page->update(Arr::only($data['page'] ?? [], self::PAGE_FIELDS));
+            $fields = Arr::only($data['page'] ?? [], self::PAGE_FIELDS);
+            // The Verified check is given and taken by an admin, so an old version neither brings it back nor removes it.
+            if ($page->badge === 'verified' || 'verified' === ($fields['badge'] ?? null)) {
+                unset($fields['badge'], $fields['badge_color']);
+            }
+            $page->update($fields);
             $skip = array_flip(['bio_page_id', 'click_count']);
             $kept = [];
             foreach ($data['blocks'] ?? [] as $block) {

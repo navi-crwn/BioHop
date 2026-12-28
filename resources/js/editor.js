@@ -8,7 +8,7 @@ import { addOnce, removeById, postToPreview } from './editor-safe.js';
 import { sanitizeHtml, plainText } from './safe-html.js';
 import { isDeadButton } from './block-address.js';
 import PAY_FORMATS from '../pay/formats.json';
-import { loadOpenCollections, saveOpenCollections, withCollection } from './open-collections.js';
+import { loadOpenCollections, saveOpenCollections, withCollection, keepTogether, stepOver, toReveal } from './open-collections.js';
 
 const CONFIG = JSON.parse(document.getElementById('bio-editor-config').textContent);
 // Titles and messages of the editor's dialogs, already in the member's language (editor/index.blade.php).
@@ -645,13 +645,19 @@ window.bioEditorV2 = function() {
             this._orderDirty = true; this.onModelChanged();
             this.announce(`${this.getBlockDisplayTitle(this.blocks[index])} closed with a divider`);
         },
+        // Opens every closed collection that a move put another block into.
+        revealTaken(before) {
+            const ids = toReveal(before, Alpine.raw(this.blocks), this.openCollections);
+            ids.forEach(id => this.setCollectionOpen({ id }, true));
+        },
         moveBlock(index, step) {
-            const to = index + step;
-            if (to < 0 || to >= this.blocks.length) return;
-            const [moved] = this.blocks.splice(index, 1);
-            this.blocks.splice(to, 0, moved);
+            const before = [...Alpine.raw(this.blocks)], moved = this.blocks[index];
+            const next = stepOver(before, index, step, this.openCollections);
+            if (!next) return;
+            this.blocks.splice(0, this.blocks.length, ...next);
             this.blocks.forEach((b, i) => b.order = i);
-            this.revealBlock(moved);
+            const to = next.findIndex(b => b.id === moved.id);
+            this.revealTaken(before);
             this._orderDirty = true; this.onModelChanged();
             this.announce(movedTo(this.getBlockDisplayTitle(moved), to + 1, this.blocks.length));
             this.$nextTick(() => document.querySelectorAll('#blocks-list .block-drag-handle')[to]?.focus());
@@ -684,10 +690,12 @@ window.bioEditorV2 = function() {
                 if (blocksEl && !this.blocksSortable) {
                     this.blocksSortable = this.makeSortable(blocksEl, '.block-drag-handle', (ids) => {
                         const raw = Alpine.raw(this.blocks); // raw entries: the preview message cannot carry Alpine proxies
-                        const next = orderByIds(raw, ids);
-                        if (!next) return sameOrder(raw, ids) ? 'same' : this.dropRefused(blocksEl, raw, () => { this.blocks = [...raw]; });
-                        this.blocks = next;
+                        const dropped = orderByIds(raw, ids);
+                        if (!dropped) return sameOrder(raw, ids) ? 'same' : this.dropRefused(blocksEl, raw, () => { this.blocks = [...raw]; });
+                        const before = [...raw];
+                        this.blocks = keepTogether(before, dropped, this._draggedId, this.openCollections);
                         this.blocks.forEach((b, i) => b.order = i);
+                        this.$nextTick(() => this.revealTaken(before));
                         this._orderDirty = true; this.onModelChanged();
                         const moved = this.blocks.find(b => String(b.id) === String(this._draggedId));
                         if (moved) this.announce(movedTo(this.getBlockDisplayTitle(moved), this.blocks.indexOf(moved) + 1, this.blocks.length));
@@ -1882,10 +1890,13 @@ window.bioEditorV2 = function() {
             });
             const data = await response.json().catch(() => ({}));
             if (response.ok) {
+                const wasOpen = this.isCollectionOpen(block);
+                if (wasOpen) this.setCollectionOpen(block, false);
                 // The list keys its elements by _key, so the real id replacing the temporary one does not make Alpine swap the
                 // element, which may be under someone's finger (B-1, H-1).
                 block._key ??= block.id;
                 block.id = data.block?.id || data.id;
+                if (wasOpen) this.setCollectionOpen(block, true); // remembered under the id it keeps
                 if (data.content_version) block.content_version = data.content_version;
                 this.noteRevision(data.page_updated_at);
             } else {

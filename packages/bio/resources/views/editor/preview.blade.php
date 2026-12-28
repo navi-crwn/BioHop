@@ -1497,7 +1497,7 @@
                 // Same rules as BioLink::goalAmount(): money when the unit is a currency code, else a number and the unit.
                 goalAmount(block, value) {
                     const unit = String((block.settings && block.settings.unit) || '').trim(), n = Number(value || 0);
-                    if (/^[A-Za-z]{3}$/.test(unit)) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
+                    if (@js(\Hop\Bio\Models\BioLink::GOAL_CURRENCIES).includes(unit.toUpperCase())) { try { const cur = unit.toUpperCase(); return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : (document.documentElement.lang || 'en'), { style: 'currency', currency: cur, maximumFractionDigits: ['IDR','JPY','KRW','VND'].includes(cur) ? 0 : 2 }).format(n); } catch (e) {} }
                     return new Intl.NumberFormat(document.documentElement.lang || 'en').format(n) + (unit ? ' ' + unit : '');
                 },
                 formatPrice(block, amount) {
