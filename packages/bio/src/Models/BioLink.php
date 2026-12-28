@@ -453,7 +453,7 @@ class BioLink extends Model
 
     /** Human name of each block type, for lists that show blocks outside the editor. */
     public const TYPE_NAMES = [
-        'link' => 'Link', 'image' => 'Image', 'text' => 'Text', 'header' => 'Header',
+        'link' => 'Link', 'image' => 'Image', 'text' => 'Text', 'header' => 'Heading',
         'divider' => 'Divider', 'spacer' => 'Spacer', 'video' => 'Video', 'youtube' => 'YouTube',
         'music' => 'Music', 'spotify' => 'Spotify', 'soundcloud' => 'SoundCloud', 'vcard' => 'Contact card',
         'html' => 'HTML', 'countdown' => 'Countdown', 'map' => 'Map', 'faq' => 'FAQ', 'product' => 'Product', 'collection' => 'Collection', 'app' => 'App', 'form' => 'Form', 'rss' => 'Feed', 'poll' => 'Poll', 'goal' => 'Goal', 'audio' => 'Audio', 'carousel' => 'Carousel', 'pdf' => 'PDF', 'pay' => 'Payment',

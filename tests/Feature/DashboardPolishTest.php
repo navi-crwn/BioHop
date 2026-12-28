@@ -33,9 +33,9 @@ test('the block picker no longer offers the five retired kinds, and offers one M
     foreach (['whatsapp', 'app', 'soundcloud', 'rss', 'poll', 'spotify'] as $retired) {
         expect($catalog)->not->toContain("['".$retired."',");
     }
-    expect($catalog)->toContain("['music', 'Music'");
+    expect($catalog)->toContain("['music', tr('Music')");
     // the catalogue is also the command palette's list: one list, so one removal
-    expect($js)->toContain("cmds.push({ group: 'Add a block'");
+    expect($js)->toContain("cmds.push({ group: tr('Add a block')");
 });
 
 test('a Music block takes Spotify, SoundCloud, Apple Music and YouTube Music and plays on the public page', function () {

@@ -102,18 +102,10 @@ test('the clean-up after 30 days takes the pictures along', function () {
 });
 
 test('the words for blocks are in every language', function () {
-    $view = file_get_contents(base_path('packages/bio/resources/views/editor/index.blade.php'));
-    preg_match("/'blockNames' => .*/", $view, $line);
-    preg_match_all("/__\\('([^']+)'\\)/", $line[0], $keys);
-    expect(count($keys[1]))->toBeGreaterThan(38);
-    foreach (glob(lang_path('*.json')) as $file) {
-        $words = json_decode(file_get_contents($file), true);
-        foreach ($keys[1] as $key) {
-            expect(array_key_exists($key, $words))->toBeTrue(basename($file).': '.$key);
-        }
-    }
-    // and every kind the editor names has its words in that line
+    // the name of every kind of block goes through tr(): EnglishTextTest checks each of those in all nine catalogues
     preg_match('/blockTypeName\\(type, brand\\) \\{.*?\\n        \\},/s', file_get_contents(resource_path('js/editor.js')), $js);
-    preg_match_all("/: '([^']+)'/", $js[0], $names);
-    expect(array_diff($names[1], $keys[1]))->toBe([]);
+    preg_match_all("/(\\w+): tr\\('/", $js[0], $kinds);
+    expect(count($kinds[1]))->toBeGreaterThan(28)->and($js[0])->not->toMatch("/: '[^']+'/");
+    $words = require base_path('packages/bio/resources/script-words.php');
+    expect($words)->toContain('heading')->toContain('Edit :block')->toContain('End of :collection');
 });

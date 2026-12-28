@@ -26,8 +26,6 @@
         // The editor's confirm dialogs (resources/js/dialogs.js): titles and messages in the member's language.
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
         'blockText' => ['audio' => [__('Audio clip'), __('Your own recording, up to :size MB', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])], 'music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
-        // What the block editor calls each kind of block, and the line that marks the end of a collection.
-        'blockNames' => ['edit' => __('Edit :block'), 'brand' => __(':brand link'), 'end' => __('End of :collection'), 'names' => ['link button' => __('link button'), 'YouTube video' => __('YouTube video'), 'video' => __('video'), 'Spotify player' => __('Spotify player'), 'SoundCloud player' => __('SoundCloud player'), 'music player' => __('music player'), 'text' => __('text'), 'picture' => __('picture'), 'heading' => __('heading'), 'divider' => __('divider'), 'space' => __('space'), 'contact card' => __('contact card'), 'custom HTML' => __('custom HTML'), 'countdown' => __('countdown'), 'map' => __('map'), 'questions and answers' => __('questions and answers'), 'email button' => __('email button'), 'code or coupon' => __('code or coupon'), 'product' => __('product'), 'collection' => __('collection'), 'app download' => __('app download'), 'goal bar' => __('goal bar'), 'audio file' => __('audio file'), 'picture carousel' => __('picture carousel'), 'PDF file' => __('PDF file'), 'sign-up form' => __('sign-up form'), 'latest posts' => __('latest posts'), 'poll' => __('poll'), 'payment' => __('payment'), 'WhatsApp button (retired)' => __('WhatsApp button (retired)'), 'block' => __('block')], 'hints' => ['A button that opens an address' => __('A button that opens an address'), 'Plays a YouTube video on your page' => __('Plays a YouTube video on your page'), 'Plays a YouTube or Vimeo video on your page' => __('Plays a YouTube or Vimeo video on your page'), 'Empty space between blocks' => __('Empty space between blocks'), 'A line between blocks; it also ends a collection' => __('A line between blocks; it also ends a collection'), 'Groups the blocks right below it' => __('Groups the blocks right below it'), 'A title above a group of blocks' => __('A title above a group of blocks')]],
         'hasPassword' => filled($bioPage->password),
         // The receive-payment block: the module's own format list with its forms (resources/pay/formats.json), and the words for them.
         'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages(), 'rounded' => __('The amount was rounded to the currency\'s smallest unit.')],
@@ -43,7 +41,7 @@
         'pages' => auth()->user()->bioPages()->orderBy('title')->get(['slug', 'title'])->map(fn ($p) => ['slug' => $p->slug, 'title' => $p->title])->values(),
         'familyHosts' => \App\Bio\FamilyUrls::hosts(),
         // Said before uploading an SVG where only pictures are taken (profile picture, images, cover, background, favicon).
-        'uploads' => ['rasterOnly' => __('SVG cannot be used here. Use a PNG, JPG, WebP or GIF picture.'), 'tooLarge' => __('The file is too large.'), 'failed' => __('Upload failed'), 'imageFailed' => __('Failed to upload image: :reason'), 'max' => $uploadMax = \Hop\Bio\Support\UploadLimits::bytes(), 'tooBig' => collect($uploadMax)->map(fn ($bytes, $kind) => \Hop\Bio\Support\UploadLimits::message($kind))->all()],
+        'uploads' => ['max' => $uploadMax = \Hop\Bio\Support\UploadLimits::bytes(), 'tooBig' => collect($uploadMax)->map(fn ($bytes, $kind) => \Hop\Bio\Support\UploadLimits::message($kind))->all()],
         // Drag and drop of blocks and social icons: a refused drop, an expired session, a block that no longer exists,
         // a new order that could not be saved, and the screen-reader line after a move (:name, :position, :total).
         'reorder' => [
@@ -1242,7 +1240,7 @@
                     </template>
                     <li class="be-palette-empty" x-show="!paletteResults().length">{{ __('Nothing matches. Try fewer words.') }}</li>
                 </ul>
-                <p class="be-palette-foot"><kbd>↑</kbd> <kbd>↓</kbd> {{ __('move') }} · <kbd>{{ __('Enter') }}</kbd> {{ __('run') }} · <kbd>{{ __('Esc') }}</kbd> {{ __('Close') }}</p>
+                <p class="be-palette-foot"><kbd>↑</kbd> <kbd>↓</kbd> {{ __('move') }} · <kbd>Enter</kbd> {{ __('run') }} · <kbd>Esc</kbd> {{ __('Close') }}</p>
             </div>
         </div>
     </template>

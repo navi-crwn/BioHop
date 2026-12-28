@@ -1104,7 +1104,6 @@
     "Bio color": "Couleur de la bio",
     "Bio description": "Texte de la bio",
     "Bio page preview": "Aperçu de la page bio",
-    "BioHop - Link in bio": "BioHop - Link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop garde une version avant chaque session de modification, et vous pouvez en enregistrer une sous un nom avant un grand changement (campagne, refonte). La restauration rétablit le design, les textes et les blocs ; l’adresse, la publication, le mot de passe, le suivi et les compteurs de clics ne changent pas. Les blocs ajoutés après une version sont archivés, pas supprimés. Les 30 dernières sont conservées.",
     "Black": "Noir",
     "Block title": "Titre du bloc",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "Animation d’entrée",
     "Entries": "Entrées",
     "Entries deleted": "Entrées supprimées",
-    "Esc": "Échap",
     "Essentials": "Essentiels",
     "Event starts in": "L’événement commence dans",
     "Example: :example": "Exemple : :example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "Ce compte est suspendu. Contactez l’administrateur HOP à :address.",
     "This address is not a supported player": "Cette adresse ne correspond à aucun lecteur pris en charge",
     "This address is not reachable from the internet. Use a public https address.": "Cette adresse n’est pas accessible depuis internet. Utilisez une adresse https publique.",
-    "This address is reserved.": "Cette adresse est réservée.",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "Cette image animée est trop lourde (plus de 1 Mo) pour une page consultée sur mobile. Utilisez une animation plus courte ou une image fixe.",
     "This content is not allowed due to our security policy.": "Ce contenu n’est pas autorisé par notre politique de sécurité.",
     "This destination is not allowed due to our security policy.": "Cette destination n’est pas autorisée par notre politique de sécurité.",
@@ -1672,5 +1669,6 @@
     "tries: :count": "essais : :count",
     "votes: :count": "votes : :count",
     "where people can help": "où les gens peuvent aider",
-    "will try again": "nouvel essai prévu"
+    "will try again": "nouvel essai prévu",
+    "Heading": "Titre"
 }

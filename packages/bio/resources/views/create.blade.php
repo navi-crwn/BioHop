@@ -1,5 +1,6 @@
 <x-app-layout>
     <x-slot name="pageTitle">BioHop - {{ __('New bio page') }}</x-slot>
+    @include('bio::partials.script-words')
     <x-page-header :title="__('New bio page')" :subtitle="__('Share all your important links from one page.')">
         <x-slot name="actions">
             <a href="{{ route('bio.index') }}" class="btn-ghost btn-sm">{{ __('All bio pages') }}</a>

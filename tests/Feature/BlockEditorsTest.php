@@ -48,5 +48,5 @@ test('the block editor header names the block', function () {
 
     expect($editor)->toContain('x-text="editTitle(editingBlock)"')
         ->not->toContain('<div class="text-xs editor-text-muted" x-text="editingBlock?.type"></div>')
-        ->and($js)->toContain("youtube: 'YouTube video'")->toContain("spacer: 'space'");
+        ->and($js)->toContain("youtube: tr('YouTube video')")->toContain("spacer: tr('space')");
 });

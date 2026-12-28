@@ -27,7 +27,7 @@ class EnglishText
             return $keep($m[0], "\x02");
         }, $src);
         $src = preg_replace_callback('/<style\b.*?<\/style>/s', fn ($m) => $keep($m[0], "\x02"), $src);
-        $src = preg_replace_callback('/(<script\b[^>]*>)(.*?)(<\/script>)/s', function ($m) use (&$found, $source, $keep) {
+        $src = preg_replace_callback('/(<script\b[^>]*>)(.*?)(<\/script>)/s', function ($m) use (&$found, $keep) {
             if (! preg_match('/type="(?!module|text\/javascript)/', $m[1][0])) {
                 foreach (self::inScript(self::maskBlade($m[2][0], $keep)) as $f) {
                     $f['offset'] += $m[2][1];
@@ -176,7 +176,7 @@ class EnglishText
         $prefix = $file ? '' : '<?php ';
         $offset = 0;
         $tokens = \PhpToken::tokenize($prefix.($file ? $code : preg_replace('/^(\{\{|\{!!)|(\}\}|!!\})$/', '  ', $code)));
-        $shift = strlen($prefix) ;
+        $shift = strlen($prefix);
         $drop = 0;
         if (! $file && preg_match('/^\{!!/', $code)) {
             $drop = 1; // {!! is one longer than the two blanks that replace it

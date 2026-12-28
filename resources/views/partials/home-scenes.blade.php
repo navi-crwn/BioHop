@@ -137,7 +137,7 @@
 <section id="open" class="bx" aria-labelledby="open-title" data-bx-install>
     <div class="bx-wrap bx-two">
         <div class="bx-head"><h2 id="open-title"><span>{{ __('Open source') }} <em>{{ __('and yours to host.') }}</em></span></h2><p class="h-sub"><span>{{ __('Yes. No paid plan and no locked feature. The code is MIT licensed.') }}</span></p><div class="h-badges"><a class="h-badge" href="https://github.com/navi-crwn/BioHop/blob/main/LICENSE"><span>{{ __('License') }}</span><b>MIT</b></a><span class="h-badge"><span>PHP</span><b>8.3+</b></span><span class="h-badge"><span>Laravel</span><b>12</b></span></div><div class="h-cta"><a class="h-pill dark" href="https://github.com/navi-crwn/BioHop">GitHub ↗</a></div></div>
-        <div class="h-shell bx-term"><div class="h-shell-bar"><i></i><i></i><i></i><span>bash</span></div><div class="h-term"><code id="install-sh" data-type>git clone https://github.com/navi-crwn/BioHop.git && cd BioHop && composer install && npm install && npm run build</code><button type="button" data-copy-text data-copy-from="#install-sh">{{ __('Copy') }}</button></div><pre data-out><span>cp .env.example .env && php artisan key:generate</span>
+        <div class="h-shell bx-term"><div class="h-shell-bar"><i></i><i></i><i></i><span>bash</span></div><div class="h-term"><code id="install-sh" data-type>git clone https://github.com/navi-crwn/BioHop.git && cd BioHop && composer install && npm install && npm run build</code><button type="button" data-copy-text data-copy-from="#install-sh" data-copied-text="{{ __('Copied') }}">{{ __('Copy') }}</button></div><pre data-out><span>cp .env.example .env && php artisan key:generate</span>
 <span>php artisan migrate</span>
 <span class="ok">✓ php artisan serve</span></pre></div>
     </div>

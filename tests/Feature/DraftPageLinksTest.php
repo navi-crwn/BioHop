@@ -44,5 +44,5 @@ test('the editor links to the address only while the page is published', functio
         ->toContain(':href="visitUrl()"');
     expect(file_get_contents(base_path('resources/js/editor.js')))
         ->toContain("visitUrl() {\n            return this.bioPage.is_published ?")
-        ->toContain("if (this.bioPage.is_published) cmds.push({ group: 'Page', label: 'Open the page in a new tab'");
+        ->toContain("if (this.bioPage.is_published) cmds.push({ group: tr('Page'), label: tr('Open the page in a new tab')");
 });

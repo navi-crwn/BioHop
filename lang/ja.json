@@ -1104,7 +1104,6 @@
     "Bio color": "自己紹介の色",
     "Bio description": "自己紹介文",
     "Bio page preview": "Bio ページのプレビュー",
-    "BioHop - Link in bio": "BioHop - Link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop は編集を始めるたびに、その前のバージョンを保存します。キャンペーンやデザイン変更など大きな変更の前には、名前を付けて保存することもできます。復元するとデザイン、文章、ブロックが元に戻ります。アドレス、公開状態、パスワード、トラッキング、クリック数はそのままです。そのバージョンより後に追加したブロックは、削除されずアーカイブされます。保存されるのは最新の 30 件です。",
     "Black": "黒",
     "Block title": "ブロックのタイトル",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "登場アニメーション",
     "Entries": "回答",
     "Entries deleted": "回答を削除しました",
-    "Esc": "Esc",
     "Essentials": "基本",
     "Event starts in": "イベント開始まで",
     "Example: :example": "例：:example",
@@ -1285,7 +1283,7 @@
     "Hero": "ヒーロー",
     "Hero and Cutout need a profile picture; until one is uploaded the page shows the classic header.": "「ヒーロー」と「切り抜き」にはプロフィール写真が必要です。写真をアップロードするまでは、クラシックのヘッダーが表示されます。",
     "Hide archived (:count)": "アーカイブ済みを隠す（:count）",
-    "Hide it on": "非表示にする端末",
+    "Hide it on": "非表示にする日",
     "Hide password": "パスワードを隠す",
     "Home-screen app": "ホーム画面のアプリ",
     "Hours": "時間",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "このアカウントは停止されています。HOP の管理者（:address）にお問い合わせください。",
     "This address is not a supported player": "このアドレスは対応しているプレーヤーではありません",
     "This address is not reachable from the internet. Use a public https address.": "このアドレスにはインターネットから接続できません。公開されている https アドレスを使ってください。",
-    "This address is reserved.": "このアドレスは予約されています。",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "この動く画像は 1 MB を超えていて、スマホで開くページには重すぎます。短いアニメーションか静止画を使ってください。",
     "This content is not allowed due to our security policy.": "このコンテンツは、セキュリティポリシーにより許可されていません。",
     "This destination is not allowed due to our security policy.": "このリンク先は、セキュリティポリシーにより許可されていません。",
@@ -1672,5 +1669,6 @@
     "tries: :count": "試行回数：:count",
     "votes: :count": "票数：:count",
     "where people can help": "支援を受け付けるページ",
-    "will try again": "再試行します"
+    "will try again": "再試行します",
+    "Heading": "見出し"
 }

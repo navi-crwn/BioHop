@@ -1104,7 +1104,6 @@
     "Bio color": "Warna bio",
     "Bio description": "Deskripsi bio",
     "Bio page preview": "Pratinjau halaman bio",
-    "BioHop - Link in bio": "BioHop - Link in bio",
     "BioHop keeps a version before each editing session, and you can save one by name before a big change (a campaign, a redesign). Restoring brings back the design, text and blocks; the address, publishing, password, tracking and click counts stay as they are. Blocks added after a version are archived, not deleted. The last 30 are kept.": "BioHop menyimpan satu versi sebelum setiap sesi edit, dan Anda bisa menyimpan versi bernama sebelum perubahan besar (kampanye, desain ulang). Memulihkan versi mengembalikan desain, teks, dan blok; alamat, status terbit, kata sandi, pelacakan, dan jumlah klik tidak berubah. Blok yang ditambahkan setelah versi itu diarsipkan, bukan dihapus. 30 versi terakhir disimpan.",
     "Black": "Hitam",
     "Block title": "Judul blok",
@@ -1234,7 +1233,6 @@
     "Entrance animation": "Animasi masuk",
     "Entries": "Entri",
     "Entries deleted": "Entri dihapus",
-    "Esc": "Esc",
     "Essentials": "Utama",
     "Event starts in": "Acara dimulai dalam",
     "Example: :example": "Contoh: :example",
@@ -1567,7 +1565,6 @@
     "This account is suspended. Contact the HOP administrator at :address.": "Akun ini ditangguhkan. Hubungi administrator HOP di :address.",
     "This address is not a supported player": "Alamat ini bukan pemutar yang didukung",
     "This address is not reachable from the internet. Use a public https address.": "Alamat ini tidak bisa dijangkau dari internet. Gunakan alamat https publik.",
-    "This address is reserved.": "Alamat ini dicadangkan.",
     "This animated picture is too heavy (over 1 MB) for a page that has to load on a phone. Use a shorter animation, or a still picture.": "Gambar bergerak ini terlalu berat (lebih dari 1 MB) untuk halaman yang dibuka di ponsel. Gunakan animasi yang lebih pendek atau gambar diam.",
     "This content is not allowed due to our security policy.": "Konten ini tidak diizinkan oleh kebijakan keamanan kami.",
     "This destination is not allowed due to our security policy.": "Tujuan ini tidak diizinkan oleh kebijakan keamanan kami.",
@@ -1672,5 +1669,6 @@
     "tries: :count": "percobaan: :count",
     "votes: :count": "suara: :count",
     "where people can help": "tempat orang bisa membantu",
-    "will try again": "akan dicoba lagi"
+    "will try again": "akan dicoba lagi",
+    "Heading": "Judul"
 }
