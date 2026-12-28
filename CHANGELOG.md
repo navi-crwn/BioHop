@@ -16,6 +16,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Changed
 
+- **Security updates.** The parts that check e-mail addresses and clean HTML are on their newest versions, which close faults found in December.
 - **Safety check.** Addresses of multicast networks and of IPv6 ranges that are not part of the public internet are refused.
 - **Installing BioHop.** TURNSTILE_ENABLED=false runs the public forms without the robot check; the limits per hour stay. A public server that has no keys and did not switch the check off says so on the form instead of refusing every message without a reason. The installer sets this for you.
 - **Page not found**: the search box is gone; it led to a list that has no search.
