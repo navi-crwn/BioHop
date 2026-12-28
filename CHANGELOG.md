@@ -33,6 +33,7 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ### Fixed
 
+- **Features.** The label of the button "Create your bio" can be read again. It was violet on violet.
 - **Editor, page name.** The name and address of the page stay readable on narrow laptop windows. The buttons beside them used to push both away.
 - **Forms on your page.** What a visitor still has to fix is shown in the text colour of the block. It was pale pink, which nobody could read on a light block.
 - **Tracking on a page.** Google Analytics also counts visitors from Europe who allowed it. The page's own security rules blocked Google's regional addresses.
