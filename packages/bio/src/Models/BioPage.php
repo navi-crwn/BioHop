@@ -2,6 +2,7 @@
 
 namespace Hop\Bio\Models;
 
+use App\Models\AbuseReport;
 use App\Models\User;
 use Hop\Bio\Support\EdgeCache;
 use Hop\Bio\Support\SlugHold;
@@ -47,6 +48,7 @@ class BioPage extends Model
             if ($page->wasRecentlyCreated || $page->wasChanged(['slug', 'user_id'])) {
                 if ($page->slugBeforeSave !== null && $page->slugBeforeSave !== $page->slug) {
                     SlugHold::release($page->slugBeforeSave, $page->user_id);
+                    AbuseReport::followPage($page->slugBeforeSave, $page->slug);
                 }
                 SlugHold::claim($page->slug, $page->user_id);
             }

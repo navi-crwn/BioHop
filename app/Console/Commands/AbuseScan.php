@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\HubAccounts;
 use Hop\Bio\Models\BioLink;
 use Hop\Bio\Models\BioPage;
+use Hop\Bio\Support\BioUploads;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -239,7 +240,9 @@ class AbuseScan extends Command
                     if ($subject instanceof BioPage) {
                         $subject->removedByModeration = true;
                     }
+                    $files = $subject instanceof BioPage ? BioUploads::ofPage($subject) : BioUploads::ofLink($subject);
                     $subject->delete();
+                    BioUploads::deleteUnused($files);
                     $flag->update(['action' => AbuseFlag::ACTION_PURGED]);
                 }
             });

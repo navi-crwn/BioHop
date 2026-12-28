@@ -27,7 +27,7 @@ test('an app block whose address is a known app carries the app addresses, and i
 
     expect($html)->toContain('data-app="YouTube"')->toContain('data-ios="youtube://www.youtube.com/watch?v=abc123"')->toContain('data-android="intent://')->toContain('data-fallback="'.APP_YT.'"')
         // without scripts the button is the same tracked link as before: no scheme address in its href
-        ->toContain('href="'.route('bio.public.click', ['bioLink' => $link->public_id]).'"')
+        ->toContain('href="'.route('bio.public.click', ['bioLink' => $link->public_id], false).'"')
         ->not->toContain('href="youtube://')->not->toContain('href="intent://');
     // the stored value is the plain https address
     expect($link->fresh()->settings['web'])->toBe(APP_YT)->and($link->fresh()->appDeepLink()->name)->toBe('YouTube');

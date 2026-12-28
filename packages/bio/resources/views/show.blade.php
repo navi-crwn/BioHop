@@ -42,7 +42,7 @@
         preg_match_all('/#[0-9a-fA-F]{6}\b/', $cardSource, $cardMatches);
         $cardColors = array_slice($cardMatches[0] ?? [], 0, 3) ?: ['#6366f1', '#a855f7'];
         $srcTag = in_array(request()->query('src'), \Hop\Bio\Http\Controllers\PublicBioController::SOURCES, true) ? request()->query('src') : null;
-        $clickHref = fn ($publicId) => route('bio.public.click', ['bioLink' => $publicId] + ($srcTag ? ['s' => $srcTag] : []));
+        $clickHref = fn ($publicId) => route('bio.public.click', ['bioLink' => $publicId] + ($srcTag ? ['s' => $srcTag] : []), false); // same host as the page: its session knows the passed gates
         $ogImage = bio_share_image($bioPage->og_image, $bioPage->avatar_url);
     @endphp
     <link rel="icon" href="{{ bio_media_url($bioPage->favicon) ?: route('brand.favicon') }}">
@@ -1506,9 +1506,6 @@
                     color: qrColor,
                     type: qrDotStyle
                 },
-                backgroundOptions: {
-                    color: qrBgColor
-                },
                 cornersSquareOptions: {
                     color: qrCornerSquareColor,
                     type: qrCornerSquareType
@@ -1518,13 +1515,7 @@
                     type: qrCornerDotType
                 },
                 backgroundOptions: {
-                    color: 'transparent'
-                },
-                cornersSquareOptions: {
-                    type: qrCornerStyle
-                },
-                cornersDotOptions: {
-                    type: qrCornerStyle === 'extra-rounded' ? 'dot' : qrCornerStyle
+                    color: 'transparent' // the padded canvas below is painted in the page's own background colour
                 },
                 imageOptions: {
                     crossOrigin: 'anonymous',

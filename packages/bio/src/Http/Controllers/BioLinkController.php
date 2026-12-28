@@ -348,6 +348,8 @@ class BioLinkController extends Controller
             'vcard_company' => $validated['vcard_company'] ?? null,
             'faq_items' => $validated['faq_items'] ?? null,
             'html_content' => $validated['html_content'] ?? null,
+            'entrance_animation' => $validated['entrance_animation'] ?? null,
+            'attention_animation' => $validated['attention_animation'] ?? null,
         ]);
 
         $this->warmFeed($link);
