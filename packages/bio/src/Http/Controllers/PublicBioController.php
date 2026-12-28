@@ -48,7 +48,7 @@ class PublicBioController extends Controller
     {
         $page = BioPage::where('slug', $slug)->first();
         if (! $page || ! $page->links()->active()->where('type', 'product')->exists()) {
-            return redirect()->route('bio.public.show', $slug);
+            return $this->toPage($request, $slug, 302);
         }
         $request->attributes->set('openShop', true);
 
@@ -154,6 +154,21 @@ class PublicBioController extends Controller
     }
 
     /**
+     * To a public page on the host the visitor came by, for the same reason: a message kept in the session of hel.ink
+     * is not there on bio.hel.ink.
+     */
+    private function toPage(Request $request, string $slugAndAnchor, int $status = 303): RedirectResponse
+    {
+        $response = new RedirectResponse('/b/'.$slugAndAnchor, $status);
+        $response->setRequest($request);
+        if ($request->hasSession()) {
+            $response->setSession($request->session());
+        }
+
+        return $response;
+    }
+
+    /**
      * POST /b/{slug}/view: a visit to a page that came from the edge cache. Counted once per visitor like a click
      * (de-duplication cookie, else address and browser, at most 20 per address a day). Answers 204 and sets no cookie.
      */
@@ -210,7 +225,7 @@ class PublicBioController extends Controller
         }
         // Same gates as show(): never reveal a destination behind a password or age check.
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
         // A link with its own PIN asks for it once per session.
         if ($this->needsPin($bioLink)) {
@@ -349,9 +364,9 @@ class PublicBioController extends Controller
             abort(404);
         }
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
-        $back = redirect()->to(route('bio.public.show', $bioPage->slug).'#poll-'.$bioLink->public_id, 303);
+        $back = $this->toPage($request, $bioPage->slug.'#poll-'.$bioLink->public_id);
         $count = count($bioLink->pollOptions());
         $choice = $request->input('option');
         if (! is_numeric($choice) || (int) $choice < 0 || (int) $choice >= $count || ($bioLink->pollVotes()->count() >= 100000)) {
@@ -396,9 +411,9 @@ class PublicBioController extends Controller
             abort(404);
         }
         if ($this->needsPassword($bioPage) || $this->needsAgeCheck($bioPage)) {
-            return redirect()->route('bio.public.show', $bioPage->slug);
+            return $this->toPage(request(), $bioPage->slug, 302);
         }
-        $back = redirect()->to(route('bio.public.show', $bioPage->slug).'#form-'.$bioLink->public_id, 303);
+        $back = $this->toPage($request, $bioPage->slug.'#form-'.$bioLink->public_id);
         // a hidden field only bots fill in: act as if it worked
         if ($request->filled('website')) {
             return $back->with('form_sent', $bioLink->public_id);

@@ -30,6 +30,7 @@ final class BioIndexability
         return $query->where('is_published', true)
             ->where('allow_indexing', true)
             ->where('is_adult_content', false)
+            ->where(fn ($q) => $q->whereNull('password_enabled')->orWhere('password_enabled', false))
             ->where(fn ($q) => $q->whereNull('content_warning')->orWhere('content_warning', 'none'));
     }
 
@@ -71,7 +72,7 @@ final class BioIndexability
      */
     public static function passes(BioPage $page, ?int $blocks = null, ?bool $flagged = null): bool
     {
-        if (! $page->is_published || ! $page->allow_indexing || $page->indexingLocked()) {
+        if (! $page->is_published || ! $page->allow_indexing || $page->password_enabled || $page->indexingLocked()) {
             return false;
         }
         $blocks ??= $page->links()->tap(self::countableBlocks())->count();

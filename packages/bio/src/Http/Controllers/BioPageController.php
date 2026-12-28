@@ -733,6 +733,10 @@ class BioPageController extends Controller
         if (array_key_exists('theme', $validated) && $validated['theme'] === null) {
             $validated['theme'] = 'default';
         }
+        // Protection without a password would protect nothing, and the owner would think it does.
+        if (! empty($validated['password_enabled']) && blank($validated['password'] ?? null) && blank($bioPage->password)) {
+            throw ValidationException::withMessages(['password' => __('Not protected yet: type a password. Until then everybody can open the page.')]);
+        }
         // Hash bio-page password on write; never store plaintext. An empty
         // submission leaves the existing password untouched.
         if (array_key_exists('password', $validated)) {

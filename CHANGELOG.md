@@ -36,6 +36,17 @@ All notable changes to BioHop are listed here, written for the people who use it
 - **Editor, uploads.** A picture that is too large is refused with the real limit in every place where you can upload one.
 - **Goal bar.** The preview shows units such as "pcs" the way the page does, and no longer as a currency.
 - **My pages.** The greeting follows the clock of your device.
+- **Pictures and files.** A picture that a page still uses is never deleted, wherever it is used. Saving a page could delete its QR code logo or a carousel picture, also when a copy of the page used the same file.
+- **Sign-up forms.** After sending the form, the visitor sees the thank-you message, or what needs to be corrected. Both could get lost on hel.ink.
+- **Pages with a password or content warning.** A click on a block opens it right away. Before, the visitor saw the password or the warning a second time.
+- **Editor, Privacy.** Password protection switches on once you type a password, and the editor says so until then. It could be on without a password while the page stayed open to everybody.
+- **Share window.** "Save QR" works again.
+- **Editor.** The switches keep their shape on a phone.
+- **Editor, new blocks.** Animations you choose for a new block are kept at the first save.
+- **Payment block.** An amount that cannot be used says exactly why, for example that Solana takes at most 9 decimals, and the editor shows the amount when it is rounded. The rules are the same as in PayHop.
+- **Block editor.** The names of the blocks and their short explanations are in your language.
+- **Search engines.** A page with a password is no longer listed in the sitemap.
+- **Reports.** A report about a page stays with that page when its address changes.
 - **Limits and bans on IPv6.** Password tries, form entries, abuse reports and bans now count a whole IPv6 connection (its /64). Before, one connection could use a new address for every try. Bans that already exist cover the connection they were made for. Nothing changes for IPv4.
 - **Editor, imports and lookups.** Moving blocks around, fetching a product and importing a page each have their own limit now. They shared one counter, so sorting your blocks could stop an import with "Too many requests".
 - **Polls and forms.** Votes and entries are counted per page, so a busy page no longer uses up a visitor's tries on another one. One network can add at most 100 votes to a poll and 50 entries to a form in a day. Until now a visitor could vote again and again by changing the name of the browser, and one address could fill a form in a week. A full form says so on the Manage page and in the editor.

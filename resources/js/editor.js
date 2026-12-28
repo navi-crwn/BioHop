@@ -357,9 +357,16 @@ window.bioEditorV2 = function() {
             }
             return out;
         },
+        // Protection switched on, but there is no password yet: the page is still open to everybody.
+        passwordMissing() {
+            return !!this.bioPage.password_enabled && !CONFIG.hasPassword && !String(this.bioPage.password || '').trim();
+        },
         changedPageKeys() {
             const now = this.pageSnapshot(), changed = [];
-            for (const key of Object.keys(now)) if (now[key] !== this._pageSnap[key]) changed.push(key);
+            for (const key of Object.keys(now)) {
+                if (key === 'password_enabled' && this.passwordMissing()) continue; // saved together with the password
+                if (now[key] !== this._pageSnap[key]) changed.push(key);
+            }
             return changed;
         },
         // A block counts as changed when its content differs from what the server has (order has its own endpoint),
@@ -893,8 +900,9 @@ window.bioEditorV2 = function() {
         },
         // The name a person knows a block by, for the block editor's header ("Edit YouTube video", not "youtube youtube").
         blockTypeName(type, brand) {
-            if (brand && this.brands?.[brand]?.name) return this.brands[brand].name + ' link';
-            return ({
+            const words = CONFIG.blockNames || {};
+            if (brand && this.brands?.[brand]?.name) return (words.brand || ':brand link').replace(':brand', this.brands[brand].name);
+            const name = ({
                 link: 'link button', youtube: 'YouTube video', video: 'video', spotify: 'Spotify player', soundcloud: 'SoundCloud player',
                 music: 'music player', text: 'text', image: 'picture', header: 'heading', divider: 'divider', spacer: 'space',
                 vcard: 'contact card', html: 'custom HTML', countdown: 'countdown', map: 'map', faq: 'questions and answers',
@@ -902,14 +910,23 @@ window.bioEditorV2 = function() {
                 goal: 'goal bar', audio: 'audio file', carousel: 'picture carousel', pdf: 'PDF file', form: 'sign-up form',
                 rss: 'latest posts', poll: 'poll', pay: 'payment', whatsapp: 'WhatsApp button (retired)',
             })[type] || 'block';
+            return words.names?.[name] || name;
+        },
+        editTitle(block) {
+            return ((CONFIG.blockNames || {}).edit || 'Edit :block').replace(':block', this.blockTypeName(block?.type, block?.brand));
+        },
+        collectionEnd(index) {
+            const owner = this.collectionOf(index);
+            return owner ? ((CONFIG.blockNames || {}).end || 'End of :collection').replace(':collection', this.getBlockDisplayTitle(owner)) : null;
         },
         // One line under the name: what the block does on the page.
         blockTypeHint(type) {
-            return ({
+            const hint = ({
                 link: 'A button that opens an address', youtube: 'Plays a YouTube video on your page', video: 'Plays a YouTube or Vimeo video on your page',
                 spacer: 'Empty space between blocks', divider: 'A line between blocks; it also ends a collection',
                 collection: 'Groups the blocks right below it', header: 'A title above a group of blocks',
             })[type] || '';
+            return (CONFIG.blockNames || {}).hints?.[hint] || hint;
         },
         getDefaultBlockTitle(type) {
             const titles = {
@@ -1373,6 +1390,12 @@ window.bioEditorV2 = function() {
         setPayFormat(id) { if (PAY_FORMATS[id]) { const keep = this.editingBlock.settings.pay; this.setProductSetting('pay', Object.assign(emptyPay(PAY_FORMATS, id), { amount: keep.amount || '', note: keep.note || '', open_amount: !!keep.open_amount })); } },
         setPayField(key, value) { this.setPay((p) => { p.fields = Object.assign({}, p.fields, { [key]: value }); return p; }); },
         setPayTop(key, value) { this.setPay((p) => { p[key] = value; if (key === 'amount' && String(value).trim() !== '') p.open_amount = false; return p; }); },
+        // More decimals than the currency has: the code holds the rounded amount, so say which one.
+        payRounded() {
+            const pay = this.editingBlock?.settings?.pay;
+            const r = pay && String(pay.amount || '').trim() !== '' ? payCheck(pay, PAY_FORMATS) : null;
+            return r?.ok && r.warnings.includes('amount_rounded') ? (CONFIG.pay?.rounded || '') + ' ' + r.display.amount + ' ' + r.display.currency : '';
+        },
         // The message under a field: only for what the member has typed (or after a save attempt), so an empty form is not red.
         payError(field) {
             const pay = this.editingBlock?.settings?.pay;
@@ -1812,6 +1835,7 @@ window.bioEditorV2 = function() {
             this.noteRevision(saved.bioPage?.updated_at);
             // What was sent is now what the server has.
             for (const key of keys) this._pageSnap[key] = sentSnap[key];
+            if (String(body.password || '').trim()) CONFIG.hasPassword = true;
             if (saved.bioPage?.slug && saved.bioPage.slug !== window.bioEditorSlug) {
                 window.bioEditorSlug = saved.bioPage.slug;
                 this.previewUrl = bioEditorUrl('/preview');

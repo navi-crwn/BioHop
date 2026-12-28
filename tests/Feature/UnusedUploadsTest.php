@@ -271,3 +271,22 @@ test('Imperium shows and changes both settings', function () {
     expect($rows['bio.sweep_uploads']['value'])->toBeTrue()->and($rows['bio.sweep_uploads']['default'])->toBeFalse()
         ->and($rows['bio.sweep_uploads']['description'])->toContain('Laporan terakhir')->and($rows['bio.upload_total_mb']['value'])->toBe(50);
 });
+
+test('a text that looks like a folder, a strange or a very long name does not stop the job or delete anything', function () {
+    $page = indexablePage(User::factory()->create(), 'oddnames');
+    $good = stored();
+    stored('avatars');
+    $odd = ['avatars/..', 'avatars/.', 'bio-images/../avatars', 'avatars/'.str_repeat('a', 300).'.webp', "avatars/\u{202E}x.webp", 'avatars/a b.webp'];
+    $page->update(['cover_image' => $good, 'bio' => implode(' ', $odd)]);
+    foreach ($odd as $i => $text) {
+        BioLink::create(['bio_page_id' => $page->id, 'type' => 'text', 'title' => 'x', 'content' => $text, 'order' => 10 + $i]);
+    }
+    sweep();
+    Storage::disk('public')->assertExists($good);
+    expect(DB::table('bio_uploads')->pluck('path')->all())->toBe([$good]);
+    foreach ($odd as $text) {
+        BioUploads::deleteIfUnused($text);
+    }
+    $this->actingAs($page->user)->delete('/bio/oddnames')->assertRedirect();
+    expect(Storage::disk('public')->directories())->toContain('avatars', 'bio-images');
+});

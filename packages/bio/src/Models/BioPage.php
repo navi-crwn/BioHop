@@ -4,6 +4,7 @@ namespace Hop\Bio\Models;
 
 use App\Helpers\SocialUrlHelper;
 use App\Models\AbuseFlag;
+use App\Models\AbuseReport;
 use App\Models\User;
 use App\Support\Moderation;
 use Hop\Bio\Contracts\UrlSafety;
@@ -65,6 +66,7 @@ class BioPage extends Model
             if ($page->wasRecentlyCreated || $page->wasChanged(['slug', 'user_id'])) {
                 if ($page->slugBeforeSave !== null && $page->slugBeforeSave !== $page->slug) {
                     SlugHold::release($page->slugBeforeSave, $page->user_id);
+                    AbuseReport::followPage($page->slugBeforeSave, $page->slug);
                 }
                 SlugHold::claim($page->slug, $page->user_id);
             }

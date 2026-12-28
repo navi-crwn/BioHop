@@ -26,8 +26,11 @@
         // The editor's confirm dialogs (resources/js/dialogs.js): titles and messages in the member's language.
         // Block picker texts that come from the server so they are translated (the rest of the catalogue is in editor.js).
         'blockText' => ['audio' => [__('Audio clip'), __('Your own recording, up to :size MB', ['size' => \Hop\Bio\Support\UploadLimits::mb('audio')])], 'music' => [__('Music'), __('Spotify, SoundCloud, Apple Music or YouTube Music')], 'pay' => [__('Receive payment'), __('A QR code for your bank or wallet')]],
+        // What the block editor calls each kind of block, and the line that marks the end of a collection.
+        'blockNames' => ['edit' => __('Edit :block'), 'brand' => __(':brand link'), 'end' => __('End of :collection'), 'names' => ['link button' => __('link button'), 'YouTube video' => __('YouTube video'), 'video' => __('video'), 'Spotify player' => __('Spotify player'), 'SoundCloud player' => __('SoundCloud player'), 'music player' => __('music player'), 'text' => __('text'), 'picture' => __('picture'), 'heading' => __('heading'), 'divider' => __('divider'), 'space' => __('space'), 'contact card' => __('contact card'), 'custom HTML' => __('custom HTML'), 'countdown' => __('countdown'), 'map' => __('map'), 'questions and answers' => __('questions and answers'), 'email button' => __('email button'), 'code or coupon' => __('code or coupon'), 'product' => __('product'), 'collection' => __('collection'), 'app download' => __('app download'), 'goal bar' => __('goal bar'), 'audio file' => __('audio file'), 'picture carousel' => __('picture carousel'), 'PDF file' => __('PDF file'), 'sign-up form' => __('sign-up form'), 'latest posts' => __('latest posts'), 'poll' => __('poll'), 'payment' => __('payment'), 'WhatsApp button (retired)' => __('WhatsApp button (retired)'), 'block' => __('block')], 'hints' => ['A button that opens an address' => __('A button that opens an address'), 'Plays a YouTube video on your page' => __('Plays a YouTube video on your page'), 'Plays a YouTube or Vimeo video on your page' => __('Plays a YouTube or Vimeo video on your page'), 'Empty space between blocks' => __('Empty space between blocks'), 'A line between blocks; it also ends a collection' => __('A line between blocks; it also ends a collection'), 'Groups the blocks right below it' => __('Groups the blocks right below it'), 'A title above a group of blocks' => __('A title above a group of blocks')]],
+        'hasPassword' => filled($bioPage->password),
         // The receive-payment block: the module's own format list with its forms (resources/pay/formats.json), and the words for them.
-        'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages()],
+        'pay' => ['labels' => \Hop\Bio\Support\PayBlock::labels(), 'msgs' => \Hop\Bio\Support\PayBlock::messages(), 'rounded' => __('The amount was rounded to the currency\'s smallest unit.')],
         'dialogs' => [
             'deletePage' => ['title' => __('Delete this page?'), 'message' => __('The page, its blocks and its click counts are deleted for good. This cannot be undone.')],
             'renamePage' => ['title' => __('Change the address to :slug?'), 'message' => __('The old address stops working right away, also on printed QR codes and in links you already shared. Nobody else can take it for 90 days, so you can change back until then.'), 'ok' => __('Change address')],
@@ -276,7 +279,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     {{ __('Back') }}
                 </button>
-                <h3 class="modal-title" x-text="'Edit ' + blockTypeName(editingBlock?.type, editingBlock?.brand)">Edit block</h3>
+                <h3 class="modal-title" x-text="editTitle(editingBlock)">{{ __('Edit :block', ['block' => __('block')]) }}</h3>
                 <button @click="closeBlockEditor()" class="modal-close" aria-label="Close">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -719,6 +722,7 @@
                                     <label for="bfindex-pay-amount" class="form-label">{{ __('Fixed amount (optional)') }} <span class="editor-text-muted font-normal" x-text="'(' + payCurrency() + ')'"></span></label>
                                     <input id="bfindex-pay-amount" type="text" inputmode="decimal" maxlength="24" autocomplete="off" class="form-input" :value="editingBlock.settings.pay.amount ?? ''" @input="setPayTop('amount', $event.target.value)" :aria-invalid="payError('amount') ? 'true' : 'false'" aria-describedby="bfindex-pay-amount-e">
                                     <p id="bfindex-pay-amount-e" class="text-xs text-red-600 mt-1" role="alert" x-show="payError('amount')" x-text="payError('amount')"></p>
+                                    <p class="text-xs editor-text-muted mt-1" aria-live="polite" x-show="payRounded()" x-text="payRounded()" data-pay-rounded></p>
                                     <label class="flex items-center gap-2 mt-2 text-sm"><input type="checkbox" :checked="editingBlock.settings.pay.open_amount && !String(editingBlock.settings.pay.amount || '').trim()" :disabled="String(editingBlock.settings.pay.amount || '').trim() !== ''" @change="setPayTop('open_amount', $event.target.checked)"> {{ __('Let visitors type the amount') }}</label>
                                     <p class="text-xs editor-text-muted mt-1">{{ __('Leave both empty and the payer chooses the amount in their own app.') }}</p>
                                 </div>
@@ -871,7 +875,7 @@
                                         <option value="grid">Grid (two per row)</option>
                                     </select>
                                 </div>
-                                <p class="text-xs editor-text-muted">The blocks right below this one belong to it, up to the next collection or divider: in the list they are indented, and a dashed "End of" line marks where the group stops. In a grid, link buttons sit two per row; pictures, carousels, text, forms and videos take a whole row. Products under it are grouped on the Shop tab.</p>
+                                <p class="text-xs editor-text-muted">{{ __('The blocks right below this one belong to it, up to the next collection or divider: in the list they are indented, and a dashed "End of" line marks where the group stops. In a grid, link buttons sit two per row; pictures, carousels, text, forms and videos take a whole row. Products under it are grouped on the Shop tab.') }}</p>
                             </div>
                         </template>
                         <template x-if="editingBlock?.type === 'header'">

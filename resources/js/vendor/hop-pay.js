@@ -1,6 +1,6 @@
 /*
  * Vendored copy of hop-pay, the payment QR payload module of PayHop (https://github.com/navi-crwn/PayHop,
- * web/src/lib/pay/hop-pay.js) at commit 56a1514c19fed0b303c808d939f4a4221aa7e5c7.
+ * web/src/lib/pay/hop-pay.js) at commit bfef2a6ea5e6f593ee3d4e050699c93ff2025ac6.
  * Licence: MIT, Copyright (c) 2026 Ivan Novskies (hel.ink), the same terms as BioHop (see LICENSE and CREDITS.md).
  * Do not edit by hand: refresh it with `node scripts/vendor-hop-pay.mjs <PayHop checkout> [ref]`.
  * It is bundled with the public page; nothing is loaded from pay.hel.ink or any other host.
@@ -12,8 +12,9 @@
  *   HopPay.splitBill(spec)       -> per-person amounts in minor units, exact sum
  *   HopPay.crc16(text)           -> CRC-16/CCITT-FALSE (anchor: crc16("123456789") === 0x29B1)
  *
- * Formats here: paypal, cashapp, venmo, solana, upi, epc, and the EMVCo pair promptpay and vietqr (tag layout from
- * secondary sources, built from typed identifiers only). No other EMVCo scheme (QRIS, Pix, ...) until real fixtures exist.
+ * Formats here: paypal, cashapp, venmo, solana, upi, epc, the EMVCo pair promptpay and vietqr (tag layout from
+ * secondary sources, built from typed identifiers only), and qris, which never invents a merchant: it takes the
+ * merchant's own static QRIS and only sets the amount (see FORMATS.qris). No other EMVCo scheme (Pix, ...) yet.
  * Every format is untested in a real wallet: `display.tested` is always false.
  */
 
@@ -69,6 +70,8 @@ const EXP0 = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'UGX', 'XAF', 'XOF', 'X
 const EXP3 = new Set(['BHD', 'KWD', 'OMR', 'JOD', 'TND', 'IQD', 'LYD']);
 const exponent = (cur) => EXP0.has(cur) ? 0 : EXP3.has(cur) ? 3 : 2;
 const MAX_DIGITS = 13;
+/** "1.000", "50,000": one separator that may just as well split thousands. Never when the integer part starts with 0. */
+const looksGrouped = (int, frac) => frac.length === 3 && int.length <= 3 && !int.startsWith('0');
 
 function parseCurrency(cur, field) {
   const c = String(cur || '').trim().toUpperCase();
@@ -83,6 +86,8 @@ function parseCurrency(cur, field) {
  * `amount_separator`; a currency without minor units (IDR, JPY, ...) refuses any decimal part
  * (`amount_no_decimals`). More decimals than the currency has are rounded half up and reported in `warnings`
  * (`amount_rounded`); a three-digit tail after a short integer ("1.005") is the thousands look-alike and is refused.
+ * "0.125" is no look-alike (no thousands group starts with 0), so it is rounded like "12.3456"; an amount that rounds
+ * to nothing ("0.004") is `amount_too_small`, not "must be more than zero".
  * Returns BigInt minor units, or null for an empty field.
  */
 function parseAmount(raw, cur, warnings) {
@@ -95,8 +100,8 @@ function parseAmount(raw, cur, warnings) {
   if (seps === 1) {
     const [a, b] = s.split(/[.,]/);
     if (a === '' || b === '') fail('amount_format', 'amount'); // ".5", "5."
-    if (exp === 0) fail(b.length === 3 && a.length <= 3 ? 'amount_separator' : 'amount_no_decimals', 'amount'); // "50.000", "50,5"
-    if (b.length === 3 && a.length <= 3 && exp < 3) fail('amount_separator', 'amount'); // "1.000", "1,005"
+    if (exp === 0) fail(looksGrouped(a, b) ? 'amount_separator' : 'amount_no_decimals', 'amount'); // "50.000", "50,5"
+    if (exp < 3 && looksGrouped(a, b)) fail('amount_separator', 'amount'); // "1.000", "1,005"
   }
   const [int, frac = ''] = s.split(/[.,]/);
   let minor;
@@ -109,7 +114,7 @@ function parseAmount(raw, cur, warnings) {
   } else {
     minor = BigInt(int + frac.padEnd(exp, '0'));
   }
-  if (minor <= 0n) fail('amount_not_positive', 'amount');
+  if (minor <= 0n) fail(/[1-9]/.test(s) ? 'amount_too_small' : 'amount_not_positive', 'amount');
   if (minor.toString().length > MAX_DIGITS) fail('amount_too_large', 'amount');
   return minor;
 }
@@ -190,6 +195,27 @@ function base58Length(s) {
   return len + zeros;
 }
 
+/**
+ * Solana Pay: a plain decimal in whole units, sent as typed (no minor units, no rounding), with at most 9 decimals.
+ * A decimal comma is read like everywhere else in the app. Every refusal has its own code, so the form can say why.
+ */
+const SOL_DECIMALS = 9, SOL_MAX_INT = 20; // a token amount is a 64-bit number on the chain: 20 digits at most
+function solAmount(raw) {
+  if (raw === '' || raw == null) return null;
+  const s = String(raw).trim();
+  if (!/^[\d.,]+$/.test(s)) fail('amount_format', 'amount'); // also "1e3"
+  if ((s.match(/[.,]/g) || []).length > 1) fail('amount_separator', 'amount'); // "1,000.50"
+  const m = /^(\d+)(?:([.,])(\d+))?$/.exec(s);
+  if (!m) fail('amount_format', 'amount'); // ".5", "5."
+  const [, a, sep, frac = ''] = m;
+  if (sep === ',' && looksGrouped(a, frac)) fail('amount_separator', 'amount'); // "1,500": 1500 or 1.5?
+  if (!/[1-9]/.test(s)) fail('amount_not_positive', 'amount');
+  if (frac.length > SOL_DECIMALS) fail('sol_decimals', 'amount', 'at most 9 decimals');
+  const int = a.replace(/^0+(?=\d)/, '');
+  if (int.length > SOL_MAX_INT) fail('amount_too_large', 'amount');
+  return int + (frac ? '.' + frac : '');
+}
+
 FORMATS.solana = {
   group: 1, confidence: 'medium', country: '', currencies: ['SOL'],
   build(p, w) {
@@ -197,12 +223,7 @@ FORMATS.solana = {
     if (base58Length(recipient) !== 32) fail('bad_address', 'recipient', 'a Solana address is 32 bytes in base58');
     const mint = String(p.splToken || '').trim();
     if (mint && base58Length(mint) !== 32) fail('bad_address', 'splToken');
-    let amount = null;
-    if (p.amount !== '' && p.amount != null) {
-      amount = String(p.amount).trim();
-      // Solana Pay: a plain non-negative decimal in whole units, never scientific notation.
-      if (!/^\d+(\.\d{1,9})?$/.test(amount) || /^0+(\.0+)?$/.test(amount)) fail('amount_format', 'amount');
-    }
+    const amount = solAmount(p.amount);
     const label = cleanText(p.label, 'label', w, 80), message = cleanText(p.message, 'message', w, 140), memo = cleanText(p.memo, 'memo', w, 80);
     const q = [];
     if (amount) q.push('amount=' + amount);
@@ -385,6 +406,49 @@ FORMATS.vietqr = {
     return {
       payload: emvFinish(fields),
       display: display('VietQR', { receiverName: name, receiverNameKind: 'legal', receiverId: bin + ' ' + mask(account), amount, currency: 'VND', country: 'VN' }),
+    };
+  },
+};
+
+// QRIS (Indonesia), merchant-presented, EMVCo TLV. A QRIS cannot be made from typed details: its merchant IDs (the
+// NMID in tag 51 and the acquirer's template in 26-45) are issued by the merchant's bank or wallet. So PayHop takes the
+// merchant's own STATIC code (the text inside the printed QRIS) and only adds an amount, the way the "QRIS with amount"
+// of Indonesian cashier apps does: tag 01 becomes 12 (dynamic), tag 54 holds the amount in whole rupiah, placed in tag
+// order, and tag 63 is computed again. Everything else is copied unchanged. With no amount the code is returned as it
+// was. Checked before use: the CRC (so a mistyped code is refused), version 01, country ID, currency 360, a tag 51
+// template with the national identifier ID.CO.QRIS.WWW, and a merchant name (59).
+const QRIS_GUI = 'ID.CO.QRIS.WWW';
+FORMATS.qris = {
+  group: 2, confidence: 'medium', country: 'ID', currencies: ['IDR'],
+  build(p, w) {
+    const raw = String(p.qris || '').replace(/[\r\n\t]+/g, '').trim(); // line breaks from copying; spaces are part of names
+    if (!raw) fail('qris_required', 'qris');
+    if (!checkCrc(raw)) fail('qris_bad', 'qris', 'not a complete QRIS code (the checksum does not match)');
+    let list;
+    try { list = parseTlv(raw); } catch { fail('qris_bad', 'qris'); }
+    const get = (tag) => list.find((f) => f.tag === tag)?.value;
+    let t51 = null;
+    try { t51 = get('51') != null ? Object.fromEntries(parseTlv(get('51')).map((f) => [f.tag, f.value])) : null; } catch { t51 = null; }
+    if (get('00') !== '01' || get('58') !== 'ID' || get('53') !== '360' || !t51 || t51['00'] !== QRIS_GUI) fail('qris_not_qris', 'qris');
+    const merchant = cleanText(get('59'), 'name', w, 99);
+    if (!merchant) fail('qris_not_qris', 'qris');
+    const minor = parseAmount(p.amount, 'IDR', w);
+    const had = get('54');
+    let fields = list.filter((f) => f.tag !== '63');
+    let amount = had ?? null;
+    if (minor) {
+      amount = formatMinor(minor, 'IDR');
+      if (had != null) w.push('qris_amount_replaced');
+      fields = fields.filter((f) => f.tag !== '54').map((f) => (f.tag === '01' ? { tag: '01', value: '12' } : f));
+      const at = fields.findIndex((f) => Number(f.tag) > 54);
+      fields.splice(at < 0 ? fields.length : at, 0, { tag: '54', value: amount });
+    } else if (get('01') === '12') {
+      w.push('qris_dynamic'); // a one-time code from a cashier app: ask the merchant for the printed static one
+    }
+    const nmid = String(t51['02'] || '');
+    return {
+      payload: emvFinish(fields.map((f) => tlv(f.tag, f.value))),
+      display: display('QRIS', { receiverName: merchant, receiverNameKind: 'legal', receiverId: nmid ? mask(nmid) : '', amount, currency: 'IDR', country: 'ID' }),
     };
   },
 };

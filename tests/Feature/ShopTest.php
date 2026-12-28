@@ -32,8 +32,8 @@ test('the public page gets a Links and Shop tab bar once it sells something, and
     $open = BioLink::create(['bio_page_id' => $page->id, 'type' => 'product', 'title' => 'Linen shirt', 'url' => 'https://shop.example/linen', 'description' => 'Three colours', 'order' => 2, 'is_active' => true, 'settings' => ['price' => '120000', 'currency' => 'IDR']]);
     $html = $this->get('/b/shop-public')->assertOk()->getContent();
     expect($html)->toContain('role="tablist"')->toContain('Linen shirt')->toContain('Tote bag')->toContain('Sold out')->toContain('Three colours')
-        ->toContain(route('bio.public.click', $open->public_id))
-        ->not->toContain(route('bio.public.click', $sold->public_id));
+        ->toContain('"'.route('bio.public.click', $open->public_id, false).'"')
+        ->not->toContain(route('bio.public.click', $sold->public_id, false));
     // the link stays in the Links panel, the products in the Shop panel
     expect(strpos($html, 'id="panel-links"'))->toBeGreaterThan(strpos($html, 'id="panel-shop"'));
     $this->get('/b/shop-public?tab=shop')->assertOk()->assertSee('id="tab-shop" aria-controls="panel-shop" aria-selected="true"', false);

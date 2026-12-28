@@ -42,7 +42,7 @@ final class UnusedUploads
         $disk = Storage::disk('public');
         $out = ['files' => 0, 'bytes' => 0, 'young' => 0, 'unknown' => 0, 'unused' => [], 'trash' => [], 'used' => []];
         $known = [];
-        foreach (BioUploads::DIRECTORIES as $directory) {
+        foreach (BioUploads::DIRS as $directory) {
             foreach ($disk->files($directory) as $path) {
                 $size = (int) $disk->size($path);
                 $out['files']++;
@@ -67,7 +67,7 @@ final class UnusedUploads
     public static function remove(string $path): bool
     {
         $disk = Storage::disk('public');
-        if (self::stem($path) === null || ! $disk->exists($path) || ! self::oldEnough($path) || BioUploads::inUse($path)) {
+        if (self::stem($path) === null || ! $disk->fileExists($path) || ! self::oldEnough($path) || BioUploads::isUsed($path)) {
             return false;
         }
 
@@ -82,7 +82,7 @@ final class UnusedUploads
         foreach ($trash as $path) {
             $original = substr($path, strlen(self::TRASH) + 1);
             if (isset($used[self::stem($path)])) {
-                $done['restored'] += (int) (Storage::disk('public')->exists($original) || self::move($local, $path, Storage::disk('public'), $original));
+                $done['restored'] += (int) (Storage::disk('public')->fileExists($original) || self::move($local, $path, Storage::disk('public'), $original));
             } elseif ($local->lastModified($path) < now()->subDays(self::TRASH_DAYS)->getTimestamp()) {
                 $done['gone'] += (int) $local->delete($path);
             }
@@ -101,7 +101,7 @@ final class UnusedUploads
         $owners = [];
         BioPage::query()->with('user:id')->chunkById(50, function ($pages) use (&$owners) {
             foreach ($pages as $page) {
-                foreach (BioUploads::ofPage($page) as $path) {
+                foreach (array_filter(BioUploads::ofPage($page), BioUploads::isPath(...)) as $path) {
                     $owners[$path][$page->user_id] = true;
                 }
             }
@@ -110,7 +110,7 @@ final class UnusedUploads
             foreach ($rows as $row) {
                 $of = $owners[$row->path] ?? [];
                 unset($owners[$row->path]);
-                if (! $disk->exists($row->path)) {
+                if (! $disk->fileExists($row->path)) {
                     DB::table('bio_uploads')->where('id', $row->id)->delete();
 
                     continue;
@@ -125,7 +125,7 @@ final class UnusedUploads
             }
         });
         foreach ($owners as $path => $of) {
-            if ($disk->exists($path)) {
+            if ($disk->fileExists($path)) {
                 DB::table('bio_uploads')->insertOrIgnore(['user_id' => array_key_first($of), 'path' => $path, 'bytes' => (int) $disk->size($path), 'created_at' => now(), 'updated_at' => now()]);
             }
         }

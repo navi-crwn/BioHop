@@ -159,13 +159,13 @@ class HopBioController extends Controller
                 'totals' => $totals,
                 'period' => [
                     'pages_created' => BioPage::whereBetween('created_at', [$since, $until])->count(),
-                    'views' => Schema::hasTable('bio_analytics') ? DB::table('bio_analytics')->where('event_type', 'view')->whereBetween('created_at', [$since, $until])->count() : 0,
-                    'clicks' => Schema::hasTable('bio_analytics') ? DB::table('bio_analytics')->where('event_type', 'click')->whereBetween('created_at', [$since, $until])->count() : 0,
+                    'views' => null, // only a running total per page is kept, no views per day
+                    'clicks' => DB::table('bio_clicks')->whereBetween('clicked_at', [$since, $until])->count(), // the log goes back 30 days
                 ],
                 'series' => [
                     'pages_created' => $this->daily('bio_pages', 'created_at', $since, $until),
-                    'views' => Schema::hasTable('bio_analytics') ? $this->dailyAnalytics('view', $since, $until) : [],
-                    'clicks' => Schema::hasTable('bio_analytics') ? $this->dailyAnalytics('click', $since, $until) : [],
+                    'views' => [],
+                    'clicks' => $this->daily('bio_clicks', 'clicked_at', $since, $until),
                 ],
             ],
         ]);
@@ -412,7 +412,7 @@ class HopBioController extends Controller
         // What visitors reported through bio.hel.ink/report-abuse, newest first together with the findings.
         $visitor = $this->visitorReports($status, $limit);
         $pages = $this->pagesForReports($visitor);
-        $rows = $flags->concat($visitor->map(fn (AbuseReport $r) => $this->visitorReportRow($r, $pages[$this->reportSlug($r)] ?? null)))
+        $rows = $flags->concat($visitor->map(fn (AbuseReport $r) => $this->visitorReportRow($r, $this->reportedPage($r, $pages))))
             ->sortByDesc('created_at')
             ->take($limit)
             ->values();
@@ -484,7 +484,7 @@ class HopBioController extends Controller
         $params = [];
 
         if ($action === 'unpublish_page') {
-            $page = $this->pagesForReports(collect([$report]))[$this->reportSlug($report)] ?? null;
+            $page = $this->reportedPage($report);
             if (! $page) {
                 return $this->fail('page_not_found', 'The reported bio page no longer exists. Close the report instead.', 404);
             }
@@ -501,7 +501,7 @@ class HopBioController extends Controller
 
         $report->update(['status' => $status]);
         $this->recordAudit($audit + ['params' => $params]);
-        $page ??= $this->pagesForReports(collect([$report]))[$this->reportSlug($report)] ?? null;
+        $page ??= $this->reportedPage($report);
 
         return response()->json(['ok' => true, 'data' => $this->visitorReportRow($report, $page)]);
     }
@@ -529,17 +529,6 @@ class HopBioController extends Controller
         return $this->visitorReportQuery($status)?->latest('id')->limit($limit)->get() ?? collect();
     }
 
-    /** The slug the visitor reported: the form's slug, or the one in the pasted address (…/b/<slug>) when the slug is empty. */
-    private function reportSlug(AbuseReport $r): string
-    {
-        $slug = (string) $r->slug;
-        if ($slug === '' && preg_match('#/b/([A-Za-z0-9_-]+)#', (string) $r->url, $m)) {
-            $slug = $m[1];
-        }
-
-        return mb_strtolower($slug);
-    }
-
     /**
      * The bio pages the given reports are about, found by slug without regard to letter case and keyed by lower case slug.
      *
@@ -548,7 +537,7 @@ class HopBioController extends Controller
      */
     private function pagesForReports(Collection $reports): Collection
     {
-        $slugs = $reports->map(fn (AbuseReport $r) => $this->reportSlug($r))->filter()->unique()->values();
+        $slugs = $reports->map(fn (AbuseReport $r) => $r->pageSlug())->filter()->unique()->values();
         if ($slugs->isEmpty()) {
             return collect();
         }
@@ -557,9 +546,17 @@ class HopBioController extends Controller
             ->keyBy(fn (BioPage $p) => mb_strtolower($p->slug));
     }
 
+    /** The page a report is about. A page made after the report is another one that got the address later. */
+    private function reportedPage(AbuseReport $r, ?Collection $pages = null): ?BioPage
+    {
+        $page = ($pages ?? $this->pagesForReports(collect([$r])))[$r->pageSlug()] ?? null;
+
+        return $page && $r->created_at && $page->created_at?->gt($r->created_at) ? null : $page;
+    }
+
     private function visitorReportRow(AbuseReport $r, ?BioPage $page): array
     {
-        $slug = $page?->slug ?? ($this->reportSlug($r) ?: null);
+        $slug = $page?->slug ?? ($r->pageSlug() ?: null);
 
         return [
             'kind' => 'bio_report',
@@ -959,21 +956,6 @@ class HopBioController extends Controller
     }
 
     /** @return list<array{0: string, 1: int}> */
-    private function dailyAnalytics(string $eventType, CarbonImmutable $since, CarbonImmutable $until): array
-    {
-        $rows = DB::table('bio_analytics')->selectRaw('DATE(created_at) as d, COUNT(*) as n')
-            ->where('event_type', $eventType)
-            ->whereBetween('created_at', [$since, $until])
-            ->groupBy('d')
-            ->pluck('n', 'd');
-        $out = [];
-        for ($day = $since->startOfDay(); $day->lte($until); $day = $day->addDay()) {
-            $out[] = [$day->toDateString(), (int) ($rows[$day->toDateString()] ?? 0)];
-        }
-
-        return $out;
-    }
-
     private function day(mixed $value): ?CarbonImmutable
     {
         if (! is_string($value) || $value === '') {

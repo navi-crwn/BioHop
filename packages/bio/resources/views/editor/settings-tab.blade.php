@@ -133,14 +133,14 @@
                 <span class="toggle-slider"></span>
             </label>
         </div>
-        <!-- Unlisted: not in search engines, not in the directory; the address still works -->
+        <!-- Unlisted: not in search engines; the address still works -->
         <div class="flex items-center justify-between">
             <div>
                 <p class="font-medium text-slate-900 dark:text-white">Unlisted</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Only people who have the address can find the page. Search engines do not index it and it is not listed in the directory.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('Only people who have the address can find the page. Search engines do not index it.') }}</p>
             </div>
             <label class="toggle-switch">
-                <input type="checkbox" :checked="!bioPage.allow_indexing && !bioPage.show_in_directory" @change="bioPage.allow_indexing = !$event.target.checked && !indexingLocked(); bioPage.show_in_directory = !$event.target.checked" aria-label="Unlisted">
+                <input type="checkbox" :checked="!bioPage.allow_indexing" @change="bioPage.allow_indexing = !$event.target.checked && !indexingLocked()" aria-label="Unlisted">
                 <span class="toggle-slider"></span>
             </label>
         </div>
@@ -255,7 +255,8 @@
                             </svg>
                         </button>
                     </div>
-                    <p class="text-xs editor-text-muted mt-1">Visitors must enter this password to access your page</p>
+                    <p class="text-xs editor-text-muted mt-1" x-show="!passwordMissing()">Visitors must enter this password to access your page</p>
+                    <p class="text-xs text-amber-700 dark:text-amber-300 mt-1" role="status" x-show="passwordMissing()" x-cloak data-password-missing>{{ __('Not protected yet: type a password. Until then everybody can open the page.') }}</p>
                 </div>
             </div>
         </div>

@@ -35,11 +35,13 @@ class PayBlock
             'bad_handle' => $generic, 'bad_address' => $generic, 'bad_account' => $generic, 'bad_bin' => $generic,
             'bad_bic' => $generic, 'bad_name' => $generic, 'bad_purpose' => $generic,
             'bad_iban' => __('This IBAN is not valid. Check the digits.'),
-            'amount_format' => __('Enter the amount as digits, with at most one decimal point.'),
-            'amount_separator' => __('Leave out thousands separators: write 1000.50, not 1,000.50.'),
-            'amount_no_decimals' => __('This currency has no decimals.'),
+            'amount_format' => __('Use digits and one decimal separator, for example 12.50.'),
+            'amount_separator' => __('Write the amount without a thousands separator and with at most two decimals, or none for currencies that have no cents. For example 50000 or 12.50.'),
+            'amount_no_decimals' => __('This currency has no decimals. Write whole units only, for example 50000.'),
             'amount_not_positive' => __('The amount must be more than zero.'),
             'amount_too_large' => __('This amount is too large.'),
+            'amount_too_small' => __('This amount is smaller than the currency\'s smallest unit.'),
+            'sol_decimals' => __('Solana takes at most 9 decimals. Remove the extra digits.'),
             'bad_currency' => __('Choose a currency this method supports.'),
             'currency_required' => __('Choose a currency this method supports.'),
             'currency_unsupported' => __('Choose a currency this method supports.'),
@@ -67,7 +69,7 @@ class PayBlock
 
     /**
      * Checks the shape of a stored block and returns [cleaned value, errors by dotted field name].
-     * Strict module validation (IBAN checksums, amount rules, hidden characters) runs in the browser, in the editor
+     * Strict module validation (IBAN lengths, hidden characters) runs in the browser, in the editor
      * before saving and again before a code is drawn; a value that passes here but not there shows its text only.
      *
      * @return array{0: ?array, 1: array<string, string>}
@@ -109,8 +111,9 @@ class PayBlock
             }
         }
         $amount = is_scalar($pay['amount'] ?? null) ? trim((string) $pay['amount']) : '';
-        if ($amount !== '' && ! preg_match('/^[0-9]{1,13}([.,][0-9]{1,9})?$/', $amount)) {
-            $errors['settings.pay.amount'] = self::messages()['amount_format'];
+        $problem = self::amountProblem($id, $fields['currency'] ?? $def['currencies'][0], $amount);
+        if ($problem !== null) {
+            $errors['settings.pay.amount'] = self::messages()[$problem];
         }
         $note = is_scalar($pay['note'] ?? null) ? trim((string) $pay['note']) : '';
         if (mb_strlen($note) > 140) {
@@ -124,10 +127,65 @@ class PayBlock
         return [['format' => $id, 'fields' => $fields, 'amount' => $amount, 'note' => $def['note'] ? $note : '', 'open_amount' => $open], $errors];
     }
 
+    /** Currencies without cents, as in hop-pay; the other ones this block offers have two decimals. */
+    private const NO_DECIMALS = ['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'UGX', 'XAF', 'XOF', 'XPF', 'PYG', 'RWF', 'KMF', 'DJF', 'GNF', 'VUV', 'IDR'];
+
+    /**
+     * Why an amount is refused, with the codes and rules of hop-pay (parseAmount and solAmount there), or null.
+     * tests/Fixtures/pay-amounts.json is checked against both, so the two cannot drift apart.
+     */
+    public static function amountProblem(string $format, string $currency, string $amount): ?string
+    {
+        if ($amount === '') {
+            return null;
+        }
+        if (! preg_match('/^[\d.,]+$/D', $amount)) {
+            return 'amount_format';
+        }
+        if (preg_match_all('/[.,]/', $amount) > 1) {
+            return 'amount_separator';
+        }
+        if (! preg_match('/^(\d+)(?:([.,])(\d+))?$/D', $amount, $m)) {
+            return 'amount_format';
+        }
+        [$int, $separator, $fraction] = [$m[1], $m[2] ?? '', $m[3] ?? ''];
+        // "1.000": one separator that may just as well split thousands; never when the first part starts with 0
+        $grouped = strlen($fraction) === 3 && strlen($int) <= 3 && $int[0] !== '0';
+        $positive = strpbrk($amount, '123456789') !== false;
+        $digits = strlen(ltrim($int, '0'));
+        if ($format === 'solana') {
+            return match (true) {
+                $separator === ',' && $grouped => 'amount_separator',
+                ! $positive => 'amount_not_positive',
+                strlen($fraction) > 9 => 'sol_decimals',
+                $digits > 20 => 'amount_too_large',
+                default => null,
+            };
+        }
+        $decimals = in_array($currency, self::NO_DECIMALS, true) ? 0 : 2;
+        if ($grouped) {
+            return 'amount_separator';
+        }
+        if ($decimals === 0 && $fraction !== '') {
+            return 'amount_no_decimals';
+        }
+        // the amount in its smallest unit, rounded half up; compared as text because it may not fit an integer
+        $minor = ltrim($int.substr(str_pad($fraction, $decimals, '0'), 0, $decimals), '0');
+        $up = strlen($fraction) > $decimals && $fraction[$decimals] >= '5';
+        if ($minor === '' && ! $up) {
+            return $positive ? 'amount_too_small' : 'amount_not_positive';
+        }
+
+        // a SEPA code holds at most 999999999.99; the other formats 13 digits
+        $most = $format === 'epc' ? 11 : 13;
+
+        return strlen($minor) > $most || ($up && $minor === str_repeat('9', $most)) ? 'amount_too_large' : null;
+    }
+
     /**
      * The cheap checks of a field (resources/pay/fields.json "check"): the same shapes hop-pay enforces for it, so a
-     * request that skips the editor cannot store details the module rejects. Not ported: the IBAN length table and the
-     * amount rules, which stay with the module in the browser (a block it rejects there hides its detail rows).
+     * request that skips the editor cannot store details the module rejects. Not ported: the IBAN length table,
+     * which stays with the module in the browser (a block it rejects there hides its detail rows).
      */
     private static function passes(string $v, array $check): bool
     {
@@ -237,6 +295,10 @@ class PayBlock
             return null;
         }
         [$clean, $errors] = self::clean($pay);
+        // An amount stored before the rules were this exact does not take the block off the page: the browser checks it too.
+        if (preg_match('/^[0-9]{1,13}([.,][0-9]{1,9})?$/D', $clean['amount'] ?? '')) {
+            unset($errors['settings.pay.amount']);
+        }
         if (! $clean || $errors !== []) {
             return null;
         }
