@@ -19,10 +19,10 @@
     </x-page-header>
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="stat"><p class="stat-label">{{ __('Views') }}</p><p class="stat-value">{{ number_format($stats['totalViews']) }}</p></div>
-        <div class="stat"><p class="stat-label">{{ __('Link clicks') }}</p><p class="stat-value">{{ number_format($stats['totalClicks']) }}</p></div>
-        <div class="stat"><p class="stat-label">{{ __('Click rate') }}</p><p class="stat-value">{{ $stats['ctr'] }}%</p></div>
-        <div class="stat"><p class="stat-label">{{ __('Active links') }}</p><p class="stat-value">{{ number_format($stats['activeLinks']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Views') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['totalViews']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Link clicks') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['totalClicks']) }}</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Click rate') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['ctr'], floor($stats['ctr']) == $stats['ctr'] ? 0 : 2) }}%</p></div>
+        <div class="stat"><p class="stat-label">{{ __('Active links') }}</p><p class="stat-value">{{ \Hop\Ui\Format::number($stats['activeLinks']) }}</p></div>
     </div>
     {{-- Views and the counters on the blocks are kept for good; the click log behind the charts is kept 30 days. --}}
     <p class="text-xs text-muted">{{ __('These numbers and the top links count since the page was made. The charts and lists below show the last :days days.', ['days' => $days]) }}</p>
@@ -46,11 +46,11 @@
     <div class="grid gap-3 lg:grid-cols-3">
         <section class="glass-card min-w-0">
             <h2 class="section-title">{{ __('Top links') }}</h2>
-            <x-analytics.rank-list class="mt-3" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').($l->title ?: $l->typeName())), 'value' => (int) $l->click_count, 'sub' => $l->url])" :empty="__('No link clicks yet.')" />
+            <x-analytics.rank-list class="mt-3" :total="$stats['totalClicks']" :items="$stats['topLinks']->map(fn ($l) => ['label' => trim(($l->icon ? $l->icon.' ' : '').($l->title ?: $l->typeName())), 'value' => (int) $l->click_count, 'sub' => $l->url])" :empty="__('No link clicks yet.')" />
         </section>
         <section class="glass-card min-w-0">
             <h2 class="section-title">{{ __('Top countries') }}</h2>
-            <x-analytics.rank-list class="mt-3" color="bg-emerald-500/70" :items="$stats['topCountries']->map(fn ($c) => ['label' => country_name($c->country), 'value' => (int) $c->clicks, 'flag' => $c->country])" :empty="__('No clicks in this period.')" />
+            <x-analytics.rank-list class="mt-3" color="bg-emerald-500/70" :total="$stats['periodClicks']" :items="$stats['topCountries']->map(fn ($c) => ['label' => country_name($c->country), 'value' => (int) $c->clicks, 'flag' => $c->country])" :empty="__('No clicks in this period.')" />
         </section>
         <div class="grid min-w-0 content-start gap-3">
             <section class="glass-card min-w-0">

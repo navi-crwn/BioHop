@@ -239,7 +239,8 @@ class PublicBioController extends Controller
         // At most 20 counted clicks per IP per block per 10 minutes, so clearing cookies cannot inflate counts.
         $dedupKey = 'bio_click:'.$bioLink->id.':'.($visitorId ?? sha1(VisitorHash::make($ipAddress).'|'.request()->userAgent()));
         $ipKey = "bio_click_ip:{$bioLink->id}:".VisitorHash::make($ipAddress);
-        if (! $ua['bot'] && ! $bioPage->privacy_mode
+        // HEAD only asks where the link goes (chat apps, monitors): nobody clicked.
+        if (! $ua['bot'] && ! $bioPage->privacy_mode && ! request()->isMethod('HEAD')
             && ! RateLimiter::tooManyAttempts($ipKey, self::COUNTED_CLICKS_PER_IP)
             && Cache::add($dedupKey, true, now()->addMinutes(10))) {
             RateLimiter::hit($ipKey, 600);
@@ -494,7 +495,7 @@ class PublicBioController extends Controller
      */
     protected function countView(BioPage $bioPage, Request $request): void
     {
-        if ($bioPage->privacy_mode || app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
+        if ($request->isMethod('HEAD') || $bioPage->privacy_mode || app(UserAgentParser::class)->parse($request->userAgent())['bot']) {
             return;
         }
         $ipAddress = $request->ip();

@@ -3,6 +3,7 @@
 use App\Models\User;
 use Hop\Bio\Models\BioClick;
 use Hop\Bio\Models\BioPage;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 
 function statPage(array $attrs = []): BioPage
 {
@@ -76,4 +77,70 @@ test('the page lets an allowed Google Analytics reach its regional addresses', f
 
 test('the PixelHop button stays after a refusal that passes by itself', function () {
     expect(file_get_contents(resource_path('js/editor.js')))->toContain('if (![404, 419, 429].includes(res.status)) this.pixelhop.unavailable = true;');
+});
+
+/** Adds clicks to a block's log, as many as asked for, a whole insert at a time. */
+function clicksOn(int $blockId, int $n, array $row): void
+{
+    foreach (array_chunk(array_fill(0, $n, $row + ['bio_link_id' => $blockId, 'clicked_at' => now(), 'country' => null, 'device' => 'desktop', 'browser' => 'Firefox', 'referrer' => null]), 200) as $rows) {
+        BioClick::insert($rows);
+    }
+}
+
+test('the lists count every click of the period, and their shares are of all of them', function () {
+    $page = statPage(['view_count' => 6000]);
+    $blocks = [];
+    for ($i = 1; $i <= 12; $i++) {
+        $blocks[] = $page->links()->create(['type' => 'link', 'title' => "Block {$i}", 'url' => 'https://example.com', 'order' => $i, 'is_active' => true, 'click_count' => 100]);
+    }
+    foreach (['AA', 'BB', 'CC', 'DD', 'EE', 'FF', 'GG', 'HH', 'II', 'JJ', 'KK', 'LL'] as $country) {
+        clicksOn($blocks[0]->id, 100, ['country' => $country, 'referrer' => 'https://l.instagram.com/?u='.$country]);
+    }
+    clicksOn($blocks[1]->id, 2800, ['referrer' => 'https://www.google.com/', 'clicked_at' => now()->subDays(3)]);
+
+    $view = $this->actingAs($page->user)->get("/bio/{$page->slug}/analytics?days=7")->assertOk();
+    $stats = $view->viewData('stats');
+    expect($stats['referrers']->all())->toBe([['label' => 'google.com', 'value' => 2800], ['label' => 'instagram.com', 'value' => 1200]])
+        ->and(array_sum($stats['viewsChart']['data']))->toBe(4000)->and($stats['sources']->sum('value'))->toBe(4000);
+    $shares = function (string $heading) use ($view) {
+        preg_match('#'.$heading.'</h2>(.*?)</section>#s', $view->getContent(), $m);
+        preg_match_all('#text-muted">(\d+)%<#', $m[1], $all);
+
+        return array_unique($all[1]);
+    };
+    expect($shares('Top links'))->toBe(['8'])        // 100 of 1,200; ten rows are shown
+        ->and($shares('Top countries'))->toBe(['3']); // 100 of 4,000
+});
+
+test('the chart and the lists are about the same days', function () {
+    $this->travelTo('2026-12-20 15:00:00');
+    $page = statPage();
+    $block = $page->links()->create(['type' => 'link', 'title' => 'x', 'url' => 'https://example.com', 'order' => 1, 'is_active' => true]);
+    clicksOn($block->id, 3, ['clicked_at' => now()->subDays(7)->addHour(), 'country' => 'DE']); // the day before the first bar
+    clicksOn($block->id, 2, ['clicked_at' => now()->subDays(6)->startOfDay(), 'country' => 'DE']);
+    $stats = $this->actingAs($page->user)->get("/bio/{$page->slug}/analytics?days=7")->assertOk()->viewData('stats');
+    expect($stats['viewsChart']['data'])->toBe([2, 0, 0, 0, 0, 0, 0])->and((int) $stats['topCountries'][0]->clicks)->toBe(2);
+});
+
+test('numbers and the days of the week chart are written in the language of the page', function () {
+    $page = statPage(['view_count' => 12345]);
+    $this->actingAs($page->user)->withUnencryptedCookie('hop_lang', 'de');
+    $this->travelTo('2026-12-23 12:00:00'); // a Wednesday
+    expect($this->get("/bio/{$page->slug}/analytics")->assertOk()->getContent())->toContain('12.345')->not->toContain('12,345');
+    expect($this->get('/bio')->assertOk()->getContent())->toContain('12.345')->toMatch('/title="23\. Dez\.? 2026: 0"/');
+});
+
+test('asking for the headers of a page or a link is not a visit', function () {
+    $page = statPage();
+    $page->links()->create(['type' => 'form', 'title' => 'f', 'order' => 2, 'is_active' => true, 'settings' => ['fields' => ['email' => true]]]); // never from the edge: counted here
+    $block = $page->links()->create(['type' => 'link', 'title' => 'x', 'url' => 'https://example.com', 'order' => 1, 'is_active' => true]);
+    $agent = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0'];
+    $this->call('HEAD', '/b/'.$page->slug, [], [], [], $agent)->assertOk();
+    $this->call('HEAD', '/b/click/'.$block->public_id, [], [], [], $agent)->assertRedirect('https://example.com');
+    $this->app->make(DeferredCallbackCollection::class)->invoke();
+    expect($page->fresh()->view_count)->toBe(0)->and($block->fresh()->click_count)->toBe(0)->and(BioClick::count())->toBe(0);
+    $this->call('GET', '/b/'.$page->slug, [], [], [], $agent)->assertOk();
+    $this->call('GET', '/b/click/'.$block->public_id, [], [], [], $agent)->assertRedirect('https://example.com');
+    $this->app->make(DeferredCallbackCollection::class)->invoke();
+    expect($page->fresh()->view_count)->toBe(1)->and($block->fresh()->click_count)->toBe(1);
 });

@@ -815,20 +815,16 @@ class BioPageController extends Controller
         // Only the ranges the page offers; click logs are kept 30 days (privacy policy).
         $days = (int) request('days', 30);
         $days = in_array($days, self::ANALYTICS_RANGES, true) ? $days : 30;
-        $clicksData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->selectRaw('DATE(clicked_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
+        // Whole days, the same ones for the chart and the lists, so their numbers add up.
+        $links = $bioPage->links->pluck('id');
+        $log = fn () => BioClick::query()->whereIn('bio_link_id', $links)->where('clicked_at', '>=', now()->startOfDay()->subDays($days - 1));
+        $perDay = $log()->selectRaw('DATE(clicked_at) as date, COUNT(*) as n')->groupBy('date')->pluck('n', 'date');
+        $periodClicks = (int) $perDay->sum();
         $viewsChartLabels = [];
         $viewsChartData = [];
         for ($i = $days - 1; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
             $viewsChartLabels[] = now()->subDays($i)->translatedFormat('j M');
-            $clickCount = $clicksData->firstWhere('date', $date);
-            $viewsChartData[] = $clickCount ? $clickCount->count : 0;
+            $viewsChartData[] = (int) ($perDay[now()->subDays($i)->format('Y-m-d')] ?? 0);
         }
         // reorder(): the relation sorts by position, which would win over click_count.
         $topLinks = $bioPage->links()
@@ -838,50 +834,29 @@ class BioPageController extends Controller
             ->orderByDesc('click_count')
             ->limit(10)
             ->get();
-        $countriesData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->whereNotNull('country')
-            ->selectRaw('country, COUNT(*) as clicks')
-            ->groupBy('country')
-            ->orderByDesc('clicks')
-            ->limit(10)
-            ->get();
-        $totalCountryClicks = $countriesData->sum('clicks');
-        $topCountries = $countriesData->map(function ($item) use ($totalCountryClicks) {
-            $item->percentage = $totalCountryClicks > 0 ? round(($item->clicks / $totalCountryClicks) * 100, 1) : 0;
-
-            return $item;
-        });
-        $devicesData = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->whereNotNull('device')
-            ->selectRaw('device, COUNT(*) as count')
-            ->groupBy('device')
-            ->orderByDesc('count')
-            ->get();
+        $topCountries = $log()->whereNotNull('country')
+            ->selectRaw('country, COUNT(*) as clicks')->groupBy('country')->orderByDesc('clicks')->limit(10)->get();
+        $devicesData = $log()->whereNotNull('device')
+            ->selectRaw('device, COUNT(*) as count')->groupBy('device')->orderByDesc('count')->get();
         $deviceChartLabels = $devicesData->pluck('device')->map(function ($device) {
             return self::deviceName($device);
         })->toArray();
         $deviceChartData = $devicesData->pluck('count')->toArray();
         $sourceLabels = ['qr' => __('QR code'), 'nfc' => __('NFC tag'), 'pwa' => __('Home-screen app')];
-        $sources = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->selectRaw('source, COUNT(*) as n')->groupBy('source')->orderByDesc('n')->get()
+        $sources = $log()->selectRaw('source, COUNT(*) as n')->groupBy('source')->orderByDesc('n')->get()
             ->map(fn ($r) => ['label' => $sourceLabels[$r->source] ?? __('Link in bio'), 'value' => (int) $r->n])->values();
         // where the visitor came from, by site (the browser tells us only the address of the previous page)
-        $referrers = BioClick::query()
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
-            ->where('clicked_at', '>=', now()->subDays($days))
-            ->latest('clicked_at')->limit(3000)->pluck('referrer')
-            ->map(fn ($r) => $r ? preg_replace('/^(www|m|l|lm)\./', '', strtolower((string) parse_url($r, PHP_URL_HOST))) : '')
-            ->map(fn ($h) => $h === '' || $h === preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST))) ? __('Direct or unknown') : $h)
-            ->countBy()->sortDesc()->map(fn ($n, $host) => ['label' => $host, 'value' => $n])->values();
+        $ownHost = preg_replace('/^www\./', '', strtolower((string) parse_url(public_url(''), PHP_URL_HOST)));
+        $sites = [];
+        foreach ($log()->selectRaw('referrer, COUNT(*) as n')->groupBy('referrer')->toBase()->cursor() as $row) {
+            $host = preg_replace('/^(www|m|l|lm)\./', '', strtolower((string) parse_url((string) $row->referrer, PHP_URL_HOST)));
+            $label = $host === '' || $host === $ownHost ? __('Direct or unknown') : $host;
+            $sites[$label] = ($sites[$label] ?? 0) + (int) $row->n;
+        }
+        $referrers = collect($sites)->sortDesc()->map(fn ($n, $host) => ['label' => (string) $host, 'value' => $n])->values();
         $recentClicks = BioClick::query()
             ->with('bioLink')
-            ->whereIn('bio_link_id', $bioPage->links->pluck('id'))
+            ->whereIn('bio_link_id', $links)
             ->orderByDesc('clicked_at')
             ->limit(20)
             ->get();
@@ -890,6 +865,7 @@ class BioPageController extends Controller
         $stats = [
             'totalViews' => $bioPage->view_count,
             'totalClicks' => $totalClicks,
+            'periodClicks' => $periodClicks,
             'ctr' => $ctr,
             'activeLinks' => $bioPage->links()->where('is_active', true)->whereNotIn('type', BioLink::INERT_TYPES)->count(),
             'viewsChart' => [

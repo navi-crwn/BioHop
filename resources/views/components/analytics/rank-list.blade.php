@@ -4,11 +4,12 @@
     'empty' => 'No data yet.',
     'limit' => 6,
     'color' => 'bg-indigo-500/70',
+    'total' => null, // everything the shares are part of, when the list shows only the first few
 ])
 @php
     $items = collect($items)->values();
     $max = max(1, (int) $items->max('value'));
-    $sum = max(1, (int) $items->sum('value'));
+    $sum = max(1, (int) ($total ?? $items->sum('value')));
 @endphp
 @if ($items->isEmpty())
     <p {{ $attributes->merge(['class' => 'py-6 text-center text-sm text-muted']) }}>{{ $empty }}</p>
@@ -31,7 +32,7 @@
                             <span class="block truncate text-[11px] text-muted">{{ $item['sub'] }}</span>
                         @endif
                     </span>
-                    <span class="shrink-0 tabular-nums font-semibold text-ink">{{ number_format($item['value']) }}</span>
+                    <span class="shrink-0 tabular-nums font-semibold text-ink">{{ \Hop\Ui\Format::number($item['value']) }}</span>
                     <span class="w-10 shrink-0 text-right tabular-nums text-[11px] text-muted">{{ round($item['value'] / $sum * 100) }}%</span>
                 </div>
             </li>
