@@ -71,6 +71,6 @@ class SweepUploads extends Command
     {
         $last = json_decode((string) DB::table('bio_settings')->where('key', 'uploads.report')->value('value'), true);
 
-        return $last ? sprintf('Laporan terakhir (%s): %d berkas tidak dipakai, %s MB, %d dihapus.', $last['at'], $last['unused'], UploadLedger::mb((int) $last['bytes']), $last['removed']) : 'Belum ada laporan.';
+        return $last ? sprintf('Laporan terakhir (%s): %d file tidak dipakai, %s MB, %d dihapus.', $last['at'], $last['unused'], UploadLedger::mb((int) $last['bytes']), $last['removed']) : 'Belum ada laporan.';
     }
 }
