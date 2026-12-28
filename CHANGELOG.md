@@ -4,6 +4,34 @@ All notable changes to BioHop are listed here, written for the people who use it
 
 ## [Unreleased]
 
+### Added
+
+- **Page addresses.** The address of a page you delete or rename is kept for you for 90 days. Nobody else can take it in that time, and you can use it again yourself.
+- **Editor, link rules.** Rules with hours have a time zone you can see and change. New rules start with the time zone of your browser.
+- **Editor, Settings.** "Page address" is now a card where you can change the address of a page.
+
+### Changed
+
+- **Editor, link rules.** Hours used to run in UTC while the text said "your time zone". Rules you already have keep running in UTC, the editor says so, and you can pick your own zone.
+- **Editor, short links.** When LinkHop asks to wait, the editor says so and tells you when to try again. The key BioHop uses for LinkHop does not count toward your ten API keys, and BioHop makes a new one if you revoke it.
+- **Statistics.** A visitor gets a different code every day, so visits cannot be followed from one day to the next. Your numbers do not change.
+- **Audio and PDF blocks.** Files up to the size the editor names (12 MB for audio, 15 MB for PDF) are accepted again.
+- **Verified check.** A copy of a page no longer gets the check, and bringing back an old version neither adds nor removes it.
+- **Moderation.** An account that the automatic check suspends is suspended in all HOP apps at once. Accounts of moderators and administrators are left for a person to look at.
+
+### Fixed
+
+- **Public page.** A link button without an address is no longer shown. The editor marks such a block with "No address yet" and refuses to add a new one without an address.
+- **Wizard, new page, import and rename.** An address that is too short is refused as soon as you type it, with the number of characters it needs.
+- **Editor, Versions.** Bringing back a version also brings back its pictures. They used to be deleted as soon as the page stopped using them.
+- **Editor, Build tab.** A closed collection moves together with its blocks. A new collection stays open after it is saved, and one that takes in another block opens, so no block disappears from the list.
+- **Linktree import.** Titles with quotes and special characters come over correctly, a file that is not a picture is refused, and the import stops at the number of blocks a page can have and tells you.
+- **Wizard and Linktree import.** When the connection breaks off halfway, no half-finished page stays behind.
+- **Deleting a page or an account.** Cover, share picture, favicon and wallpaper are deleted too, unless a copy of the page still uses them.
+- **Editor, uploads.** A picture that is too large is refused with the real limit in every place where you can upload one.
+- **Goal bar.** The preview shows units such as "pcs" the way the page does, and no longer as a currency.
+- **My pages.** The greeting follows the clock of your device.
+
 ## [1.8.0] - 2026-12-27 - A friendlier wizard and real editors for every block
 
 The setup wizard ends with colours and themes, and video, spacer and divider blocks can now be edited properly.

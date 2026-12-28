@@ -102,7 +102,7 @@ Per page: views, link clicks, click rate, clicks over time, devices, countries, 
 
 ### Short links
 
-"Shorten this URL" in a block calls the LinkHop API with the member's own service token (scope `link:create`, created on first use and kept in `bio_linkhop_tokens`). If LinkHop cannot be reached, the block keeps its original address and the editor says so. A link to hel.ink or to a HOP app is kept as typed.
+"Shorten this URL" in a block calls the LinkHop API with the member's own service token (scope `link:create`, created on first use and kept in `bio_linkhop_tokens`). The key is marked as BioHop's own, so it does not count toward the member's ten API keys, and it is made again when the member revokes it. If LinkHop cannot be reached or asks to wait, the block keeps its original address and the editor says so. A link to hel.ink or to a HOP app is kept as typed.
 
 ### Safety and operations
 
@@ -209,10 +209,11 @@ Sign in with your HOP ID at the hub. Opening `/bio` sends you to the hub and bac
 
 This is what the code does today.
 
-- The click log keeps the time, the block, the country, the device type, the browser, the referring site and how the visitor arrived. It keeps a keyed hash of the visitor's IP address (HMAC-SHA256 with `APP_KEY`, shortened to 40 characters), never the address itself. `privacy:prune` deletes click logs after 30 days. Poll votes and form entries also store only a keyed hash of the address.
+- The click log keeps the time, the block, the country, the device type, the browser, the referring site and how the visitor arrived. It keeps a keyed hash of the visitor's IP address (HMAC-SHA256 with a key made from `APP_KEY` and the date, shortened to 40 characters), never the address itself; the same visitor gets another hash the next day. Rows written before this change keep their old hash until they are deleted. `privacy:prune` deletes click logs after 30 days. Poll votes and form entries also store only a keyed hash of the address.
 - To find the country, the visitor's address is looked up in a local GeoIP database if you have installed one, and otherwise sent, as the plain address, to the first web geolocation service that answers (see [`CREDITS.md`](CREDITS.md)). Set `GEOIP_WEB_PROVIDERS=false` to stop that; the country then stays empty without the local database.
-- To count a page view once a day, to cap clicks per address and to remember a ban or a geolocation answer, the app uses cache keys that contain the same keyed hash of the address, never the address itself (24 hours for views and geolocation answers, up to 10 minutes for click and password limits).
+- To count a page view once a day, to cap clicks per address and to remember a ban or a geolocation answer, the app uses cache keys that contain a keyed hash of the address, never the address itself (24 hours for views and geolocation answers, up to 10 minutes for click and password limits).
 - A random cookie, `hel_vid`, lasts one year and is set on a click. It only helps de-duplicate click counts. A first-time reader of a plain public page gets no session and no cookies. Signed-in members have session rows that include their address, as with any Laravel database session.
+- When a page is deleted or renamed, or its owner's account is deleted, its address is kept with the owner's account number for 90 days, so nobody else can take it; the owner can take it back. `privacy:prune` deletes the entry afterwards.
 - Privacy mode on a page stops view and click counting for that page.
 - Abuse reports store the reporter's e-mail address, the reason and the reporter's IP address in the shared `abuse_reports` table. This repository does not prune that table.
 - BioHop adds no advertising or analytics scripts of its own. Fonts, icons and flags are served from the app, so a visitor does not contact Google or a CDN.
